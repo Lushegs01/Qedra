@@ -38,6 +38,21 @@ QEDRA's guarantees only reach as far as its inputs and stated scope. v1 does **n
 - **Novel economic exploits** outside the template library and attack-search budget. Recall on these is measured
   and reported in `bench/RESULTS.md`, not promised.
 
+## Licence
+
+Proprietary and confidential; see `LICENSE` (D-018). Not open source.
+
+## Resuming work in a fresh environment
+
+Build sessions run in disposable containers. Everything that matters is pushed; `PROGRESS.md` says where the last
+session stopped ("Next session starts at").
+
+```bash
+git clone https://github.com/Lushegs01/qedra.git && cd qedra && git config core.hooksPath scripts/hooks && uv sync
+```
+
+The `pre-push` hook refuses a push that would commit unvetted third-party benchmark code or `.env` files.
+
 ## Development
 
 Requires Python 3.12+, [uv](https://docs.astral.sh/uv/) and Docker.

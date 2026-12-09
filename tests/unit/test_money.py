@@ -25,6 +25,7 @@ from qedra.core.models.money import (
     ceil_away_from_zero,
     convert,
     convert_minor_units,
+    convert_with_record,
 )
 
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
@@ -235,3 +236,60 @@ def test_large_amounts_beyond_decimal_context_are_exact() -> None:
     assert str(m) == "100000000000000000000000000.01 NGN"
     big_wei = Money.of("123456789012345678901.123456789012345678", "ETH")
     assert big_wei.minor == 123456789012345678901123456789012345678
+
+
+# ---- A-001: sign(x) * ceil(|x|), not ceil(x), not half-away-from-zero ---------------------------------
+
+
+@pytest.mark.parametrize(
+    ("exact", "expected"),
+    [
+        (Fraction("-15.3217"), -16),  # any remainder moves away from zero
+        (Fraction("-15.325"), -16),
+        (Fraction("-15.5"), -16),
+        (Fraction("-15.0001"), -16),
+        (Fraction("15.0001"), 16),
+        (Fraction("-15"), -15),
+        (Fraction(0), 0),
+    ],
+)
+def test_away_from_zero_table(exact: Fraction, expected: int) -> None:
+    assert ceil_away_from_zero(exact) == expected
+
+
+@given(st.fractions(min_value=-(10**12), max_value=10**12))
+def test_matches_sign_times_ceil_abs(x: Fraction) -> None:
+    """The exact formula the Z3 encoding must use."""
+    import math  # noqa: PLC0415
+
+    sign = (x > 0) - (x < 0)
+    assert ceil_away_from_zero(x) == sign * math.ceil(abs(x))
+    if x < 0 and x.denominator != 1:
+        assert ceil_away_from_zero(x) != math.ceil(x)  # ceil(x) would be WRONG for every negative non-integer
+
+
+def test_documented_naira_examples() -> None:
+    usd_ngn = _rate("USD", "NGN", "1532.17")
+    # -0.01 USD -> exact -15.3217 NGN -> -15.33 NGN
+    assert convert(Money.of("-0.01", "USD"), usd_ngn, NOW) == Money.of("-15.33", "NGN")
+    half = _rate("USD", "NGN", "1532.5")
+    # -0.01 USD -> exact -15.325 NGN -> -15.33 NGN (ceil(x) would give -15.32)
+    assert convert(Money.of("-0.01", "USD"), half, NOW) == Money.of("-15.33", "NGN")
+
+
+def test_chained_conversion_rounds_each_step() -> None:
+    """D-020: rounding at every hop is intentional; magnitude never shrinks."""
+    usd_ngn = _rate("USD", "NGN", "1532.17")
+    ngn_usdc = _rate("NGN", "USDC", "100/153217")  # exactly 1/1532.17
+    start = Money.of("0.01", "USD")
+    hop = convert(Money.of("0.01", "USD"), usd_ngn, NOW)  # 15.33 NGN (exact 15.3217)
+    back = convert(hop, ngn_usdc, NOW)
+    assert back.minor >= start.minor * 10**4  # USDC has 6 dp vs USD 2 dp
+    assert back == Money.of("0.010006", "USDC")
+
+
+def test_conversion_record_keeps_rounded_canonical_and_exact_debug() -> None:
+    rec = convert_with_record(Money.of("0.01", "USD"), _rate("USD", "NGN", "1532.17"), NOW)
+    assert rec.amount == Money.of("15.33", "NGN")
+    assert rec.exact == Fraction("15.3217") * 100  # in NGN minor units
+    assert rec.model_dump(mode="json")["exact"] == "153217/100"

@@ -14,3 +14,9 @@ dist/
 build/
 out/
 cache/
+
+# Third-party code fetched at bench time or vendored by tools: never committed (D-023)
+bench/fetched/
+spikes/**/lib/
+spikes/**/cache/
+spikes/**/out/

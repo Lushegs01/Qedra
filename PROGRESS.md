@@ -61,7 +61,7 @@ Work done:
 Decisions made: D-001 … D-017 (all in DECISIONS.md). Most consequential: D-004 (round magnitude up, away from zero,
 for negative amounts), D-013 (ambiguous scope counts as inside scope), D-014 (honesty enforced in validators).
 
-Open questions for the user:
+Open questions for the user (answered in session 1b below):
 - **Git remote.** This session runs in an ephemeral cloud container and the repository has no remote. Please
   provide (or let me attach) a GitHub repository to push to; until then the work exists only in this container and
   the first real GitHub Actions run cannot happen.
@@ -76,3 +76,44 @@ Known issues:
 Next session starts at: M1 toolchain spike — install and pin Foundry (forge/anvil), Halmos, Slither, solc-select in
 the analyser image; write the five specified sample contracts under `spikes/toolchain/samples/`; first spike is
 Foundry + anvil (`spikes/toolchain-foundry.md`).
+
+## Session 1b — 2026-12-09
+Milestone: M0 follow-up (owner decisions applied) — status: done; push blocked on repo creation
+
+Gate evidence:
+```
+$ uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q
+All checks passed!
+42 files already formatted
+Success: no issues found in 34 source files
+67 passed in 6.92s
+$ (guard check) echo '// third party' > bench/contracts/x.sol && uv run pytest -q tests/unit/test_repo_hygiene.py
+E       AssertionError: bench/ has files but no bench/LICENSES.md: ['bench/contracts/x.sol']
+1 failed, 2 passed
+$ (guard check) file placed in bench/fetched/ instead
+3 passed
+```
+
+Work done:
+- D-004 confirmed; spec amended (`docs/SPEC_AMENDMENTS.md` A-001): §5.2 prose and Z3 encoding are now
+  `sign(x)·ceil(|x|)`. Tests pin the documented examples, a property test asserts equality with
+  `sign(x)*math.ceil(abs(x))` and inequality with `ceil(x)` for every negative non-integer, chained conversion test.
+- `ConversionRecord` / `convert_with_record`: rounded amount canonical, exact rational as debug field (D-021).
+- Proprietary LICENSE text (D-018); monorepo decision (D-022).
+- D-023: `bench/fetched/` and vendored `spikes/**/lib/` gitignored; `tests/unit/test_repo_hygiene.py` blocks unsigned
+  bench files and `.env*`; `scripts/hooks/pre-push` runs it before any push (`core.hooksPath` set).
+- README: licence note and fresh-clone resume command.
+
+Decisions made: D-018 … D-023 (D-017 superseded).
+
+Open questions for the user:
+- Create the empty private repo `Lushegs01/qedra` on github.com (no README/licence/.gitignore, so the first push is
+  clean). This session's GitHub credential can attach but not create repositories.
+- `LICENSE` needs the copyright holder's legal name or registered entity, and a licensing contact.
+- The approval text's phrase "half-away-from-zero" contradicts the approved formula and example; the build follows
+  the formula (see A-001 note). Confirm.
+
+Known issues: as session 1.
+
+Next session starts at: push to `Lushegs01/qedra`, confirm the first GitHub Actions run is green (paste its result
+here), then M1 toolchain spike (Foundry + anvil first).

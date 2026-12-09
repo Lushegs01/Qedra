@@ -6,8 +6,9 @@ Rules enforced here (Section 2, rule 5 and Section 5.2):
   everywhere, including when parsing a major-unit amount.
 * Arithmetic and comparison across different assets raise :class:`CurrencyMismatchError`. The only way to change
   asset is :func:`convert`, using an exact rational :class:`Rate`.
-* Conversion is exact, then rounded *away from zero* to the target minor unit, so the magnitude of a converted
-  amount is never under-stated (a limit can only trip earlier, never later). See DECISIONS.md D-004.
+* Conversion is exact, then rounded *away from zero* (``sign(x)*ceil(|x|)``) to the target minor unit, so the
+  magnitude of a converted amount is never under-stated (a limit can only trip earlier, never later). See
+  DECISIONS.md D-004 and docs/SPEC_AMENDMENTS.md A-001.
 * A rate older than its ``max_age`` (or from the future) is stale: :class:`StaleRateError`. Callers in Guard map
   that to UNKNOWN / HOLD (fail closed).
 
@@ -333,7 +334,12 @@ class Rate(BaseModel):
 
 
 def ceil_away_from_zero(x: Fraction) -> int:
-    """Round a rational to the integer with equal or larger magnitude, nearest to x."""
+    """``sign(x) * ceil(|x|)``: the integer of equal or larger magnitude nearest to x.
+
+    ANY non-zero remainder moves away from zero (-15.3217 -> -15.33, -15.325 -> -15.33, 15.3201 -> 15.33).
+    This is NOT half-away-from-zero (round-to-nearest), and NOT ``ceil(x)`` (which is toward +inf for negatives).
+    The Z3 analyser (M4) must encode exactly this function. See docs/SPEC_AMENDMENTS.md A-001.
+    """
     q, r = divmod(x.numerator, x.denominator)  # floor division
     if r == 0:
         return q
@@ -350,12 +356,42 @@ def convert_minor_units(minor: int, from_decimals: int, to_decimals: int, rate: 
     return ceil_away_from_zero(exact)
 
 
-def convert(m: Money, rate: Rate, now: datetime) -> Money:
-    """Convert ``m`` using ``rate`` at decision time ``now``. Stale or mismatched rates raise."""
+class ConversionRecord(BaseModel):
+    """A conversion as the audit log stores it (D-021).
+
+    ``amount`` (rounded) is the canonical value used by every rule and aggregate. ``exact`` is the unrounded
+    rational, kept only as a debug field so a later dispute can see the rounding, never as a second amount.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", arbitrary_types_allowed=True)
+
+    source: Money
+    amount: Money
+    exact: Fraction
+    rate: Rate
+    decided_at: datetime
+
+    @field_serializer("exact")
+    def _ser_exact(self, v: Fraction) -> str:
+        return f"{v.numerator}/{v.denominator}"
+
+
+def convert_with_record(m: Money, rate: Rate, now: datetime) -> ConversionRecord:
+    """Convert and return the audit record. Stale or mismatched rates raise."""
     if m.asset != rate.base:
         raise RateMismatchError(f"rate base {rate.base} does not match amount asset {m.asset}")
     rate.check_fresh(now)
-    return Money(
-        minor=convert_minor_units(m.minor, m.asset.decimals, rate.quote.decimals, rate.value),
-        asset=rate.quote,
+    exact = Fraction(m.minor * rate.quote.scale) * rate.value / m.asset.scale
+    minor = convert_minor_units(m.minor, m.asset.decimals, rate.quote.decimals, rate.value)
+    return ConversionRecord(
+        source=m, amount=Money(minor=minor, asset=rate.quote), exact=exact, rate=rate, decided_at=now
     )
+
+
+def convert(m: Money, rate: Rate, now: datetime) -> Money:
+    """Convert ``m`` using ``rate`` at decision time ``now``. Stale or mismatched rates raise.
+
+    Chained conversions (e.g. USD -> NGN -> USDC) round at every step; the accumulated magnitude inflation is
+    intentional and fail-closed (D-020).
+    """
+    return convert_with_record(m, rate, now).amount

@@ -1,0 +1,33 @@
+# Spec amendments
+
+Changes to the master build prompt, approved by the owner (rule 12). The prompt text is not stored in this
+repository; this file is the authoritative list of where the build deviates from, or corrects, its wording.
+
+## A-001 — §5.2 currency-conversion rounding (approved 2026-12-09; see D-004, D-019, D-020, D-021)
+
+**Replaces** "Rounding: convert exactly, then round **up** to the target currency's minor unit." with:
+
+> Rounding: convert exactly, then round **away from zero** to the target currency's minor unit: the result is
+> `sign(x) · ceil(|x|)` in integer minor units, so **any** non-zero remainder (not only an exact .5) moves the value
+> away from zero. Rounding can only increase a value's magnitude, so any comparison it affects trips earlier,
+> never later.
+
+**Replaces** "…with the same round-up encoded as integer ceiling." in the Z3 paragraph with:
+
+> …encoded as `sign(x) · ceil(|x|)` in integer minor units, matching the runtime's rule exactly.
+
+Worked examples (NGN, 2 dp), pinned by `tests/unit/test_money.py`:
+
+| exact | runtime / Z3 | `ceil(x)` (wrong) | half-away-from-zero (wrong) |
+|---|---|---|---|
+| −15.3217 | **−15.33** | −15.32 | −15.32 |
+| −15.325 | **−15.33** | −15.32 | −15.33 |
+| 15.3201 | **15.33** | 15.33 | 15.32 |
+
+Note on wording: the owner's approval text also used the phrase "half-away-from-zero at the exact .5 boundary".
+That rule (round to nearest) would give −15.32 for −15.3217, which contradicts the approved example (−15.33) and the
+approved formula `sign(x)·ceil(|x|)`. The build implements the formula; the phrase is not used.
+
+Related, also approved:
+- Chained conversions round at each step; the accumulated magnitude inflation is intentional (D-020).
+- The audit log stores the rounded amount as canonical and the exact rational only as a debug field (D-021).

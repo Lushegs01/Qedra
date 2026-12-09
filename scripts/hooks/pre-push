@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuse to push if third-party code or secrets would enter git history (D-023).
+# Enable once per clone:  git config core.hooksPath scripts/hooks
+exec uv run pytest -q -p no:cacheprovider tests/unit/test_repo_hygiene.py
