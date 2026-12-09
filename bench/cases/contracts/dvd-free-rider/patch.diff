@@ -1,0 +1,50 @@
+diff --git a/src/free-rider/FreeRiderNFTMarketplace.sol b/src/free-rider/FreeRiderNFTMarketplace.sol
+index 5277bbd..f4f5c2a 100644
+--- a/src/free-rider/FreeRiderNFTMarketplace.sol
++++ b/src/free-rider/FreeRiderNFTMarketplace.sol
+@@ -80,32 +80,30 @@ contract FreeRiderNFTMarketplace is ReentrancyGuard {
+         emit NFTOffered(msg.sender, tokenId, price);
+     }
+ 
++    // QEDRA bench patch: the payment must cover the SUM of the prices, each price goes to the SELLER (read before the
++    // transfer), and a sold offer is cleared.
+     function buyMany(uint256[] calldata tokenIds) external payable nonReentrant {
++        uint256 total;
+         for (uint256 i = 0; i < tokenIds.length; ++i) {
+-            unchecked {
+-                _buyOne(tokenIds[i]);
+-            }
++            total += _buyOne(tokenIds[i]);
++        }
++        if (msg.value < total) {
++            revert InsufficientPayment();
+         }
+     }
+ 
+-    function _buyOne(uint256 tokenId) private {
+-        uint256 priceToPay = offers[tokenId];
++    function _buyOne(uint256 tokenId) private returns (uint256 priceToPay) {
++        priceToPay = offers[tokenId];
+         if (priceToPay == 0) {
+             revert TokenNotOffered(tokenId);
+         }
+-
+-        if (msg.value < priceToPay) {
+-            revert InsufficientPayment();
+-        }
+-
++        delete offers[tokenId];
+         --offersCount;
+ 
+-        // transfer from seller to buyer
+         DamnValuableNFT _token = token; // cache for gas savings
+-        _token.safeTransferFrom(_token.ownerOf(tokenId), msg.sender, tokenId);
+-
+-        // pay seller using cached token
+-        payable(_token.ownerOf(tokenId)).sendValue(priceToPay);
++        address seller = _token.ownerOf(tokenId);
++        _token.safeTransferFrom(seller, msg.sender, tokenId);
++        payable(seller).sendValue(priceToPay);
+ 
+         emit NFTBought(msg.sender, tokenId, priceToPay);
+     }

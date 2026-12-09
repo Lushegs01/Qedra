@@ -1,0 +1,11 @@
+--- a/src/Lending.sol
++++ b/src/Lending.sol
+@@ -33,6 +33,8 @@
+     }
+ 
+     function price() public view returns (uint256) {
++        // QEDRA patch: refuse prices older than MAX_PRICE_AGE.
++        require(block.timestamp - feed.updatedAt() <= MAX_PRICE_AGE, "stale price");
+         return feed.price();
+     }
+ 

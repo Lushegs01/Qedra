@@ -1,0 +1,28 @@
+--- a/src/Auction.sol
++++ b/src/Auction.sol
+@@ -6,6 +6,14 @@
+ contract Auction {
+     address public highestBidder;
+     uint256 public highestBid;
++    mapping(address => uint256) public pendingReturns; // QEDRA patch: pull refunds
++
++    function withdrawRefund() external {
++        uint256 amount = pendingReturns[msg.sender];
++        pendingReturns[msg.sender] = 0;
++        (bool ok,) = msg.sender.call{value: amount}("");
++        require(ok, "refund failed");
++    }
+ 
+     function bid() external payable {
+         require(msg.value > highestBid, "bid too low");
+@@ -13,9 +21,6 @@
+         uint256 refund = highestBid;
+         highestBidder = msg.sender;
+         highestBid = msg.value;
+-        if (previous != address(0)) {
+-            (bool ok,) = previous.call{value: refund}("");
+-            require(ok, "refund failed");
+-        }
++        if (previous != address(0)) pendingReturns[previous] += refund;
+     }
+ }

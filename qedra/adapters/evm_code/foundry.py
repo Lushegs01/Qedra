@@ -36,6 +36,12 @@ FOUNDRY_SANDBOX_ENV: dict[str, str] = {
 }
 
 
+# F-10: under a CPU quota below 2, forge 1.10.1 deadlocks (0% CPU, threads parked on
+# futex/epoll) in tests that use file cheatcodes such as vm.readFile. Every forge run
+# gets at least this many CPUs; the sandbox timeout still bounds any other hang.
+FORGE_MIN_CPUS = 2.0
+
+
 class ForgeStatus(StrEnum):
     SUCCESS = "Success"
     FAILURE = "Failure"
@@ -154,6 +160,7 @@ def forge_test(
             source_dir=stage_source(project),
             env=FOUNDRY_SANDBOX_ENV,
             memory_mb=memory_mb,
+            cpus=FORGE_MIN_CPUS,
             tmpfs_mb=1024,
             timeout_s=timeout_s,
         )

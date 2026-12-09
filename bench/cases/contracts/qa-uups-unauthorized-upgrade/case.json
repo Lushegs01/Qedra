@@ -1,0 +1,23 @@
+{
+  "id": "qa-uups-unauthorized-upgrade",
+  "corpus": "contracts",
+  "category": "upgrade",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of missing upgrade authorisation in UUPS implementations (OpenZeppelin _authorizeUpgrade; e.g. the 2021 UUPSUpgradeable advisory)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Only the owner can change the proxy's implementation.",
+    "harm": "Anyone calls upgradeTo() to point the proxy at a draining implementation and takes the vault's 20 Ether.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 2
+    }
+  }
+}

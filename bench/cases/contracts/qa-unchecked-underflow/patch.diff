@@ -1,0 +1,10 @@
+--- a/src/CreditLedger.sol
++++ b/src/CreditLedger.sol
+@@ -11,6 +11,7 @@
+     }
+ 
+     function transfer(address to, uint256 amount) external {
++        require(credits[msg.sender] >= amount, "insufficient"); // QEDRA patch
+         unchecked {
+             credits[msg.sender] -= amount; // "gas optimisation"
+             credits[to] += amount;

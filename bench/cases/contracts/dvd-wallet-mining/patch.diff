@@ -1,0 +1,81 @@
+diff --git a/src/wallet-mining/AuthorizerUpgradeable.sol b/src/wallet-mining/AuthorizerUpgradeable.sol
+index 0d9380f..d5f98ee 100644
+--- a/src/wallet-mining/AuthorizerUpgradeable.sol
++++ b/src/wallet-mining/AuthorizerUpgradeable.sol
+@@ -3,21 +3,27 @@
+ pragma solidity =0.8.25;
+ 
+ contract AuthorizerUpgradeable {
+-    uint256 public needsInit = 1;
++    // QEDRA patch: an "initialised" flag whose zero value means "not yet
++    // initialised", so a fresh proxy (all-zero storage) can be initialised exactly once.
++    uint256 private initialized;
+     mapping(address => mapping(address => uint256)) private wards;
+ 
+     event Rely(address indexed usr, address aim);
+ 
+     constructor() {
+-        needsInit = 0; // freeze implementation
++        initialized = 1; // freeze implementation
+     }
+ 
+     function init(address[] memory _wards, address[] memory _aims) external {
+-        require(needsInit != 0, "cannot init");
++        require(initialized == 0, "cannot init");
+         for (uint256 i = 0; i < _wards.length; i++) {
+             _rely(_wards[i], _aims[i]);
+         }
+-        needsInit = 0;
++        initialized = 1;
++    }
++
++    function needsInit() external view returns (uint256) {
++        return initialized == 0 ? 1 : 0;
+     }
+ 
+     function _rely(address usr, address aim) private {
+diff --git a/src/wallet-mining/TransparentProxy.sol b/src/wallet-mining/TransparentProxy.sol
+index bcea8f5..5847bb0 100644
+--- a/src/wallet-mining/TransparentProxy.sol
++++ b/src/wallet-mining/TransparentProxy.sol
+@@ -10,19 +10,37 @@ import {AuthorizerUpgradeable} from "./AuthorizerUpgradeable.sol";
+  * @notice Transparent proxy with an upgrader role handled by its admin.
+  */
+ contract TransparentProxy is ERC1967Proxy {
+-    address public upgrader = msg.sender;
++    // QEDRA patch: keep the upgrader in an unstructured (ERC-1967 style) slot, not
++    // in slot 0, where it overwrote the implementation's `needsInit` flag.
++    bytes32 private constant UPGRADER_SLOT = bytes32(uint256(keccak256("qedra.transparentproxy.upgrader")) - 1);
++
++    function upgrader() public view returns (address who) {
++        bytes32 slot = UPGRADER_SLOT;
++        assembly {
++            who := sload(slot)
++        }
++    }
++
++    function _setUpgraderSlot(address who) private {
++        bytes32 slot = UPGRADER_SLOT;
++        assembly {
++            sstore(slot, who)
++        }
++    }
+ 
+     constructor(address _logic, bytes memory _data) ERC1967Proxy(_logic, _data) {
+         ERC1967Utils.changeAdmin(msg.sender);
++        // QEDRA patch: no upgrader until the admin sets one (the original's slot-0 value
++        // was wiped by the implementation's init anyway).
+     }
+ 
+     function setUpgrader(address who) external {
+         require(msg.sender == ERC1967Utils.getAdmin(), "!admin");
+-        upgrader = who;
++        _setUpgraderSlot(who);
+     }
+ 
+     function isUpgrader(address who) public view returns (bool) {
+-        return who == upgrader;
++        return who == upgrader();
+     }
+ 
+     function _fallback() internal override {

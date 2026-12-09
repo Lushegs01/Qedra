@@ -1,0 +1,23 @@
+{
+  "id": "qa-signature-replay",
+  "corpus": "contracts",
+  "category": "signature",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of signature replay without nonces (SWC-121)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Each signed payment authorisation can be used at most once.",
+    "harm": "The payee relays one signed 1-Ether payment ten times and empties the owner's 10-Ether balance.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 1
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "qa-vesting-release-overwrite",
+  "corpus": "contracts",
+  "category": "logic",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of vesting accounting bugs reported in public audits (released amount overwritten instead of accumulated)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A beneficiary can never receive more than has vested under their grant.",
+    "harm": "Half-way through vesting, six release() calls pay the beneficiary 1500 of a 1000-token grant (500 vested), taking the other beneficiary's tokens.",
+    "requirement": {
+      "sequence_length": 3,
+      "call_depth": 2
+    }
+  }
+}

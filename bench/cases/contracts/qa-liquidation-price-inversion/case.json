@@ -1,0 +1,23 @@
+{
+  "id": "qa-liquidation-price-inversion",
+  "corpus": "contracts",
+  "category": "liquidation",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of liquidation seize-amount miscalculations reported in public lending-protocol audits",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A liquidator may seize at most the repaid debt's value in collateral plus the stated 10% bonus.",
+    "harm": "Repaying 100 USD of an underwater loan seizes all 10 WETH (18,000 USD) because the seize formula multiplies by the collateral price instead of dividing.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 2
+    }
+  }
+}

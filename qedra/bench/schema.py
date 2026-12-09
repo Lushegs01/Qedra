@@ -49,6 +49,14 @@ class Upstream(_Strict):
     test_name: str
 
 
+class AuthoredTest(_Strict):
+    """A QEDRA-authored case: a self-contained Foundry project stored under ``<case>/project/``."""
+
+    test_path: str
+    test_name: str
+    solc: Literal["0.8.39"] = "0.8.39"
+
+
 class ContractGroundTruth(_Strict):
     property: str = Field(min_length=10)  # the violated property, in words
     harm: str = Field(min_length=10)  # what the exploit demonstrates (who gains, who loses)
@@ -63,7 +71,8 @@ class ContractCase(_Strict):
     licence_row: str  # row in bench/LICENSES.md
     reference: str
     upstream: Upstream | None = None
-    exploit_diff: str = "exploit.diff"
+    authored: AuthoredTest | None = None
+    exploit_diff: str | None = "exploit.diff"  # public cases only: authored projects already contain the exploit test
     patch_diff: str = "patch.diff"
     ground_truth: ContractGroundTruth
 
@@ -73,6 +82,10 @@ class ContractCase(_Strict):
             raise ValueError(f"unknown contract category {self.category}")
         if (self.origin == "public") != (self.upstream is not None):
             raise ValueError("public cases name an upstream; authored cases do not")
+        if (self.origin == "authored") != (self.authored is not None):
+            raise ValueError("authored cases describe their stored project test; public cases do not")
+        if (self.exploit_diff is None) != (self.origin == "authored"):
+            raise ValueError("public cases carry an exploit diff; authored projects carry the test itself")
         if not re.match(r"^(1|3|10)\b", self.licence_row):
             raise ValueError("licence_row must be an approved row of bench/LICENSES.md (1, 3 or 10)")
         return self
@@ -87,6 +100,10 @@ def load_contract_case(case_dir: Path) -> ContractCase:
     if case.id != case_dir.name:
         raise ValueError(f"case id {case.id} does not match directory {case_dir.name}")
     for f in (case.exploit_diff, case.patch_diff):
-        if not (case_dir / f).is_file():
+        if f is not None and not (case_dir / f).is_file():
             raise ValueError(f"{case.id}: missing {f}")
+    if case.authored is not None:
+        for f in ("src", case.authored.test_path):
+            if not (case_dir / "project" / f).exists():
+                raise ValueError(f"{case.id}: missing project/{f}")
     return case

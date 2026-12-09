@@ -1,0 +1,23 @@
+--- a/src/Vault.sol
++++ b/src/Vault.sol
+@@ -18,14 +18,16 @@
+         return asset.balanceOf(address(this));
+     }
+ 
++    // QEDRA patch: virtual shares and assets (OpenZeppelin ERC4626 offset), so a donation
++    // cannot make a later deposit round down to zero shares profitably.
++    uint256 internal constant VIRTUAL_SHARES = 1e3;
++
+     function convertToShares(uint256 assets) public view returns (uint256) {
+-        uint256 supply = totalSupply;
+-        return supply == 0 ? assets : assets * supply / totalAssets();
++        return assets * (totalSupply + VIRTUAL_SHARES) / (totalAssets() + 1);
+     }
+ 
+     function convertToAssets(uint256 shares) public view returns (uint256) {
+-        uint256 supply = totalSupply;
+-        return supply == 0 ? shares : shares * totalAssets() / supply;
++        return shares * (totalAssets() + 1) / (totalSupply + VIRTUAL_SHARES);
+     }
+ 
+     function deposit(uint256 assets, address receiver) external returns (uint256 shares) {

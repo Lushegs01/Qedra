@@ -1,0 +1,20 @@
+diff --git a/src/abi-smuggling/AuthorizedExecutor.sol b/src/abi-smuggling/AuthorizedExecutor.sol
+index 07c939e..bf7adc2 100644
+--- a/src/abi-smuggling/AuthorizedExecutor.sol
++++ b/src/abi-smuggling/AuthorizedExecutor.sol
+@@ -45,11 +45,10 @@ abstract contract AuthorizedExecutor is ReentrancyGuard {
+      */
+     function execute(address target, bytes calldata actionData) external nonReentrant returns (bytes memory) {
+         // Read the 4-bytes selector at the beginning of `actionData`
+-        bytes4 selector;
+-        uint256 calldataOffset = 4 + 32 * 3; // calldata position where `actionData` begins
+-        assembly {
+-            selector := calldataload(calldataOffset)
+-        }
++        // QEDRA patch: take the selector from the decoded actionData itself, never
++        // from a fixed calldata offset the caller controls through the ABI offset word.
++        if (actionData.length < 4) revert NotAllowed();
++        bytes4 selector = bytes4(actionData[:4]);
+ 
+         if (!permissions[getActionId(selector, msg.sender, target)]) {
+             revert NotAllowed();

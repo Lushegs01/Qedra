@@ -1,0 +1,23 @@
+{
+  "id": "qa-lending-donation-liquidation",
+  "corpus": "contracts",
+  "category": "liquidation",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of the Euler Finance donateToReserves exploit (March 2023, public post-mortems)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "No action other than price movement or interest may make a healthy position liquidatable, and liquidation must not leave the protocol with bad debt that profits the liquidated party.",
+    "harm": "Borrow 900 against 1000, donate 1 wei to become unhealthy, self-liquidate from a second account at a 20% bonus: the attacker's two accounts gain ~66.7 DAI and the market keeps the bad debt.",
+    "requirement": {
+      "sequence_length": 5,
+      "call_depth": 2
+    }
+  }
+}

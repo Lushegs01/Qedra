@@ -1,0 +1,24 @@
+{
+  "id": "dvd-climber",
+  "corpus": "contracts",
+  "category": "access_control",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/climber",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "climber",
+    "test_path": "test/climber/Climber.t.sol",
+    "test_name": "test_climber"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A timelock must execute only operations that were scheduled and whose delay has passed.",
+    "harm": "Because execute checks readiness after running the calls, one unscheduled batch sets the delay to 0, grants the attacker the proposer role, upgrades the vault to a sweepable implementation that sends all 10M DVT to the attacker, and schedules itself just before the check.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 4
+    }
+  }
+}

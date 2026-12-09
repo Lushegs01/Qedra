@@ -1,0 +1,25 @@
+{
+  "id": "dvd-the-rewarder",
+  "corpus": "contracts",
+  "category": "logic",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/the-rewarder",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "the-rewarder",
+    "test_path": "test/the-rewarder/TheRewarder.t.sol",
+    "test_name": "test_theRewarder"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A Merkle distributor must pay each (beneficiary, token, batch) claim at most once.",
+    "harm": "Repeating the player's own valid DVT and WETH claims ~860 times each in one claimRewards call pays every copy while setting one claimed bit per token, draining almost both distributions.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 2,
+      "min_dynamic_array_length": 2
+    }
+  }
+}

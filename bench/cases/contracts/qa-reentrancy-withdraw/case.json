@@ -1,0 +1,23 @@
+{
+  "id": "qa-reentrancy-withdraw",
+  "corpus": "contracts",
+  "category": "reentrancy",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of single-function reentrancy (The DAO, June 2016; SWC-107)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "An account can withdraw at most its own balance.",
+    "harm": "Depositing 1 Ether and re-entering withdraw() from the receive hook drains the bank's other 10 Ether.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 12
+    }
+  }
+}

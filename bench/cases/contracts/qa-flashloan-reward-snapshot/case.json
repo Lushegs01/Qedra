@@ -1,0 +1,23 @@
+{
+  "id": "qa-flashloan-reward-snapshot",
+  "corpus": "contracts",
+  "category": "flash_loan",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of flash-loan reward capture (cf. Damn Vulnerable DeFi 'the-rewarder' v3; e.g. bEarn / PancakeBunny-style reward manipulations)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A round's reward must go to stake that was in place for the round, not to stake that exists only during the claim.",
+    "harm": "A 1,000,000-token flash loan is staked, claims >99% of a 100-token round reward from a 100-token staker, and is unstaked and repaid in one call.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 3
+    }
+  }
+}

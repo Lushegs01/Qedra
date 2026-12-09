@@ -1,0 +1,23 @@
+{
+  "id": "qa-arbitrary-delegatecall",
+  "corpus": "contracts",
+  "category": "access_control",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of user-controlled delegatecall (SWC-112; e.g. Furucombo Feb 2021)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Only the owner can change the wallet's owner or move its funds.",
+    "harm": "runHook() delegatecalls an attacker library that overwrites the owner slot; the attacker withdraws the 10 Ether.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 2
+    }
+  }
+}

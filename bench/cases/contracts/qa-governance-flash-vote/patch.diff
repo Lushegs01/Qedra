@@ -1,0 +1,13 @@
+--- a/src/Governor.sol
++++ b/src/Governor.sol
+@@ -50,7 +50,9 @@
+         Proposal storage p = proposals[id];
+         require(!voted[id][msg.sender], "voted");
+         voted[id][msg.sender] = true;
+-        p.forVotes += token.balanceOf(msg.sender);
++        // QEDRA patch: weight votes by the balance held before the proposal's block, so
++        // tokens borrowed in the proposing transaction carry no votes.
++        p.forVotes += token.balanceOfAt(msg.sender, p.snapshotBlock - 1);
+     }
+ 
+     function execute(uint256 id) external {

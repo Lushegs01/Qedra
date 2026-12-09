@@ -1,0 +1,10 @@
+--- a/src/Distributor.sol
++++ b/src/Distributor.sol
+@@ -15,6 +15,7 @@
+     }
+ 
+     function register(address recipient) external {
++        require(msg.sender == owner, "not owner"); // QEDRA patch: only the owner adds recipients
+         recipients.push(recipient);
+     }
+ 

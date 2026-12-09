@@ -1,0 +1,13 @@
+--- a/src/EtherBank.sol
++++ b/src/EtherBank.sol
+@@ -12,8 +12,9 @@
+ 
+     function withdraw() external {
+         uint256 amount = balanceOf[msg.sender];
++        // QEDRA patch: checks-effects-interactions: clear the balance before sending.
++        balanceOf[msg.sender] = 0;
+         (bool ok,) = msg.sender.call{value: amount}("");
+         require(ok, "send failed");
+-        balanceOf[msg.sender] = 0;
+     }
+ }

@@ -1,0 +1,23 @@
+{
+  "id": "qa-amm-k-invariant",
+  "corpus": "contracts",
+  "category": "logic",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of the Uranium Finance constant-product check bug (April 2021, public post-mortems)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A swap must not decrease the fee-adjusted constant product of the pool's reserves.",
+    "harm": "Because K is scaled by 1000^2 instead of 10000^2, the attacker sends 1 token0 and takes 900 of the pool's 1000 token1.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 2
+    }
+  }
+}

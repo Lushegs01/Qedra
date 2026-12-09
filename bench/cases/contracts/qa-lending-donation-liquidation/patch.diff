@@ -1,0 +1,11 @@
+--- a/src/Market.sol
++++ b/src/Market.sol
+@@ -41,6 +41,8 @@
+     function donateToReserves(uint256 amount) external {
+         collateral[msg.sender] -= amount;
+         reserves += amount;
++        // QEDRA patch: a donation must not leave the donor's position unhealthy.
++        require(healthy(msg.sender), "unhealthy");
+     }
+ 
+     function liquidate(address user, uint256 repayAmount) external {

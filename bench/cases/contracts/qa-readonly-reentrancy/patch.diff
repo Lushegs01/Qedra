@@ -1,0 +1,15 @@
+--- a/src/EthPool.sol
++++ b/src/EthPool.sol
+@@ -24,9 +24,11 @@
+         amount = lp * totalEth / totalLp;
+         lpBalance[msg.sender] -= lp;
+         totalLp -= lp;
++        // QEDRA patch: update all accounting before the external call, so readers of
++        // virtualPrice() during the callback see a consistent state.
++        totalEth -= amount;
+         (bool ok,) = msg.sender.call{value: amount}("");
+         require(ok, "send failed");
+-        totalEth -= amount;
+     }
+ 
+     function virtualPrice() external view returns (uint256) {

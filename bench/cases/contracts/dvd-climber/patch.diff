@@ -1,0 +1,26 @@
+diff --git a/src/climber/ClimberTimelock.sol b/src/climber/ClimberTimelock.sol
+index 0bf1da0..1a1ff92 100644
+--- a/src/climber/ClimberTimelock.sol
++++ b/src/climber/ClimberTimelock.sol
+@@ -87,15 +87,17 @@ contract ClimberTimelock is ClimberTimelockBase {
+ 
+         bytes32 id = getOperationId(targets, values, dataElements, salt);
+ 
+-        for (uint8 i = 0; i < targets.length; ++i) {
+-            targets[i].functionCallWithValue(dataElements[i], values[i]);
+-        }
+-
++        // QEDRA patch: check the operation is scheduled and ready, and mark it
++        // executed, before making any of its calls.
+         if (getOperationState(id) != OperationState.ReadyForExecution) {
+             revert NotReadyForExecution(id);
+         }
+ 
+         operations[id].executed = true;
++
++        for (uint8 i = 0; i < targets.length; ++i) {
++            targets[i].functionCallWithValue(dataElements[i], values[i]);
++        }
+     }
+ 
+     function updateDelay(uint64 newDelay) external {

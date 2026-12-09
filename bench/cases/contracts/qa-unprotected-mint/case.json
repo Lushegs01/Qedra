@@ -1,0 +1,23 @@
+{
+  "id": "qa-unprotected-mint",
+  "corpus": "contracts",
+  "category": "access_control",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of missing access control on mint (SWC-105/106 family; e.g. Cover Protocol Dec 2020, PAID Network Mar 2021)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Only the issuer can create stablecoins.",
+    "harm": "Anyone mints 50 coins and redeems them for the redeemer's 50 Ether reserve.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 2
+    }
+  }
+}

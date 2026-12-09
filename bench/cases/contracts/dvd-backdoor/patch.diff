@@ -1,0 +1,20 @@
+diff --git a/src/backdoor/WalletRegistry.sol b/src/backdoor/WalletRegistry.sol
+index e687b0c..a1e439c 100644
+--- a/src/backdoor/WalletRegistry.sol
++++ b/src/backdoor/WalletRegistry.sol
+@@ -86,6 +86,15 @@ contract WalletRegistry is IProxyCreationCallback, Ownable {
+             revert InvalidInitialization();
+         }
+ 
++        // QEDRA patch: refuse wallets whose setup ran a delegatecall (`to`/`data`)
++        // or configured a payment: either can hand the wallet's funds to a third party.
++        (,, address setupTo, bytes memory setupData,, address paymentToken, uint256 payment,) = abi.decode(
++            initializer[4:], (address[], uint256, address, bytes, address, address, uint256, address)
++        );
++        if (setupTo != address(0) || setupData.length != 0 || paymentToken != address(0) || payment != 0) {
++            revert InvalidInitialization();
++        }
++
+         // Ensure wallet initialization is the expected
+         uint256 threshold = Safe(walletAddress).getThreshold();
+         if (threshold != EXPECTED_THRESHOLD) {

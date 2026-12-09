@@ -1,0 +1,12 @@
+--- a/src/Lending.sol
++++ b/src/Lending.sol
+@@ -51,7 +51,8 @@
+         require(!healthy(user), "healthy");
+         usd.transferFrom(msg.sender, address(this), repayAmount);
+         debt[user] -= repayAmount;
+-        uint256 seize = repayAmount * oracle.price(address(weth)) / oracle.price(address(usd)) * BONUS_BPS / 10_000;
++        // QEDRA patch: collateral seized = repaid value / collateral price (the ratio was inverted).
++        uint256 seize = repayAmount * oracle.price(address(usd)) / oracle.price(address(weth)) * BONUS_BPS / 10_000;
+         if (seize > collateral[user]) seize = collateral[user];
+         collateral[user] -= seize;
+         weth.transfer(msg.sender, seize);

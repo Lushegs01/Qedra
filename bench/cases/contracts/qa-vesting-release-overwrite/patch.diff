@@ -1,0 +1,11 @@
+--- a/src/Vesting.sol
++++ b/src/Vesting.sol
+@@ -35,7 +35,7 @@
+     function release() external returns (uint256 amount) {
+         Grant storage g = grants[msg.sender];
+         amount = vested(msg.sender) - g.released;
+-        g.released = amount;
++        g.released += amount; // QEDRA patch: accumulate, do not overwrite
+         token.transfer(msg.sender, amount);
+     }
+ }

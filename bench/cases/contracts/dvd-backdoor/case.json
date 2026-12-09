@@ -1,0 +1,24 @@
+{
+  "id": "dvd-backdoor",
+  "corpus": "contracts",
+  "category": "access_control",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/backdoor",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "backdoor",
+    "test_path": "test/backdoor/Backdoor.t.sol",
+    "test_name": "test_backdoor"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A wallet registry must pay a beneficiary's new wallet only if no one but that beneficiary can move the wallet's funds.",
+    "harm": "The attacker creates all four beneficiaries' Safes with a setup delegatecall that approves the attacker, so each 10 DVT payment is pulled straight to the attacker in one transaction.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 5
+    }
+  }
+}

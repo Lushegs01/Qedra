@@ -1,0 +1,25 @@
+{
+  "id": "dvd-abi-smuggling",
+  "corpus": "contracts",
+  "category": "access_control",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/abi-smuggling",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "abi-smuggling",
+    "test_path": "test/abi-smuggling/ABISmuggling.t.sol",
+    "test_name": "test_abiSmuggling"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "An authorised executor must check the caller's permission for the function that is actually executed.",
+    "harm": "The permission check reads a selector from a fixed calldata offset; by moving the actionData offset the player passes the check with their permitted withdraw() selector while executing sweepFunds(), draining all 1M DVT.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 2,
+      "min_bytes_length": 196
+    }
+  }
+}

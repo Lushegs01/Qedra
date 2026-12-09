@@ -1,0 +1,24 @@
+{
+  "id": "qa-dos-unbounded-recipients",
+  "corpus": "contracts",
+  "category": "dos",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of DoS by unbounded loops over user-growable arrays (SWC-128; e.g. GovernMental, 2016)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Third parties cannot prevent the owner's distribution from executing within a block.",
+    "harm": "Anyone registers 3,000 junk recipients, after which distribute() needs more than a 30M-gas block and the real recipient cannot be paid.",
+    "requirement": {
+      "sequence_length": 3001,
+      "call_depth": 2,
+      "min_dynamic_array_length": 3000
+    }
+  }
+}

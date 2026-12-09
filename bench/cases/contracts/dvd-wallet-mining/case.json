@@ -1,0 +1,24 @@
+{
+  "id": "dvd-wallet-mining",
+  "corpus": "contracts",
+  "category": "upgrade",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/wallet-mining",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "wallet-mining",
+    "test_path": "test/wallet-mining/WalletMining.t.sol",
+    "test_name": "test_walletMining"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A proxied contract's one-time initialiser must not be callable again, so only the authorised ward can deploy (and be paid for) the user's deposit wallet.",
+    "harm": "The proxy's upgrader variable shares storage slot 0 with the authorizer's needsInit flag, so anyone can re-initialise the authorizer, authorise themselves for the user's deposit address, deploy the Safe there and collect the deployer's reward. (The upstream challenge also leaks the user's key so the player can rescue the deposit; the re-initialisation does not need it.)",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 4
+    }
+  }
+}

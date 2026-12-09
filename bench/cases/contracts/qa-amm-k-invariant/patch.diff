@@ -1,0 +1,12 @@
+--- a/src/FeePair.sol
++++ b/src/FeePair.sol
+@@ -32,7 +32,8 @@
+         require(amount0In > 0 || amount1In > 0, "no input");
+         uint256 adjusted0 = balance0 * 10_000 - amount0In * 16;
+         uint256 adjusted1 = balance1 * 10_000 - amount1In * 16;
+-        require(adjusted0 * adjusted1 >= reserve0 * reserve1 * 1000 ** 2, "K");
++        // QEDRA patch: the balances were scaled by 10_000, so K must be scaled by 10_000^2.
++        require(adjusted0 * adjusted1 >= reserve0 * reserve1 * 10_000 ** 2, "K");
+         reserve0 = balance0;
+         reserve1 = balance1;
+     }

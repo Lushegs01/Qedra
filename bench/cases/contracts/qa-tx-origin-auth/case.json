@@ -1,0 +1,23 @@
+{
+  "id": "qa-tx-origin-auth",
+  "corpus": "contracts",
+  "category": "access_control",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of tx.origin authorisation (SWC-115)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Only a call made by the owner itself can move the wallet's funds.",
+    "harm": "The owner calls a fake airdrop contract, which uses the owner's tx.origin to send the wallet's 10 Ether to the attacker.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 2
+    }
+  }
+}

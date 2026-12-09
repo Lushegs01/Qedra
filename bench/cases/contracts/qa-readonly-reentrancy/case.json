@@ -1,0 +1,23 @@
+{
+  "id": "qa-readonly-reentrancy",
+  "corpus": "contracts",
+  "category": "reentrancy",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of read-only reentrancy on pool virtual prices (Curve get_virtual_price; e.g. dForce Feb 2023, Sturdy Jun 2023)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A lender must not value collateral with a price read while the pricing pool is in an inconsistent mid-call state.",
+    "harm": "Inside removeLiquidity's Ether transfer the pool reports ~1.8x its real LP price; the lender lends 14 Ether against 10 Ether of LP and the attacker ends 4 Ether up.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 4
+    }
+  }
+}

@@ -1,0 +1,24 @@
+--- a/src/SignedPayments.sol
++++ b/src/SignedPayments.sol
+@@ -5,18 +5,20 @@
+ /// Ether accounts whose owners can authorise payments off-chain; anyone may relay them.
+ contract SignedPayments {
+     mapping(address => uint256) public balanceOf;
++    mapping(address => uint256) public nonces; // QEDRA patch: one-time payment authorisations
+ 
+     function deposit() external payable {
+         balanceOf[msg.sender] += msg.value;
+     }
+ 
+     function paymentHash(address from, address to, uint256 amount) public view returns (bytes32) {
+-        return keccak256(abi.encode(address(this), block.chainid, from, to, amount));
++        return keccak256(abi.encode(address(this), block.chainid, from, to, amount, nonces[from]));
+     }
+ 
+     function pay(address from, address payable to, uint256 amount, uint8 v, bytes32 r, bytes32 s) external {
+         bytes32 digest = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", paymentHash(from, to, amount)));
+         require(ecrecover(digest, v, r, s) == from, "bad signature");
++        nonces[from] += 1;
+         balanceOf[from] -= amount;
+         to.transfer(amount);
+     }

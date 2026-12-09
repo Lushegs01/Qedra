@@ -1,0 +1,23 @@
+{
+  "id": "qa-lending-spot-oracle",
+  "corpus": "contracts",
+  "category": "oracle",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of AMM spot-price oracle manipulation (e.g. bZx Feb 2020, Harvest Oct 2020, Cheese Bank Nov 2020)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Collateral must be valued at a price an attacker cannot move within the same transaction.",
+    "harm": "A 3,000 USD buy moves the pool's TKN price from 1 to 16 USD; the lender accepts the 750 TKN bought as 12,000 USD of collateral and lends the attacker 6,000 USD.",
+    "requirement": {
+      "sequence_length": 3,
+      "call_depth": 2
+    }
+  }
+}

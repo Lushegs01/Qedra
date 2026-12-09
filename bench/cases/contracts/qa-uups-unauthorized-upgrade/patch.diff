@@ -1,0 +1,10 @@
+--- a/src/VaultV1.sol
++++ b/src/VaultV1.sol
+@@ -17,6 +17,7 @@
+     function deposit() external payable {}
+ 
+     function upgradeTo(address newImplementation) external {
++        require(msg.sender == owner, "not owner"); // QEDRA patch: authorise upgrades
+         assembly {
+             sstore(IMPLEMENTATION_SLOT, newImplementation)
+         }

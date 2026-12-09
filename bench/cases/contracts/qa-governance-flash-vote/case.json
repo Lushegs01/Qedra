@@ -1,0 +1,23 @@
+{
+  "id": "qa-governance-flash-vote",
+  "corpus": "contracts",
+  "category": "governance",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of the Beanstalk flash-loan governance attack (April 2022, public post-mortems)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Voting power must come from tokens held before a proposal was made; no single transaction may propose, pass and execute a proposal with borrowed tokens.",
+    "harm": "Flash-borrowing 60% of the supply, the attacker proposes, votes and executes a transfer of the entire 300,000-token treasury, then repays the loan.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 4
+    }
+  }
+}

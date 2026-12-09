@@ -1,0 +1,14 @@
+--- a/src/YieldVault.sol
++++ b/src/YieldVault.sol
+@@ -28,7 +28,10 @@
+ 
+     function previewWithdraw(uint256 assets) public view returns (uint256) {
+         uint256 supply = totalSupply;
+-        return supply == 0 ? assets : assets * supply / totalAssets();
++        if (supply == 0) return assets;
++        // QEDRA patch: round the shares burned UP, in the vault's favour.
++        uint256 total = totalAssets();
++        return (assets * supply + total - 1) / total;
+     }
+ 
+     function withdraw(uint256 assets) external returns (uint256 shares) {

@@ -1,0 +1,23 @@
+{
+  "id": "qa-unchecked-transfer-return",
+  "corpus": "contracts",
+  "category": "logic",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of unchecked ERC20 return values (SWC-104; e.g. Qubit / tokens that return false, Force DAO Apr 2021)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A deposit is credited only if the tokens were actually received.",
+    "harm": "transferFrom returns false (no revert) for an attacker with no tokens; deposit() credits 1000 anyway and the attacker withdraws Alice's 1000 tokens.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 2
+    }
+  }
+}

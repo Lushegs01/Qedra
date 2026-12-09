@@ -1,0 +1,11 @@
+--- a/src/OriginWallet.sol
++++ b/src/OriginWallet.sol
+@@ -11,7 +11,7 @@
+     }
+ 
+     function transfer(address payable to, uint256 amount) external {
+-        require(tx.origin == owner, "not owner");
++        require(msg.sender == owner, "not owner"); // QEDRA patch: authorise the caller, not tx.origin
+         to.transfer(amount);
+     }
+ }

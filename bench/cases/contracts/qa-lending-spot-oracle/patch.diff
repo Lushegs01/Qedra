@@ -1,0 +1,13 @@
+--- a/src/Lending.sol
++++ b/src/Lending.sol
+@@ -67,7 +67,9 @@
+     }
+ 
+     function price() public view returns (uint256) {
+-        return pair.spotPrice();
++        // QEDRA patch: value collateral with the maintained feed, never the pool's
++        // instantaneous reserves, which one swap can move.
++        return referencePrice;
+     }
+ 
+     function depositCollateral(uint256 amount) external {

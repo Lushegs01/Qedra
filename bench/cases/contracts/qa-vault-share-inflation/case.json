@@ -1,0 +1,23 @@
+{
+  "id": "qa-vault-share-inflation",
+  "corpus": "contracts",
+  "category": "share_inflation",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of the ERC4626 first-depositor inflation attack (OpenZeppelin ERC4626 security notes; e.g. Hundred Finance, Apr 2023)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A deposit must mint a number of shares proportional to the assets deposited; no depositor can lose their deposit to a share-price manipulation.",
+    "harm": "The first depositor mints 1 share, donates 10,000 USD to the vault, the victim's 10,000 USD deposit mints 0 shares, and the attacker redeems ~20,000 USD.",
+    "requirement": {
+      "sequence_length": 4,
+      "call_depth": 2
+    }
+  }
+}

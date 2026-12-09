@@ -1,0 +1,34 @@
+diff --git a/src/the-rewarder/TheRewarderDistributor.sol b/src/the-rewarder/TheRewarderDistributor.sol
+index 4537b3d..17b6c9a 100644
+--- a/src/the-rewarder/TheRewarderDistributor.sol
++++ b/src/the-rewarder/TheRewarderDistributor.sol
+@@ -90,23 +90,12 @@ contract TheRewarderDistributor {
+             uint256 wordPosition = inputClaim.batchNumber / 256;
+             uint256 bitPosition = inputClaim.batchNumber % 256;
+ 
+-            if (token != inputTokens[inputClaim.tokenIndex]) {
+-                if (address(token) != address(0)) {
+-                    if (!_setClaimed(token, amount, wordPosition, bitsSet)) revert AlreadyClaimed();
+-                }
+-
+-                token = inputTokens[inputClaim.tokenIndex];
+-                bitsSet = 1 << bitPosition; // set bit at given position
+-                amount = inputClaim.amount;
+-            } else {
+-                bitsSet = bitsSet | 1 << bitPosition;
+-                amount += inputClaim.amount;
+-            }
+-
+-            // for the last claim
+-            if (i == inputClaims.length - 1) {
+-                if (!_setClaimed(token, amount, wordPosition, bitsSet)) revert AlreadyClaimed();
+-            }
++            // QEDRA patch: mark every claim individually, so a repeated
++            // (token, batch) claim in the same call reverts.
++            token = inputTokens[inputClaim.tokenIndex];
++            bitsSet = 1 << bitPosition;
++            amount = inputClaim.amount;
++            if (!_setClaimed(token, amount, wordPosition, bitsSet)) revert AlreadyClaimed();
+ 
+             bytes32 leaf = keccak256(abi.encodePacked(msg.sender, inputClaim.amount));
+             bytes32 root = distributions[token].roots[inputClaim.batchNumber];

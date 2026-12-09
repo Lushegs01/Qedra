@@ -1,0 +1,23 @@
+{
+  "id": "qa-unchecked-underflow",
+  "corpus": "contracts",
+  "category": "logic",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of unchecked arithmetic underflow (SWC-101; e.g. BeautyChain BEC Apr 2018)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "No account can hold more credits than it bought or was sent.",
+    "harm": "An empty account transfers 1 credit; the unchecked subtraction wraps its balance to 2^256 - 1 and it redeems the ledger's 30 Ether.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 1
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "qa-permit-ecrecover-zero",
+  "corpus": "contracts",
+  "category": "signature",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of unchecked ecrecover zero address (SWC-117/122 family; e.g. Wormhole-style signature checks, numerous audit findings)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "permit() must only grant allowances that the owner actually signed.",
+    "harm": "An invalid signature recovers address(0), so the attacker grants itself an allowance over address(0) and takes the 400 burned tokens held there.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 1
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "qa-reentrancy-cross-function",
+  "corpus": "contracts",
+  "category": "reentrancy",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of cross-function reentrancy (SWC-107; e.g. Lendf.me Apr 2020 via ERC777 hooks)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "The total that all accounts can withdraw must not exceed the total deposited.",
+    "harm": "During withdraw()'s Ether transfer the attacker moves its not-yet-cleared balance to an accomplice, so 1 deposited Ether is withdrawn twice.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 3
+    }
+  }
+}

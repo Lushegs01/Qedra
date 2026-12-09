@@ -1,0 +1,23 @@
+{
+  "id": "qa-signature-missing-domain",
+  "corpus": "contracts",
+  "category": "signature",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of missing domain separation in signed messages (SWC-121; EIP-712 rationale)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A voucher signed for one vault can only be redeemed at that vault.",
+    "harm": "A 5-Ether voucher signed for vault A is also redeemed at the owner's vault B, paying the recipient 10 Ether.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 1
+    }
+  }
+}

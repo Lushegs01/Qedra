@@ -1,0 +1,23 @@
+{
+  "id": "qa-reinitializable-proxy",
+  "corpus": "contracts",
+  "category": "upgrade",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of unprotected initialisers behind proxies (SWC-118 family; e.g. Parity multisig 2017, Punk Protocol Aug 2021)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A proxied contract's initialiser runs exactly once; only the owner can withdraw.",
+    "harm": "Anyone calls initialize() again through the proxy, becomes owner and withdraws the vault's 20 Ether.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 2
+    }
+  }
+}

@@ -1,0 +1,11 @@
+--- a/src/RewardPool.sol
++++ b/src/RewardPool.sol
+@@ -65,6 +65,8 @@
+ 
+     function claim() external returns (uint256 reward) {
+         require(lastClaimedRound[msg.sender] < round, "already claimed");
++        // QEDRA patch: only stake that was in place before the round started earns its reward.
++        require(lastStakeTime[msg.sender] < roundStart, "stake too recent");
+         lastClaimedRound[msg.sender] = round;
+         reward = roundReward * staked[msg.sender] / totalStaked;
+         rewardToken.transfer(msg.sender, reward);

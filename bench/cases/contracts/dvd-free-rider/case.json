@@ -1,0 +1,25 @@
+{
+  "id": "dvd-free-rider",
+  "corpus": "contracts",
+  "category": "flash_loan",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/free-rider",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "free-rider",
+    "test_path": "test/free-rider/FreeRider.t.sol",
+    "test_name": "test_freeRider"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A marketplace must collect the full sum of prices for a batch purchase and pay each price to that token's seller.",
+    "harm": "With a 15 WETH Uniswap flash swap the attacker buys all six 15-ETH NFTs for 15 ETH total and is paid the 90 ETH of 'sale proceeds' itself, repays the swap, and collects the 45 ETH bounty for the NFTs.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 4,
+      "min_dynamic_array_length": 6
+    }
+  }
+}

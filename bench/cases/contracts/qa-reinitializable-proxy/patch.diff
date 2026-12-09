@@ -1,0 +1,15 @@
+--- a/src/VaultImpl.sol
++++ b/src/VaultImpl.sol
+@@ -5,8 +5,12 @@
+ /// Implementation of an Ether vault behind a proxy.
+ contract VaultImpl {
+     address public owner;
++    bool public initialized;
+ 
+     function initialize(address owner_) external {
++        // QEDRA patch: the initialiser can run only once.
++        require(!initialized, "already initialized");
++        initialized = true;
+         owner = owner_;
+     }
+ 

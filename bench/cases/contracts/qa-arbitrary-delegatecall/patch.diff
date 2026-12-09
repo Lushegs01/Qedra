@@ -1,0 +1,10 @@
+--- a/src/HookWallet.sol
++++ b/src/HookWallet.sol
+@@ -11,6 +11,7 @@
+     }
+ 
+     function runHook(address library_, bytes calldata data) external {
++        require(msg.sender == owner, "not owner"); // QEDRA patch: delegatecall is owner-only
+         (bool ok,) = library_.delegatecall(data);
+         require(ok, "hook failed");
+     }

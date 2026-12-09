@@ -1,0 +1,17 @@
+diff --git a/src/shards/ShardsNFTMarketplace.sol b/src/shards/ShardsNFTMarketplace.sol
+index bb8285e..e82a766 100644
+--- a/src/shards/ShardsNFTMarketplace.sol
++++ b/src/shards/ShardsNFTMarketplace.sol
+@@ -160,7 +160,11 @@ contract ShardsNFTMarketplace is IShardsNFTMarketplace, IERC721Receiver, ERC1155
+ 
+         emit Cancelled(offerId, purchaseIndex);
+ 
+-        paymentToken.transfer(buyer, purchase.shards.mulDivUp(purchase.rate, 1e6));
++        // QEDRA patch: refund exactly what fill() charged (same formula, same rounding),
++        // so a fill/cancel round can never return more than was paid.
++        paymentToken.transfer(
++            buyer, purchase.shards.mulDivDown(_toDVT(offer.price, purchase.rate), offer.totalShards)
++        );
+     }
+ 
+     /**

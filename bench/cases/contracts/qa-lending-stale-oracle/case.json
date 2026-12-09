@@ -1,0 +1,23 @@
+{
+  "id": "qa-lending-stale-oracle",
+  "corpus": "contracts",
+  "category": "oracle",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of missing price-staleness checks (Chainlink 'updatedAt' guidance; e.g. Venus LUNA price, May 2022)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Collateral must not be valued with a price older than the protocol's maximum price age.",
+    "harm": "10 WETH worth 10,000 USD at market is valued at a 3-day-old 2,000 USD price and secures a 15,000 USD loan, leaving the lender with bad debt.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 2
+    }
+  }
+}

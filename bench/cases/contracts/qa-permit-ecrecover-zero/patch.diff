@@ -1,0 +1,12 @@
+--- a/src/PermitToken.sol
++++ b/src/PermitToken.sol
+@@ -37,7 +37,8 @@
+     function permit(address owner, address spender, uint256 value, uint8 v, bytes32 r, bytes32 s) external {
+         bytes32 digest = keccak256(abi.encode(address(this), block.chainid, owner, spender, value, nonces[owner]));
+         address signer = ecrecover(digest, v, r, s);
+-        require(signer == owner, "bad signature");
++        // QEDRA patch: ecrecover returns address(0) for an invalid signature.
++        require(signer != address(0) && signer == owner, "bad signature");
+         nonces[owner] += 1;
+         allowance[owner][spender] = value;
+     }

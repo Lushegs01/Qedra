@@ -1,0 +1,12 @@
+--- a/src/Depository.sol
++++ b/src/Depository.sol
+@@ -13,7 +13,8 @@
+     }
+ 
+     function deposit(uint256 amount) external {
+-        token.transferFrom(msg.sender, address(this), amount);
++        // QEDRA patch: credit only a transfer that actually happened.
++        require(token.transferFrom(msg.sender, address(this), amount), "transfer failed");
+         deposits[msg.sender] += amount;
+     }
+ 

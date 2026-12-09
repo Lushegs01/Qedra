@@ -1,0 +1,23 @@
+{
+  "id": "qa-vault-withdraw-rounding",
+  "corpus": "contracts",
+  "category": "rounding",
+  "origin": "authored",
+  "licence_row": "10",
+  "reference": "QEDRA-authored; pattern of rounding-direction bugs in ERC4626 withdraw (EIP-4626 'round in favour of the vault'; e.g. Sentiment / Hundred Finance write-ups)",
+  "authored": {
+    "test_path": "test/Exploit.t.sol",
+    "test_name": "test_exploit",
+    "solc": "0.8.39"
+  },
+  "exploit_diff": null,
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "withdraw(assets) must burn at least the shares those assets are worth (round in the vault's favour).",
+    "harm": "With ~1e18 assets per share, withdrawing just under one share's value burns 0 shares; an account owning no shares withdraws ~10e18 of the other depositor's assets in ten calls.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 2
+    }
+  }
+}

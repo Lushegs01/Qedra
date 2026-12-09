@@ -1,0 +1,24 @@
+{
+  "id": "dvd-shards",
+  "corpus": "contracts",
+  "category": "rounding",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/shards",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "shards",
+    "test_path": "test/shards/Shards.t.sol",
+    "test_name": "test_shards"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Cancelling a marketplace purchase must never refund more than the buyer paid for it; rounding must favour the protocol.",
+    "harm": "fill() charges 0 DVT for 133 shards (rounded down) while cancel() refunds 133 * rate / 1e6 rounded up, and cancellation is allowed in the same block; two fill/cancel rounds take the marketplace's DVT.",
+    "requirement": {
+      "sequence_length": 4,
+      "call_depth": 2
+    }
+  }
+}
