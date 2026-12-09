@@ -4,7 +4,7 @@ Known soundness and completeness caveats of every external tool QEDRA relies on,
 QEDRA handles it. **Every caveat maps to a test or to a documented UNKNOWN path.** Section 2A of the product
 definition points here for "compiler and toolchain bugs".
 
-Status: Foundry and anvil done (M1 spike 1). Halmos, Slither, solc-select and Z3 are pending (M1 spikes 2–4).
+Status: Foundry and anvil (spike 1) and Halmos (spike 2) done. Slither, solc-select and Z3 are pending (spikes 3–4).
 
 ## Pinned versions
 
@@ -13,7 +13,7 @@ Status: Foundry and anvil done (M1 spike 1). Halmos, Slither, solc-select and Z3
 | Foundry (forge, anvil, cast) | 1.10.1 (commit 7c15a1d) | sha256 `577ba554…06bc` of the release tarball (D-024) | `docker/analyser.Dockerfile` |
 | solc | 0.8.39 (primary), 0.8.20 | sha256 from binaries.soliditylang.org `list.json` (D-025) | same |
 | forge-std | v1.17.0, commit f3dae6e | git commit, verified after fetch | same, `/opt/deps/forge-std` |
-| Halmos | 0.3.3 (latest on PyPI, 2026-12-09) | pending spike 2 | |
+| Halmos | 0.3.3, own venv `/opt/halmos` (bundles z3-solver 4.12.6, yices 2.6.4 via `yices-solver` wheel) | every dependency hash-locked in `docker/halmos-requirements.txt` (D-033) | same |
 | Slither | 0.11.6 | pending spike 3 | |
 | solc-select | 1.2.0 | pending spike 3 | |
 | Z3 | 5.5.0 (`z3-solver` wheel) | `uv.lock` | |
@@ -45,3 +45,22 @@ Samples used (all original code, `spikes/toolchain/src/`):
 
 Observed, not a caveat: forge 1.10 runs a built-in linter during `forge build` (e.g. `reentrancy-no-eth` on S2). Its
 output is a free hint for property proposal, never a verdict.
+
+## Halmos
+
+Runner: `qedra/adapters/evm_code/halmos.py`. Tests: `tests/unit/test_halmos_parse.py` (real-output fixtures),
+`tests/integration/test_toolchain_halmos.py` (sandboxed runs). Symbolic tests: `spikes/toolchain/test/halmos/H1–H5`.
+
+| ID | Caveat | Triggered by | QEDRA handling | Test |
+|---|---|---|---|---|
+| H-1 | **Partial loop-bound PASS (most important).** When only some paths exceed `--loop`, halmos reports PASS with exit code 0 and silently drops the cut-off paths. Only signal: `num_bounded_loops > 0` in JSON plus a stderr warning. With `--loop 4` and array lengths {2, 6}, the S4 bug (needs 6 iterations) PASSes. | H4 `check_distribute_conserves_symarray` | `halmos_scope()` always sets `max_loop_iterations` to the `--loop` value; the bench harness then classifies the S4 bug as a scope gap, never as covered. Exit code alone is never trusted. | `test_bound_trap_partial_loop_pass`, `test_partial_loop_bound_pass_is_flagged` |
+| H-2 | **Dynamic arrays are explored only at configured lengths** (default 0, 1, 2). Raising `--loop` to 8 alone still PASSes S4. | same, default lengths | `Scope` carries `dynamic_array_lengths(max=N)` and `bytes_lengths(max=N)` assumptions; `BugRequirement.min_dynamic_array_length` puts longer-array bugs outside scope. | `test_bound_trap_default_lengths`, `test_scope_array_length_assumption` |
+| H-3 | **Foundry ≥ 1.x "dynamic test linking"** rewrites `new X()` in tests into the `deployCode` cheatcode, which halmos 0.3.3 does not support: every test ERRORs. | all H tests on first run | `FOUNDRY_DYNAMIC_TEST_LINKING=false` forced for halmos runs, overriding the project config. | every halmos integration test depends on it |
+| H-4 | **A project `halmos.toml` silently changes bounds.** Raw halmos honouring `loop = 1`, `default-array-lengths = '0'` turns the S4 counterexample into a PASS. | negative control in test | Runner passes `--config` to an empty QEDRA-owned file and every scope-relevant flag explicitly. | `test_project_halmos_toml_is_ignored` (with negative control) |
+| H-5 | **Symbolic-size memory arrays** passed to an external call (`new address[](n)` with symbolic `n`) are unsupported: `NotConcreteError: symbolic CALLDATACOPY size`, exit STUCK. | H4 `check_distribute_conserves` | STUCK maps to UNKNOWN(`unsupported_feature`), never PASS. Harnesses use symbolic calldata arrays with explicit lengths instead. | `test_unsupported_shapes_are_errors_not_passes` |
+| H-6 | **Delegatecall into a symbolic implementation address** crashes halmos (`RecursionError`), exit EXCEPTION. | H3 `check_delegate_to_symbolic_impl` | EXCEPTION maps to UNKNOWN(`tool_error`). Proxy properties are checked against concrete implementations. | same |
+| H-7 | **Branch queries time out after 1 ms by default.** Verified in halmos source (`sevm.py`): a branch is followed unless the solver says `unsat`, so a timeout keeps both sides. Over-approximation: PASS stays sound; spurious counterexamples are possible. | by reading source | Counterexamples count only after a Foundry replay (rule 3). Assertion timeouts (`--solver-timeout-assertion`, 60 s) give exit TIMEOUT, which maps to UNKNOWN(`timeout`). | replay requirement enforced by `Verdict` validator; TIMEOUT mapping tested in M5 |
+| H-8 | **When every path exceeds the bound**, halmos reports an error, not PASS. | `--loop 4`, `r = 6` | Maps to UNKNOWN(`sequence_bound`/`unsupported_feature`). | `test_all_paths_bounded_is_error_not_pass` |
+| H-9 | **Loops with a concrete condition are fully unrolled regardless of `--loop`** (halmos source). The scope then under-states what was explored. | by reading source | Safe for verdicts (claims less). The M2/M12 harness flags any scope gap whose bug sits in a concrete loop for manual review, since a bug there would indicate halmos unsoundness rather than a bound. | harness check (M2) |
+| H-10 | **Halmos creates `~/.halmos` at import time**; with `nobody`'s default home (`/nonexistent`) it crashes before running. It also contains a solver auto-download path (with an interactive prompt). | first image run | Image and sandbox set `HOME=/tmp`; the yices binary ships in the venv so no download is attempted; the sandbox has no network and no stdin, so any download attempt fails closed. | image smoke run; all halmos tests |
+| H-11 | **Nonlinear arithmetic.** On S2 (mul/div over three symbolic uint256 with bounds ≤ 1e30) yices returned a valid counterexample in under 1 s; no timeout observed on these samples. This is evidence about these samples only, not a general claim. | H2 | Timeouts, when they occur, are UNKNOWN(`timeout`). | `test_bugs_found_with_valid_models` |

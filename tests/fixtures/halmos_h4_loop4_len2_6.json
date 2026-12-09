@@ -1,0 +1,24 @@
+{
+    "exitcode": 0,
+    "test_results": {
+        "test/halmos/H4.t.sol:H4": [
+            {
+                "name": "check_distribute_conserves_symarray(address[],uint96)",
+                "exitcode": 0,
+                "num_models": 0,
+                "models": [],
+                "num_paths": [
+                    15,
+                    2,
+                    0
+                ],
+                "time": [
+                    0.29834814600002346,
+                    0.19779857000003176,
+                    0.10054314199999226
+                ],
+                "num_bounded_loops": 1
+            }
+        ]
+    }
+}

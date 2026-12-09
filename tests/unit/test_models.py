@@ -302,3 +302,17 @@ def test_exact_decimal_str_round_trips(d: Decimal) -> None:
     assert Decimal(s) == d
     assert "E" not in s
     assert "e" not in s
+
+
+def test_scope_array_length_assumption() -> None:
+    """M1 finding H-2: a halmos PASS explored arrays up to length 2 only."""
+    s = _scope(
+        max_loop_iterations=8,
+        assumptions=(Assumption(name="dynamic_array_lengths", params={"max": 2}),),
+    )
+    s4_bug = BugRequirement(loop_iterations=6, min_dynamic_array_length=6)
+    assert not s.covers(s4_bug)  # scope gap: the PASS says nothing about 6 recipients
+    wide = _scope(max_loop_iterations=8, assumptions=(Assumption(name="dynamic_array_lengths", params={"max": 8}),))
+    assert wide.covers(s4_bug)  # a PASS here WOULD be a false PROVEN
+    no_claim = _scope(max_loop_iterations=8)  # e.g. a checker that states no array limit
+    assert no_claim.covers(s4_bug)  # absent assumption => conservative: inside scope

@@ -38,6 +38,19 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     apt-get purge -y -qq git >/dev/null && apt-get autoremove -y -qq >/dev/null && rm -rf /var/lib/apt/lists/*; \
     chmod -R a+rX /opt/foundry /opt/solc /opt/deps
 
+# Halmos 0.3.3 in its OWN venv: it pins z3-solver 4.12.6.0, which must not leak into QEDRA's env (D-033).
+# Every dependency is hash-locked (docker/halmos-requirements.txt). yices comes from the yices-solver wheel, so
+# halmos never needs its runtime solver download (which would fail in the sandbox anyway; D-034).
+COPY docker/halmos-requirements.txt /tmp/halmos-requirements.txt
+RUN --mount=type=secret,id=extra_ca,required=false \
+    set -eu; \
+    if [ -f /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca UV_SYSTEM_CERTS=1; fi; \
+    uv venv -q -p /usr/local/bin/python3.12 /opt/halmos; \
+    VIRTUAL_ENV=/opt/halmos uv pip install -q --require-hashes --no-deps -r /tmp/halmos-requirements.txt; \
+    rm /tmp/halmos-requirements.txt; \
+    mkdir -p /opt/qedra-halmos && printf '[global]\n' > /opt/qedra-halmos/halmos.toml; \
+    chmod -R a+rX /opt/halmos /opt/qedra-halmos
+
 ENV PATH="/opt/foundry/bin:${PATH}" \
     FOUNDRY_DISABLE_NIGHTLY_WARNING=1
 
@@ -47,7 +60,8 @@ COPY qedra ./qedra
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -f /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca UV_SYSTEM_CERTS=1; fi; \
     uv sync --locked --no-dev && chmod -R a+rX /opt/qedra
-ENV PATH="/opt/qedra/.venv/bin:${PATH}"
+ENV PATH="/opt/qedra/.venv/bin:${PATH}" \
+    HOME=/tmp
 
 USER 65534:65534
 WORKDIR /src

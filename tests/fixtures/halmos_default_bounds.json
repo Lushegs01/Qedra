@@ -1,0 +1,325 @@
+{
+    "exitcode": 1,
+    "test_results": {
+        "test/halmos/H1.t.sol:H1": [
+            {
+                "name": "check_transferFrom_respects_allowance(address,address,uint256,uint256,uint256)",
+                "exitcode": 0,
+                "num_models": 0,
+                "models": [],
+                "num_paths": [
+                    12,
+                    2,
+                    0
+                ],
+                "time": [
+                    0.2232818450000309,
+                    0.22325062999999545,
+                    2.6016999981948175e-05
+                ],
+                "num_bounded_loops": 0
+            },
+            {
+                "name": "check_transfer_conserves(address,address,uint256,uint256,uint256)",
+                "exitcode": 0,
+                "num_models": 0,
+                "models": [],
+                "num_paths": [
+                    11,
+                    2,
+                    0
+                ],
+                "time": [
+                    0.28853412999995953,
+                    0.1880498810000404,
+                    0.10047792200003869
+                ],
+                "num_bounded_loops": 0
+            }
+        ],
+        "test/halmos/H2.t.sol:H2": [
+            {
+                "name": "check_second_deposit_mints_shares(uint256,uint256,uint256)",
+                "exitcode": 1,
+                "num_models": 1,
+                "models": [
+                    {
+                        "model": {
+                            "p_d1_uint256_f924b4f_00": {
+                                "full_name": "p_d1_uint256_f924b4f_00",
+                                "variable_name": "d1",
+                                "solidity_type": "uint256",
+                                "smt_type": "BitVec 256",
+                                "size_bits": 256,
+                                "value": 633825300114114700748351602688
+                            },
+                            "p_d2_uint256_4e639e1_00": {
+                                "full_name": "p_d2_uint256_4e639e1_00",
+                                "variable_name": "d2",
+                                "solidity_type": "uint256",
+                                "smt_type": "BitVec 256",
+                                "size_bits": 256,
+                                "value": 1
+                            },
+                            "p_donation_uint256_5a7d12d_00": {
+                                "full_name": "p_donation_uint256_5a7d12d_00",
+                                "variable_name": "donation",
+                                "solidity_type": "uint256",
+                                "smt_type": "BitVec 256",
+                                "size_bits": 256,
+                                "value": 633825300114114700748351602688
+                            }
+                        },
+                        "is_valid": true
+                    }
+                ],
+                "num_paths": [
+                    10,
+                    2,
+                    0
+                ],
+                "time": [
+                    0.846441169000002,
+                    0.24424388200003477,
+                    0.6021925460000261
+                ],
+                "num_bounded_loops": 0
+            },
+            {
+                "name": "check_second_deposit_mints_shares_d1_is_1(uint256,uint256)",
+                "exitcode": 1,
+                "num_models": 1,
+                "models": [
+                    {
+                        "model": {
+                            "p_d2_uint256_c3c9af8_00": {
+                                "full_name": "p_d2_uint256_c3c9af8_00",
+                                "variable_name": "d2",
+                                "solidity_type": "uint256",
+                                "smt_type": "BitVec 256",
+                                "size_bits": 256,
+                                "value": 633825300114114700748351602688
+                            },
+                            "p_donation_uint256_216637d_00": {
+                                "full_name": "p_donation_uint256_216637d_00",
+                                "variable_name": "donation",
+                                "solidity_type": "uint256",
+                                "smt_type": "BitVec 256",
+                                "size_bits": 256,
+                                "value": 633825300114114700748351602688
+                            }
+                        },
+                        "is_valid": true
+                    }
+                ],
+                "num_paths": [
+                    7,
+                    2,
+                    0
+                ],
+                "time": [
+                    0.4762547249999898,
+                    0.17494601399999965,
+                    0.3013028270000291
+                ],
+                "num_bounded_loops": 0
+            }
+        ],
+        "test/halmos/H3.t.sol:H3": [
+            {
+                "name": "check_delegate_to_symbolic_impl(address)",
+                "exitcode": 5,
+                "num_models": null,
+                "models": null,
+                "num_paths": null,
+                "time": null,
+                "num_bounded_loops": null
+            },
+            {
+                "name": "check_only_admin_upgrades(address,address)",
+                "exitcode": 0,
+                "num_models": 0,
+                "models": [],
+                "num_paths": [
+                    3,
+                    1,
+                    0
+                ],
+                "time": [
+                    0.019296032999989166,
+                    0.01928370799998902,
+                    8.957999966696661e-06
+                ],
+                "num_bounded_loops": 0
+            },
+            {
+                "name": "check_owner_survives_upgrade(uint8)",
+                "exitcode": 1,
+                "num_models": 3,
+                "models": [
+                    {
+                        "model": {
+                            "p_increments_uint8_b1f466f_00": {
+                                "full_name": "p_increments_uint8_b1f466f_00",
+                                "variable_name": "increments",
+                                "solidity_type": "uint8",
+                                "smt_type": "BitVec 256",
+                                "size_bits": 256,
+                                "value": 2
+                            }
+                        },
+                        "is_valid": true
+                    },
+                    {
+                        "model": {
+                            "p_increments_uint8_b1f466f_00": {
+                                "full_name": "p_increments_uint8_b1f466f_00",
+                                "variable_name": "increments",
+                                "solidity_type": "uint8",
+                                "smt_type": "BitVec 256",
+                                "size_bits": 256,
+                                "value": 1
+                            }
+                        },
+                        "is_valid": true
+                    },
+                    {
+                        "model": {
+                            "p_increments_uint8_b1f466f_00": {
+                                "full_name": "p_increments_uint8_b1f466f_00",
+                                "variable_name": "increments",
+                                "solidity_type": "uint8",
+                                "smt_type": "BitVec 256",
+                                "size_bits": 256,
+                                "value": 0
+                            }
+                        },
+                        "is_valid": true
+                    }
+                ],
+                "num_paths": [
+                    7,
+                    3,
+                    0
+                ],
+                "time": [
+                    0.32867304899997407,
+                    0.2280438529999742,
+                    0.10062446300003103
+                ],
+                "num_bounded_loops": 1
+            }
+        ],
+        "test/halmos/H4.t.sol:H4": [
+            {
+                "name": "check_distribute_conserves(uint8,uint96)",
+                "exitcode": 3,
+                "num_models": 0,
+                "models": [],
+                "num_paths": [
+                    4,
+                    1,
+                    1
+                ],
+                "time": [
+                    0.027321515999972235,
+                    0.027309874000025047,
+                    8.828000034100114e-06
+                ],
+                "num_bounded_loops": 0
+            },
+            {
+                "name": "check_distribute_conserves_symarray(address[],uint96)",
+                "exitcode": 0,
+                "num_models": 0,
+                "models": [],
+                "num_paths": [
+                    13,
+                    4,
+                    0
+                ],
+                "time": [
+                    0.0964276589999713,
+                    0.09629038499997478,
+                    0.00013280900003564966
+                ],
+                "num_bounded_loops": 0
+            },
+            {
+                "name": "check_sum_no_silent_overflow(uint256,uint256)",
+                "exitcode": 0,
+                "num_models": 0,
+                "models": [],
+                "num_paths": [
+                    4,
+                    3,
+                    0
+                ],
+                "time": [
+                    0.1261419289999708,
+                    0.025736703000006855,
+                    0.10040087499999117
+                ],
+                "num_bounded_loops": 0
+            }
+        ],
+        "test/halmos/H5.t.sol:H5": [
+            {
+                "name": "check_fee_linearization()",
+                "exitcode": 0,
+                "num_models": 0,
+                "models": [],
+                "num_paths": [
+                    1,
+                    1,
+                    0
+                ],
+                "time": [
+                    0.004896915000017543,
+                    0.004888716999971621,
+                    6.300000052306132e-06
+                ],
+                "num_bounded_loops": 0
+            },
+            {
+                "name": "check_paused_blocks_all_withdrawals(uint256,bool)",
+                "exitcode": 1,
+                "num_models": 1,
+                "models": [
+                    {
+                        "model": {
+                            "p_twoArg_bool_6526396_00": {
+                                "full_name": "p_twoArg_bool_6526396_00",
+                                "variable_name": "twoArg",
+                                "solidity_type": "bool",
+                                "smt_type": "BitVec 256",
+                                "size_bits": 256,
+                                "value": 1
+                            },
+                            "p_amt_uint256_bfe4f93_00": {
+                                "full_name": "p_amt_uint256_bfe4f93_00",
+                                "variable_name": "amt",
+                                "solidity_type": "uint256",
+                                "smt_type": "BitVec 256",
+                                "size_bits": 256,
+                                "value": 0
+                            }
+                        },
+                        "is_valid": true
+                    }
+                ],
+                "num_paths": [
+                    9,
+                    7,
+                    0
+                ],
+                "time": [
+                    0.37626388000001043,
+                    0.07502987399999483,
+                    0.30122887300001366
+                ],
+                "num_bounded_loops": 0
+            }
+        ]
+    }
+}

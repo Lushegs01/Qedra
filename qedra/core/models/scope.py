@@ -81,6 +81,10 @@ class BugRequirement(BaseModel):
     # Assumptions the exploit must break (e.g. "oracle_price_in_range"). If the PROVEN assumed any of these,
     # the bug is outside that PROVEN's scope.
     breaks_assumptions: frozenset[str] = frozenset()
+    # Smallest dynamic array (or bytes) length the exploit needs, e.g. 6 recipients. Compared against a
+    # ``dynamic_array_lengths(max=N)`` / ``bytes_lengths(max=N)`` assumption on the scope (M1 finding H-2).
+    min_dynamic_array_length: StrictInt | None = None
+    min_bytes_length: StrictInt | None = None
 
 
 def _within(bound: Bound, need: int | None) -> bool:
@@ -113,25 +117,51 @@ class Scope(BaseModel):
         return v
 
     def covers(self, req: BugRequirement) -> bool:
-        """True iff a bug with requirement ``req`` lies inside this scope."""
-        if not (
+        """True iff a bug with requirement ``req`` lies inside this scope (every dimension must admit it)."""
+        return (
+            self._bounds_admit(req)
+            and self._fork_admits(req)
+            and self._time_admits(req)
+            and self._currencies_admit(req)
+            and self._assumptions_admit(req)
+        )
+
+    def _bounds_admit(self, req: BugRequirement) -> bool:
+        return (
             _within(self.max_call_depth, req.call_depth)
             and _within(self.max_loop_iterations, req.loop_iterations)
             and _within(self.max_sequence_length, req.sequence_length)
+        )
+
+    def _fork_admits(self, req: BugRequirement) -> bool:
+        if req.fork_block is None or self.fork_block_range is None:
+            return True
+        chain, block = req.fork_block
+        fr = self.fork_block_range
+        return chain == fr.chain_id and fr.start <= block <= fr.end
+
+    def _time_admits(self, req: BugRequirement) -> bool:
+        if req.at_time is None or self.time_window is None:
+            return True
+        return self.time_window.start <= req.at_time <= self.time_window.end
+
+    def _currencies_admit(self, req: BugRequirement) -> bool:
+        return not (req.currencies and self.currency_set) or req.currencies <= self.currency_set
+
+    def _assumptions_admit(self, req: BugRequirement) -> bool:
+        if req.breaks_assumptions & {a.name for a in self.assumptions}:
+            return False
+        for name, need in (
+            ("dynamic_array_lengths", req.min_dynamic_array_length),
+            ("bytes_lengths", req.min_bytes_length),
         ):
-            return False
-        if req.fork_block is not None and self.fork_block_range is not None:
-            chain, block = req.fork_block
-            fr = self.fork_block_range
-            if chain != fr.chain_id or not (fr.start <= block <= fr.end):
-                return False
-        if (
-            req.at_time is not None
-            and self.time_window is not None
-            and not (self.time_window.start <= req.at_time <= self.time_window.end)
-        ):
-            return False
-        if req.currencies and self.currency_set and not req.currencies <= self.currency_set:
-            return False
-        assumed = {a.name for a in self.assumptions}
-        return not (req.breaks_assumptions & assumed)
+            explored = self._param_max(name)
+            if need is not None and explored is not None and need > explored:
+                return False  # the checker never explored inputs that long: scope gap, not false PROVEN
+        return True
+
+    def _param_max(self, name: str) -> int | None:
+        """``max`` param of the named assumption; None if absent (absent => no limit claimed => inside, D-013)."""
+        vals = [a.params.get("max") for a in self.assumptions if a.name == name]
+        ints = [v for v in vals if isinstance(v, int)]
+        return min(ints) if ints else None

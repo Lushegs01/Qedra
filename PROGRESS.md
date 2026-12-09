@@ -198,3 +198,64 @@ Known issues:
 Next session starts at: M1 spike 2 — Halmos 0.3.3 in the analyser image (pip, pinned), halmos-cheatcodes pinned
 under /opt/deps; symbolic tests for S1–S5; key question: does `--loop` below the S4 bug depth report a pass, and
 how do we derive `Scope.max_loop_iterations` from the actual flags? Write `spikes/toolchain-halmos.md`.
+
+## Session 3 — 2026-12-09
+Milestone: M1 Toolchain spike — status: in progress (spikes 1–2 of 4 done: Foundry/anvil, Halmos)
+
+Gate evidence (spike 2):
+```
+$ docker run --rm --network none --read-only --tmpfs /tmp --entrypoint /opt/halmos/bin/halmos qedra-analyser:m1 --version
+halmos 0.3.3
+$ (image) halmos venv z3 / qedra venv z3
+halmos z3 4.12.6
+qedra z3 5.5.0
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run pytest -q -rA     # includes sandboxed halmos runs
+PASSED tests/integration/test_toolchain_halmos.py::test_correct_contract_passes
+PASSED tests/integration/test_toolchain_halmos.py::test_bugs_found_with_valid_models
+PASSED tests/integration/test_toolchain_halmos.py::test_unsupported_shapes_are_errors_not_passes
+PASSED tests/integration/test_toolchain_halmos.py::test_bound_trap_default_lengths
+PASSED tests/integration/test_toolchain_halmos.py::test_bound_trap_partial_loop_pass
+PASSED tests/integration/test_toolchain_halmos.py::test_sufficient_bounds_find_s4_bug
+PASSED tests/integration/test_toolchain_halmos.py::test_all_paths_bounded_is_error_not_pass
+PASSED tests/integration/test_toolchain_halmos.py::test_project_halmos_toml_is_ignored
+100 passed in 48.19s
+$ uv run ruff check . && uv run ruff format --check . && uv run mypy
+All checks passed!
+51 files already formatted
+Success: no issues found in 40 source files
+```
+Key halmos result (S4 bug needs 6 iterations):
+```
+--loop 2, arrays {0,1,2}   PASS                               (H-2)
+--loop 8, arrays {0,1,2}   PASS                               (H-2: --loop alone is not enough)
+--loop 4, arrays {2,6}     PASS, exit 0, num_bounded_loops=1  (H-1: silent partial pruning)
+--loop 4, arrays {6}       error (all paths bounded)          (H-8)
+--loop 8, arrays {6}       Counterexample, r.length = 6
+```
+
+Gate status for M1:
+- Foundry/anvil: DONE (spike 1). Halmos: DONE (spike 2): limitations triggered (H-1..H-11), runs in sandbox
+  end-to-end, each caveat mapped to a test or a documented UNKNOWN path (H-7 TIMEOUT mapping and H-9 harness
+  flag are implemented in M5/M2 respectively, as recorded).
+- Slither + solc-select: pending (spike 3). Z3 validation: pending (spike 4).
+
+Work done:
+- Halmos 0.3.3 in an isolated hash-locked venv in the analyser image; empty QEDRA-owned halmos config; HOME=/tmp.
+- Symbolic tests H1–H5 for the five samples.
+- `qedra/adapters/evm_code/halmos.py`: sandboxed runner, strict parser, `halmos_scope()`.
+- `Scope.covers()` honours explored array/bytes lengths; refactored into per-dimension checks.
+- Fixed a load-dependent race in the spike-1 fork-drift script (readiness polling); verified under CPU saturation.
+- `docs/TOOLCHAIN_LIMITS.md` Halmos section; `spikes/toolchain-halmos.md`.
+
+Decisions made: D-032 … D-037.
+
+Open questions for the user: none.
+
+Known issues:
+- Halmos invariant mode (`--invariant-depth`) not yet exercised (planned in M5 with its own scope mapping).
+- Halmos counterexample → Foundry replay is M5 work; until then halmos counterexamples are candidates only.
+- The Docker daemon in this dev container stopped between turns once and had to be restarted (images survived).
+
+Next session starts at: M1 spike 3 — Slither 0.11.6 + solc-select 1.2.0 in the analyser image (hash-locked,
+own venv if dependencies conflict); run on S1–S5; expected caveats: IR gaps on inline assembly storage (S4),
+proxy/delegatecall modelling (S3), overload/inheritance resolution (S5); write `spikes/toolchain-slither.md`.
