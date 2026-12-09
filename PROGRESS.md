@@ -109,9 +109,8 @@ Decisions made: D-018 … D-023 (D-017 superseded).
 Open questions for the user:
 - Create the empty private repo `Lushegs01/qedra` on github.com (no README/licence/.gitignore, so the first push is
   clean). This session's GitHub credential can attach but not create repositories.
-- `LICENSE` needs the copyright holder's legal name or registered entity, and a licensing contact.
-- The approval text's phrase "half-away-from-zero" contradicts the approved formula and example; the build follows
-  the formula (see A-001 note). Confirm.
+- ~~LICENSE holder/contact~~ filled in (Moses Olusegun Irebami, Qedra Inc; ire1bami@gmail.com).
+- ~~"half-away-from-zero" wording~~ owner confirmed the formula `sign(x)·ceil(|x|)` is the intent (A-001).
 
 Known issues: as session 1.
 

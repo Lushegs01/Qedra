@@ -26,7 +26,8 @@ Worked examples (NGN, 2 dp), pinned by `tests/unit/test_money.py`:
 
 Note on wording: the owner's approval text also used the phrase "half-away-from-zero at the exact .5 boundary".
 That rule (round to nearest) would give −15.32 for −15.3217, which contradicts the approved example (−15.33) and the
-approved formula `sign(x)·ceil(|x|)`. The build implements the formula; the phrase is not used.
+approved formula `sign(x)·ceil(|x|)`. The build implements the formula; the phrase is not used. **Owner confirmed
+2026-12-09:** the formula and example are the intent (−1532.17 kobo → −1533 kobo = −15.33 NGN); the prose was wrong.
 
 Related, also approved:
 - Chained conversions round at each step; the accumulated magnitude inflation is intentional (D-020).
