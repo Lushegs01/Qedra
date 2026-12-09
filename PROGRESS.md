@@ -144,3 +144,57 @@ Known issues: none new.
 
 Next session starts at: M1 toolchain spike: pin Foundry (forge/anvil), Halmos, Slither and solc-select in the analyser
 image; write the five sample contracts under `spikes/toolchain/samples/`; first spike `spikes/toolchain-foundry.md`.
+
+## Session 2 — 2026-12-09
+Milestone: M1 Toolchain spike — status: in progress (spike 1 of 4 done: Foundry + anvil)
+
+Gate evidence (spike 1):
+```
+$ docker build ... -f docker/analyser.Dockerfile -t qedra-analyser:m1 .   # all sha256 checks pass
+$ docker run --rm --network none --entrypoint sh qedra-analyser:m1 -c 'forge --version | head -1; solc --version; id'
+forge Version: 1.10.1
+Version: 0.8.39+commit.ce47f2c8.Linux.g++
+uid=65534(nobody) gid=65534(nogroup) groups=65534(nogroup)
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run pytest -q
+82 passed in 16.34s
+$ uv run ruff check . && uv run mypy
+All checks passed!
+Success: no issues found in 37 source files
+```
+Sandboxed forge results per sample (no network, read-only source):
+```
+S1 invariant_supply_equals_sum_of_balances     Success   (64 runs, 2048 calls)
+S2 invariant_no_zero_share_deposit             Failure   sequence deposit/donate/deposit, single actor (F-3)
+S2 test_QEDRA_share_inflation                  Success   victim 0 shares, attacker redeems 20_000e18 + 1
+S3 test_QEDRA_upgrade_storage_collision        Success   owner reads old count slot after upgrade
+S3 test_QEDRA_implementation_uninitialized     Success
+S4 testFuzz_distribute_conserves               Failure   "assertion failed: 7 != 6", counterexample n=6
+S4 testFuzz_distribute_conserves_upto5         Success   512 runs  <- the bound trap (F-1)
+S5 testFuzz_paused_means_no_withdrawal         Failure   selector 0x7f265a14 = withdraw(uint256,address)
+fork_drift.sh: pinned_block=2 balance_at_N=100; upstream_now=1000 pinned_fork=100 unpinned_fork=1000
+```
+
+Gate status for M1 (whole milestone):
+- Foundry/anvil: limitations triggered (F-1..F-9), runs in sandbox end-to-end, caveats mapped to tests. DONE.
+- Halmos: pending (spike 2). Slither + solc-select: pending (spike 3). Z3 in-sandbox validation: pending (spike 4).
+
+Work done:
+- Pinned Foundry 1.10.1, solc 0.8.39/0.8.20, forge-std v1.17.0 in the analyser image (checksums verified at build).
+- Five original sample contracts + Foundry tests (`spikes/toolchain/`); offline fork-drift script.
+- Product code: `qedra/adapters/evm_code/foundry.py` (sandboxed `forge_test`, strict JSON parser).
+- `SandboxSpec.entrypoint`; `stage_source` ignores build artefacts.
+- `docs/TOOLCHAIN_LIMITS.md` (Foundry section), `spikes/toolchain-foundry.md`.
+- CI now builds the analyser image and runs the toolchain tests.
+
+Decisions made: D-024 … D-031.
+
+Open questions for the user: none blocking. FYI for M8: mainnet-fork simulation needs an archive RPC endpoint you
+would provide as a secret; v0.1 demos will use a local anvil chain instead (F-9).
+
+Known issues:
+- Foundry release attestation not verified (API blocked here); hash pinned on first download (D-024).
+- forge `--json` is not a versioned schema; guarded by a real-output fixture test.
+
+Next session starts at: M1 spike 2 — Halmos 0.3.3 in the analyser image (pip, pinned), halmos-cheatcodes pinned
+under /opt/deps; symbolic tests for S1–S5; key question: does `--loop` below the S4 bug depth report a pass, and
+how do we derive `Scope.max_loop_iterations` from the actual flags? Write `spikes/toolchain-halmos.md`.

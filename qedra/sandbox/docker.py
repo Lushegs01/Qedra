@@ -58,6 +58,7 @@ class SandboxSpec:
     tmpfs_mb: int = 256
     timeout_s: float = 300.0
     network: ForkNetwork | None = None  # None => --network none
+    entrypoint: str | None = None  # override the image ENTRYPOINT (e.g. "forge" in the analyser image)
     env: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -120,6 +121,8 @@ def build_docker_argv(spec: SandboxSpec, container_name: str) -> list[str]:
         argv += ["--mount", f"type=bind,src={spec.output_dir.resolve()},dst=/out"]
     for k, v in sorted(spec.env.items()):
         argv += ["--env", f"{k}={v}"]
+    if spec.entrypoint is not None:
+        argv += ["--entrypoint", spec.entrypoint]
     argv.append(spec.image)
     argv += list(spec.command)
     return argv
@@ -164,15 +167,19 @@ def _assert_internal(net: ForkNetwork) -> None:
         raise SandboxError(f"network {net.name} is missing or not --internal; refusing to run")
 
 
-def stage_source(src: Path, staging_root: Path | None = None) -> Path:
+DEFAULT_STAGE_IGNORE = (".git", "out", "cache", "node_modules", "broadcast")
+
+
+def stage_source(src: Path, staging_root: Path | None = None, ignore: tuple[str, ...] = DEFAULT_STAGE_IGNORE) -> Path:
     """Copy ``src`` into a fresh staging directory the unprivileged sandbox user can read.
 
     The customer's original tree is never mounted. Symlinks are copied as links and never followed, so a link
     pointing outside the repository cannot pull host files into the sandbox. Setuid/setgid/sticky bits are dropped.
+    Build output and VCS metadata (``ignore``) are not copied: stale artefacts must never influence an analysis.
     """
     root = Path(tempfile.mkdtemp(prefix="qedra-stage-", dir=staging_root))
     dest = root / "src"
-    shutil.copytree(src, dest, symlinks=True)
+    shutil.copytree(src, dest, symlinks=True, ignore=shutil.ignore_patterns(*ignore))
     for dirpath, dirnames, filenames in os.walk(root):
         os.chmod(dirpath, 0o755)  # noqa: S103 - sandbox user must traverse; contents are a disposable copy
         for name in [*dirnames, *filenames]:

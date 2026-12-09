@@ -1,15 +1,54 @@
 # QEDRA analyser image: runs untrusted Solidity projects under qedra.sandbox (no network, read-only source).
-# M0: Python core only. M1 adds pinned Foundry, Halmos, Slither and solc-select after the toolchain spike.
+# Every external artefact is pinned by version AND checksum (D-008, D-024..D-026). Nothing is downloaded at run time.
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+
+# --- toolchain pins (M1) ---------------------------------------------------------------------------------------
+# Foundry: release tarball; sha256 recorded at first download (GitHub attestation not verifiable offline; D-024).
+ARG FOUNDRY_VERSION=v1.10.1
+ARG FOUNDRY_SHA256=577ba5548f74748c7e75bd324a98084b8812b1a34001b5c9527c832975ad06bc
+# solc: sha256 from the official binaries.soliditylang.org list.json (D-025).
+ARG SOLC_0839=solc-linux-amd64-v0.8.39+commit.ce47f2c8
+ARG SOLC_0839_SHA256=b8b0642d46838575d3177628b685564b52f51f2aee546cb4dce781951d23c666
+ARG SOLC_0820=solc-linux-amd64-v0.8.20+commit.a1b79de6
+ARG SOLC_0820_SHA256=0479d44fdf9c501c25337fdc540419f1593b884a87b47f023da4f1c700fda782
+# forge-std: pinned commit of tag v1.17.0 (dual MIT / Apache-2.0); lives in /opt/deps, never in analysed repos.
+ARG FORGE_STD_COMMIT=f3dae6e6ee381f25eb6a246f7da9b85c91a68219
+
 COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /usr/local/bin/uv
+
+# Optional extra CA (e.g. a corporate TLS proxy) is mounted as a build secret, never stored in the image:
+#   docker build --secret id=extra_ca,src=/path/ca.crt ...
+RUN --mount=type=secret,id=extra_ca,required=false \
+    set -eu; \
+    if [ -f /run/secrets/extra_ca ]; then export CURL_CA_BUNDLE=/run/secrets/extra_ca GIT_SSL_CAINFO=/run/secrets/extra_ca; fi; \
+    apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates git >/dev/null; \
+    curl -sSfL -o /tmp/foundry.tgz \
+      "https://github.com/foundry-rs/foundry/releases/download/${FOUNDRY_VERSION}/foundry_${FOUNDRY_VERSION}_linux_amd64.tar.gz"; \
+    echo "${FOUNDRY_SHA256}  /tmp/foundry.tgz" | sha256sum -c -; \
+    mkdir -p /opt/foundry/bin && tar -xzf /tmp/foundry.tgz -C /opt/foundry/bin && rm /tmp/foundry.tgz; \
+    mkdir -p /opt/solc; \
+    curl -sSfL -o /opt/solc/solc-0.8.39 "https://binaries.soliditylang.org/linux-amd64/${SOLC_0839}"; \
+    echo "${SOLC_0839_SHA256}  /opt/solc/solc-0.8.39" | sha256sum -c -; \
+    curl -sSfL -o /opt/solc/solc-0.8.20 "https://binaries.soliditylang.org/linux-amd64/${SOLC_0820}"; \
+    echo "${SOLC_0820_SHA256}  /opt/solc/solc-0.8.20" | sha256sum -c -; \
+    chmod 0755 /opt/solc/*; \
+    mkdir -p /opt/deps/forge-std && cd /opt/deps/forge-std && git init -q && \
+      git fetch -q --depth 1 https://github.com/foundry-rs/forge-std "${FORGE_STD_COMMIT}" && \
+      git checkout -q FETCH_HEAD && test "$(git rev-parse HEAD)" = "${FORGE_STD_COMMIT}" && rm -rf .git; \
+    apt-get purge -y -qq git >/dev/null && apt-get autoremove -y -qq >/dev/null && rm -rf /var/lib/apt/lists/*; \
+    chmod -R a+rX /opt/foundry /opt/solc /opt/deps
+
+ENV PATH="/opt/foundry/bin:${PATH}" \
+    FOUNDRY_DISABLE_NIGHTLY_WARNING=1
+
 WORKDIR /opt/qedra
 COPY pyproject.toml uv.lock README.md ./
 COPY qedra ./qedra
-# Optional extra CA (e.g. a corporate TLS proxy) is mounted as a build secret, never stored in the image:
-#   docker build --secret id=extra_ca,src=/path/ca.crt ...
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -f /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca UV_SYSTEM_CERTS=1; fi; \
     uv sync --locked --no-dev && chmod -R a+rX /opt/qedra
 ENV PATH="/opt/qedra/.venv/bin:${PATH}"
+
 USER 65534:65534
+WORKDIR /src
 ENTRYPOINT ["qedra"]

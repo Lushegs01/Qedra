@@ -1,0 +1,96 @@
+{
+ "test/S4.t.sol:S4Test": {
+  "duration": "48ms 101\u00b5s 505ns",
+  "test_results": {
+   "testFuzz_distribute_conserves(uint8,uint96)": {
+    "status": "Failure",
+    "reason": "assertion failed: 7 != 6",
+    "counterexample": {
+     "Single": {
+      "warp": null,
+      "roll": null,
+      "sender": "0x1804c8ab1f12e6bbf3894d4083f33e07309d1f38",
+      "addr": "0x7fa9385be102ac3eac297483dd6233d62b3e1496",
+      "calldata": "0x90e63cce00000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000001",
+      "contract_name": null,
+      "func_name": null,
+      "signature": null,
+      "args": "6, 1",
+      "raw_args": "6, 1",
+      "fuzz_seed": "0x51ed",
+      "fuzz_run": 4,
+      "fuzz_worker": 0
+     }
+    },
+    "logs": [],
+    "decoded_logs": [],
+    "kind": {
+     "Fuzz": {
+      "first_case": {
+       "gas": 528747,
+       "stipend": 21356
+      },
+      "runs": 3,
+      "mean_gas": 487291,
+      "median_gas": 507391,
+      "failed_corpus_replays": 0
+     }
+    },
+    "traces": [],
+    "labeled_addresses": {},
+    "duration": "6ms 68\u00b5s 192ns",
+    "breakpoints": {},
+    "gas_snapshots": {}
+   },
+   "testFuzz_distribute_conserves_upto5(uint8,uint96)": {
+    "status": "Success",
+    "reason": null,
+    "counterexample": null,
+    "logs": [],
+    "decoded_logs": [],
+    "kind": {
+     "Fuzz": {
+      "first_case": {
+       "gas": 528791,
+       "stipend": 21356
+      },
+      "runs": 512,
+      "mean_gas": 466724,
+      "median_gas": 448692,
+      "failed_corpus_replays": 0
+     }
+    },
+    "traces": [],
+    "labeled_addresses": {},
+    "duration": "20ms 438\u00b5s 550ns",
+    "breakpoints": {},
+    "gas_snapshots": {}
+   },
+   "testFuzz_sum_matches(uint64[])": {
+    "status": "Success",
+    "reason": null,
+    "counterexample": null,
+    "logs": [],
+    "decoded_logs": [],
+    "kind": {
+     "Fuzz": {
+      "first_case": {
+       "gas": 411962,
+       "stipend": 23748
+      },
+      "runs": 512,
+      "mean_gas": 389052,
+      "median_gas": 374661,
+      "failed_corpus_replays": 0
+     }
+    },
+    "traces": [],
+    "labeled_addresses": {},
+    "duration": "21ms 375\u00b5s 347ns",
+    "breakpoints": {},
+    "gas_snapshots": {}
+   }
+  },
+  "warnings": []
+ }
+}

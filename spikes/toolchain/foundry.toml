@@ -1,0 +1,25 @@
+# M1 toolchain spike project. Third-party libs (forge-std) are NOT vendored here: they live in the analyser image
+# under /opt/deps (D-023, D-025). Compiler pinned; never auto-downloaded (offline sandbox).
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+cache_path = "cache"
+libs = ["/opt/deps"]
+remappings = ["forge-std/=/opt/deps/forge-std/src/"]
+solc = "/opt/solc/solc-0.8.39"
+offline = true
+auto_detect_solc = false
+optimizer = false
+evm_version = "cancun"
+fs_permissions = []
+
+[fuzz]
+runs = 512
+seed = "0x51ed"
+
+[invariant]
+runs = 64
+depth = 32
+fail_on_revert = false
