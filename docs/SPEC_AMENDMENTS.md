@@ -33,7 +33,7 @@ Related, also approved:
 - Chained conversions round at each step; the accumulated magnitude inflation is intentional (D-020).
 - The audit log stores the rounded amount as canonical and the exact rational only as a debug field (D-021).
 
-## A-002 — §5.2 aggregate window: same-timestamp prior actions (PROPOSED, awaiting owner decision; see D-047)
+## A-002 — §5.2 aggregate window: same-timestamp prior actions (approved 2026-12-09; see D-047)
 
 **Current text:** "The window covers prior actions on the same tool or chain in the interval `(now − window, now)`.
 **The current action is never included.**"
@@ -49,5 +49,5 @@ Pinned by `tests/unit/test_smt_sequences.py::test_open_window_reading_has_same_t
 > whose decision time `t` satisfies `now − window < t ≤ now`. The current action itself is never included.
 
 "Prior" is defined by decision order (which the runtime already serialises), not by timestamp, so equal timestamps
-cannot hide an action. This is strictly more conservative (limits trip earlier, never later). Until the owner decides,
-the analyser and runtime implement the proposed reading (D-047).
+cannot hide an action. This is strictly more conservative (limits trip earlier, never later). **Owner approved 2026-12-09** as proposed.
+The analyser (M4) and runtime (M3) implement this reading.

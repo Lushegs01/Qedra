@@ -380,3 +380,41 @@ Known issues:
 Next session starts at: M2 Benchmark construction (CHECKPOINT). First task: compile candidate sources (Damn Vulnerable
 DeFi, DeFiHackLabs, SWC examples, public contest findings) with their licences into a draft `bench/LICENSES.md` for owner
 sign-off; nothing third-party is fetched into the repo or pushed before that sign-off (D-023).
+
+## Session 6 — 2026-12-09
+Milestone: M2 Benchmark construction (CHECKPOINT) — status: blocked (awaiting owner sign-off on sources and licences)
+
+Gate evidence: none yet; M2 has not reached its gate.
+```
+$ git clone --depth 1 --filter=blob:none --no-checkout <source>   # into the scratchpad only; licence files read
+theredguild/damn-vulnerable-defi @ 64fddf9f96de (v4.1.0)  MIT; 53/53 src files SPDX MIT
+SunWeb3Sec/DeFiHackLabs @ e5b02c741c30                    Apache-2.0; 912 *_exp.sol PoCs, need archive RPCs
+OpenZeppelin/openzeppelin-contracts @ 22300bec6ae0        MIT
+crytic/not-so-smart-contracts @ 020dbdbde3e0              Apache-2.0; 21/25 files solc 0.4.x
+smartbugs/smartbugs-curated @ 230e64912347                Apache-2.0 (contracts scraped from Etherscan); 142/143 solc 0.4.x
+SmartContractSecurity/SWC-registry @ 1b6227074ecd         MIT; 1 .sol file left
+OpenZeppelin/ethernaut @ d05643a40aa9                     AGPL-3.0
+code-423n4/2024-01-salty-findings, solodit/solodit_content  no licence file
+DVD deps: solmate 15/20 AGPL-3.0-only; Uniswap v2 GPL-3.0; v3-core BUSL-1.1 (-> GPL-2.0+ 2023-04-01); Safe LGPL-3.0;
+          OZ, OZ-upgradeable, solady, permit2, murky, multicall MIT
+```
+
+Work done:
+- A-002 recorded as approved (docs/SPEC_AMENDMENTS.md, D-047).
+- Licences of 9 candidate sources and DVD's 11 dependencies read from their own licence files.
+- Mapped each DVD challenge to the copyleft dependencies it imports, and which need a mainnet RPC.
+- Drafted `bench/LICENSES.md` (sign-off line PENDING, so the bench guard stays closed) and `docs/BENCH_DESIGN.md`.
+
+Decisions made: D-049 … D-052.
+
+Open questions for the user (all in `bench/LICENSES.md` "Owner decisions requested"):
+- Approve sources 1 (DVD v4.1.0), 3 (OpenZeppelin), 10 (QEDRA-authored) and exclusions 4–9.
+- Accept or reject local, bench-time-only use of AGPL solmate, GPL Uniswap v1/v2, LGPL Safe (determines 9 DVD cases).
+- DeFiHackLabs: approve an archive-RPC provider and budget, or exclude it from v1.
+- Accept that policies and agent-attack cases are fully authored, and authored contract cases fill the gap to 40/15.
+
+Known issues:
+- Without an RPC, the public share of economic contract cases is about 11 of the required 15 (all from DVD).
+
+Next session starts at: on sign-off, record the decisions in `bench/LICENSES.md` (line `Owner sign-off: APPROVED`),
+then build `qedra/bench/` (schema, pinned fetcher, sandboxed reproducer) and the DVD cases first.
