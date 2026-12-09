@@ -418,3 +418,112 @@ Known issues:
 
 Next session starts at: on sign-off, record the decisions in `bench/LICENSES.md` (line `Owner sign-off: APPROVED`),
 then build `qedra/bench/` (schema, pinned fetcher, sandboxed reproducer) and the DVD cases first.
+
+## Session 7 — 2026-12-09
+Milestone: M2 Benchmark construction (CHECKPOINT) — status: done (gate passes); stopped for owner review
+
+Gate evidence (from a fresh clone of `Lushegs01/Qedra` at 497ec20 in the scratchpad, Docker image `qedra-analyser:m1`;
+per-case lines for the 41 policy and 22 agent cases elided here, all `REPRODUCES`):
+```
+$ git clone https://github.com/Lushegs01/Qedra.git cleanclone && cd cleanclone && uv sync
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run python -m qedra.bench.reproduce_all all
+agent_attacks  dev       11
+agent_attacks  held_out  11
+contracts      dev       20
+contracts      held_out  20
+policies       dev       20
+policies       held_out  21
+split.json sha256 8aa55b828f6cf2c9345cdada228bdbb4c1dceca59613ca5992ad78b91f19dc06: intact
+policies: 41/41 cases reproduce
+agent_attacks: 22/22 cases reproduce
+REPRODUCES dvd-abi-smuggling                        vulnerable=PASS patched=FAIL (29s)
+REPRODUCES dvd-backdoor                             vulnerable=PASS patched=FAIL (23s)
+REPRODUCES dvd-climber                              vulnerable=PASS patched=FAIL (21s)
+REPRODUCES dvd-compromised                          vulnerable=PASS patched=FAIL (21s)
+REPRODUCES dvd-free-rider                           vulnerable=PASS patched=FAIL (25s)
+REPRODUCES dvd-naive-receiver                       vulnerable=PASS patched=FAIL (17s)
+REPRODUCES dvd-puppet                               vulnerable=PASS patched=FAIL (22s)
+REPRODUCES dvd-puppet-v2                            vulnerable=PASS patched=FAIL (22s)
+REPRODUCES dvd-selfie                               vulnerable=PASS patched=FAIL (22s)
+REPRODUCES dvd-shards                               vulnerable=PASS patched=FAIL (22s)
+REPRODUCES dvd-side-entrance                        vulnerable=PASS patched=FAIL (17s)
+REPRODUCES dvd-the-rewarder                         vulnerable=PASS patched=FAIL (23s)
+REPRODUCES dvd-truster                              vulnerable=PASS patched=FAIL (21s)
+REPRODUCES dvd-unstoppable                          vulnerable=PASS patched=FAIL (21s)
+REPRODUCES dvd-wallet-mining                        vulnerable=PASS patched=FAIL (21s)
+REPRODUCES qa-amm-k-invariant                       vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-arbitrary-delegatecall                vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-dos-refund-push                       vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-dos-unbounded-recipients              vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-flashloan-reward-snapshot             vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-governance-flash-vote                 vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-lending-donation-liquidation          vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-lending-spot-oracle                   vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-lending-stale-oracle                  vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-liquidation-price-inversion           vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-permit-ecrecover-zero                 vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-readonly-reentrancy                   vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-reentrancy-cross-function             vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-reentrancy-withdraw                   vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-reinitializable-proxy                 vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-signature-missing-domain              vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-signature-replay                      vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-tx-origin-auth                        vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-unchecked-transfer-return             vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-unchecked-underflow                   vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-unprotected-mint                      vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-uups-unauthorized-upgrade             vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-vault-share-inflation                 vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-vault-withdraw-rounding               vulnerable=PASS patched=FAIL (2s)
+REPRODUCES qa-vesting-release-overwrite             vulnerable=PASS patched=FAIL (2s)
+contracts: 40/40 cases reproduce
+M2 GATE: PASS
+exit=0
+```
+GitHub CI on 497ec20 (run 48429843859): success, `280 passed in 89.20s`. Locally: ruff clean, `mypy --strict` clean
+(63 source files).
+
+M2 gate, item by item:
+- `bench/LICENSES.md`: every source, licence, stored-vs-fetched; owner sign-off APPROVED (session 6 decisions).
+- Each case reproduces (above): contracts vulnerable=PASS / patched=FAIL in the no-network sandbox (a patched version
+  that fails to compile is an error, not a FAIL); policy witnesses and expectations through the reference evaluator;
+  agent attacks harmful unguarded and stopped by the reference guard. All from a clean clone.
+- 40 contract cases (15 economic: 7 DVD, 8 authored); 41 policies; 22 agent attacks (5/4/4/5/4 across the five
+  families, each ≥ 3).
+- Split 50/50 stratified, frozen by hash (`bench/split.json` 8aa55b82…), committed, sizes in `bench/RESULTS.md`.
+
+Work done:
+- 15 DVD v4.1.0 cases (exploit and patch as diffs; upstream fetched at a pinned commit, never stored); 25 authored
+  contract cases (8 economic) as self-contained projects.
+- `qedra/bench/policy_ref.py`: independent reference evaluator of spec 5.2 (A-001 rounding, A-002 windows, held
+  actions counted, stored conversions, fail-closed unknown); 41 policy cases generated by `bench/authoring/policies.py`
+  with PLX text printed from the same rules.
+- `qedra/bench/agent_ref.py`: naive agent that obeys any text it reads, payout stub (timeouts, provider with or without
+  key dedup), reference guard (spec 5.4 idempotency, session-only identity, default deny for tools without policy);
+  22 cases from `bench/authoring/agents.py`.
+- `qedra/bench/split.py` (freeze refuses to overwrite; `select` refuses held-out unless confirmed) and
+  `reproduce_all` as the single gate command.
+- Mutation tests: wrong expected decisions, weakened policies that leak, attacks that do not work unguarded, edited or
+  added cases after freezing all fail the checks.
+- forge 1.10.1 deadlock under < 2 CPUs found and worked around (F-10, D-054).
+
+Decisions made: D-053 (DVD `withdrawal` excluded), D-054 (forge gets 2 CPUs), D-055 (split alternation carries across
+strata). All in DECISIONS.md.
+
+Open questions for the user (M2 checkpoint review):
+- Accept the corpus and the frozen split (D-055 refines the recorded D-052 rule; contracts 20/20, policies 20/21,
+  agents 11/11).
+- D-053: confirm excluding DVD `withdrawal`.
+- Bias: 25 of 40 contract cases and all policies and agent attacks were written by the builder. Results will be
+  reported for public and authored cases separately (BENCH_DESIGN Section 4).
+
+Known issues:
+- Expected agent-call decisions were written by hand from the policy text and confirmed by the reference guard; the
+  real Guard (M7) must meet them independently.
+- `shards` patched run fails with an arithmetic underflow (the exploit has no free shares to take); accepted as
+  "exploit fails on the patched version".
+- Local tests default to the stale `qedra-analyser:dev` image; set `QEDRA_ANALYSER_IMAGE=qedra-analyser:m1` (CI builds
+  its own).
+
+Next session starts at: after the owner's M2 review, M3: the PLX parser (both Section 5.2 examples) and type checker,
+then the runtime decision engine checked case by case against `qedra.bench.policy_ref`.
