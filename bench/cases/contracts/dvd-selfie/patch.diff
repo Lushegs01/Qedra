@@ -1,0 +1,18 @@
+diff --git a/src/selfie/SimpleGovernance.sol b/src/selfie/SimpleGovernance.sol
+index 4764f31..f83e726 100644
+--- a/src/selfie/SimpleGovernance.sol
++++ b/src/selfie/SimpleGovernance.sol
+@@ -98,8 +98,11 @@ contract SimpleGovernance is ISimpleGovernance {
+     }
+ 
+     function _hasEnoughVotes(address who) private view returns (bool) {
+-        uint256 balance = _votingToken.getVotes(who);
+-        uint256 halfTotalSupply = _votingToken.totalSupply() / 2;
++        // QEDRA bench patch: count voting power as of the previous block, so tokens borrowed (or bought) inside the
++        // proposing transaction carry no votes.
++        uint256 past = _votingToken.clock() - 1;
++        uint256 balance = _votingToken.getPastVotes(who, past);
++        uint256 halfTotalSupply = _votingToken.getPastTotalSupply(past) / 2;
+         return balance > halfTotalSupply;
+     }
+ }

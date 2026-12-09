@@ -1,0 +1,27 @@
+{
+  "id": "dvd-puppet",
+  "corpus": "contracts",
+  "category": "oracle",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/puppet",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "puppet",
+    "test_path": "test/puppet/Puppet.t.sol",
+    "test_name": "test_puppet"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Collateral must not be valued at an AMM spot price that the borrower can move within the borrowing transaction.",
+    "harm": "In one transaction the attacker swaps 1000 DVT into a 10 ETH / 10 DVT Uniswap v1 pool, collapsing the spot price, and borrows all 100,000 DVT for about 20 ETH of collateral. The patch only rules out same-transaction manipulation (one-block-delayed price).",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 3,
+      "breaks_assumptions": [
+        "oracle_price_in_range"
+      ]
+    }
+  }
+}

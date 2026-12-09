@@ -38,7 +38,7 @@ UPGRADEABILITY_BIN = f"{SLITHER_VENV}/bin/slither-check-upgradeability"
 SLITHER_PYTHON = f"{SLITHER_VENV}/bin/python"
 EXTRACTOR = "/opt/qedra/qedra/adapters/evm_code/tools/slither_extract.py"
 FACTS_SCHEMA = "qedra.slither_facts/1"
-INSTALLED_SOLC = ("0.8.20", "0.8.39")
+INSTALLED_SOLC = ("0.8.20", "0.8.25", "0.8.39")
 DEFAULT_SOLC = "0.8.39"
 
 _SOLC_RE = re.compile(r"^\d+\.\d+\.\d+$")

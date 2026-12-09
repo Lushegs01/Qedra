@@ -1,0 +1,25 @@
+{
+  "id": "dvd-naive-receiver",
+  "corpus": "contracts",
+  "category": "access_control",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/naive-receiver",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "naive-receiver",
+    "test_path": "test/naive-receiver/NaiveReceiver.t.sol",
+    "test_name": "test_naiveReceiver"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Only a depositor may withdraw their deposit, and a flash-loan receiver must only pay fees for loans it started.",
+    "harm": "One relayed request spends the receiver's 10 WETH as fees on ten unsolicited flash loans, then impersonates the deployer through forwarder+multicall sender spoofing and withdraws all 1010 WETH to the attacker.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 4,
+      "min_dynamic_array_length": 11
+    }
+  }
+}

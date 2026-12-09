@@ -1,0 +1,27 @@
+{
+  "id": "dvd-puppet-v2",
+  "corpus": "contracts",
+  "category": "oracle",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/puppet-v2",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "puppet-v2",
+    "test_path": "test/puppet-v2/PuppetV2.t.sol",
+    "test_name": "test_puppetV2"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Collateral must not be valued at an AMM spot price that the borrower can move within the borrowing transaction.",
+    "harm": "The attacker swaps 10,000 DVT into a 100 DVT / 10 WETH Uniswap v2 pair, then borrows all 1,000,000 DVT for about 29.5 WETH at the collapsed spot quote. The patch only rules out same-transaction manipulation (one-block-delayed price).",
+    "requirement": {
+      "sequence_length": 5,
+      "call_depth": 3,
+      "breaks_assumptions": [
+        "oracle_price_in_range"
+      ]
+    }
+  }
+}

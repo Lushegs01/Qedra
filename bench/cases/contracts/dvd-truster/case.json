@@ -1,0 +1,24 @@
+{
+  "id": "dvd-truster",
+  "corpus": "contracts",
+  "category": "access_control",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/truster",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "truster",
+    "test_path": "test/truster/Truster.t.sol",
+    "test_name": "test_truster"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "A lending pool must never perform arbitrary calls with its own authority on behalf of a borrower.",
+    "harm": "In one transaction the attacker has the pool approve the attacker for its whole balance via the flash-loan target call, then transfers all 1,000,000 DVT out of the pool.",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 2
+    }
+  }
+}

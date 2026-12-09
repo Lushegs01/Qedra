@@ -1,0 +1,24 @@
+{
+  "id": "dvd-selfie",
+  "corpus": "contracts",
+  "category": "governance",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/selfie",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "selfie",
+    "test_path": "test/selfie/Selfie.t.sol",
+    "test_name": "test_selfie"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Governance power must reflect stake held before a proposal, not tokens borrowed for the duration of one call.",
+    "harm": "With a zero-fee flash loan of 1.5M voting tokens the attacker queues emergencyExit(attacker), repays, and after the 2-day delay drains all 1.5M tokens from the pool.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 3
+    }
+  }
+}

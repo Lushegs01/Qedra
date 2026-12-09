@@ -1,6 +1,15 @@
 # Benchmark sources and licences (M2)
 
-Owner sign-off: PENDING
+Owner sign-off: APPROVED
+
+Signed off by the owner on 2026-12-09:
+1. Sources 1 (Damn Vulnerable DeFi v4.1.0), 3 (OpenZeppelin Contracts) and 10 (QEDRA-authored) approved; sources 4–9
+   excluded.
+2. Local, bench-time-only use (fetch and compile; never modify, store or distribute) of 1b (solmate, AGPL-3.0 files),
+   1c (Uniswap v1/v2, GPL-3.0) and 1e (Safe, LGPL-3.0) accepted.
+3. Source 2 (DeFiHackLabs) excluded from v1. No archive RPC, so DVD `curvy-puppet` and `puppet-v3` are excluded too.
+4. Policies and agent-attack cases fully QEDRA-authored; authored contract cases fill the gap to 40 cases / 15
+   economic, with metrics reported separately for public and authored cases.
 
 This manifest is the gate for adding anything under `bench/` (D-023). The repository guard opens only when the line
 above reads exactly `Owner sign-off: APPROVED`. Source selection and licence-compatibility sign-off are the owner's

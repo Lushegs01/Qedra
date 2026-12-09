@@ -1,0 +1,24 @@
+{
+  "id": "dvd-unstoppable",
+  "corpus": "contracts",
+  "category": "dos",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/unstoppable",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "unstoppable",
+    "test_path": "test/unstoppable/Unstoppable.t.sol",
+    "test_name": "test_unstoppable"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Flash loans must stay available to any borrower who repays; no third party can disable the lender.",
+    "harm": "A single 1-wei token transfer to the vault permanently makes every flash loan revert (denial of service for all borrowers; the monitor pauses the vault).",
+    "requirement": {
+      "sequence_length": 1,
+      "call_depth": 1
+    }
+  }
+}

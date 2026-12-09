@@ -1,0 +1,33 @@
+diff --git a/src/puppet-v2/PuppetV2Pool.sol b/src/puppet-v2/PuppetV2Pool.sol
+index 648170e..8989d3f 100644
+--- a/src/puppet-v2/PuppetV2Pool.sol
++++ b/src/puppet-v2/PuppetV2Pool.sol
+@@ -18,6 +18,18 @@ contract PuppetV2Pool {
+ 
+     mapping(address => uint256) public deposits;
+ 
++    // QEDRA bench patch: delayed oracle (as in dvd-puppet). Collateral is valued at a quote observed in an earlier
++    // block via poke(), never at the current block's spot reserves.
++    uint256 public observedQuotePerToken;
++    uint256 public observedBlock;
++
++    function poke() public {
++        if (observedBlock != block.number) {
++            observedQuotePerToken = _getOracleQuote(1);
++            observedBlock = block.number;
++        }
++    }
++
+     event Borrowed(address indexed borrower, uint256 depositRequired, uint256 borrowAmount, uint256 timestamp);
+ 
+     constructor(address wethAddress, address tokenAddress, address uniswapPairAddress, address uniswapFactoryAddress) {
+@@ -49,7 +61,8 @@ contract PuppetV2Pool {
+ 
+     function calculateDepositOfWETHRequired(uint256 tokenAmount) public view returns (uint256) {
+         uint256 depositFactor = 3;
+-        return _getOracleQuote(tokenAmount) * depositFactor / 1 ether;
++        require(observedBlock != 0 && observedBlock < block.number, "no earlier price observation");
++        return tokenAmount * observedQuotePerToken * depositFactor / 1 ether;
+     }
+ 
+     // Fetch the price from Uniswap v2 using the official libraries

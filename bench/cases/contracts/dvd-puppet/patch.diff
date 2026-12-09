@@ -1,0 +1,40 @@
+diff --git a/src/puppet/PuppetPool.sol b/src/puppet/PuppetPool.sol
+index 6387e64..5d9f78e 100644
+--- a/src/puppet/PuppetPool.sol
++++ b/src/puppet/PuppetPool.sol
+@@ -21,11 +21,25 @@ contract PuppetPool is ReentrancyGuard {
+ 
+     event Borrowed(address indexed account, address recipient, uint256 depositRequired, uint256 borrowAmount);
+ 
++    // QEDRA bench patch: delayed oracle. Collateral is valued at a price observed in an EARLIER block (recorded by
++    // poke()), never at the spot price of the current block, so a price moved inside the borrowing transaction
++    // cannot be used. (Manipulation sustained across blocks remains possible and is out of this patch's scope.)
++    uint256 public observedPrice;
++    uint256 public observedBlock;
++    error NoPriceObservation();
++
+     constructor(address tokenAddress, address uniswapPairAddress) {
+         token = DamnValuableToken(tokenAddress);
+         uniswapPair = uniswapPairAddress;
+     }
+ 
++    function poke() public {
++        if (observedBlock != block.number) {
++            observedPrice = _computeOraclePrice();
++            observedBlock = block.number;
++        }
++    }
++
+     // Allows borrowing tokens by first depositing two times their value in ETH
+     function borrow(uint256 amount, address recipient) external payable nonReentrant {
+         uint256 depositRequired = calculateDepositRequired(amount);
+@@ -53,7 +67,8 @@ contract PuppetPool is ReentrancyGuard {
+     }
+ 
+     function calculateDepositRequired(uint256 amount) public view returns (uint256) {
+-        return amount * _computeOraclePrice() * DEPOSIT_FACTOR / 10 ** 18;
++        if (observedBlock == 0 || observedBlock >= block.number) revert NoPriceObservation();
++        return amount * observedPrice * DEPOSIT_FACTOR / 10 ** 18;
+     }
+ 
+     function _computeOraclePrice() private view returns (uint256) {

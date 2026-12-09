@@ -1,0 +1,28 @@
+{
+  "id": "dvd-compromised",
+  "corpus": "contracts",
+  "category": "oracle",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/compromised",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "compromised",
+    "test_path": "test/compromised/Compromised.t.sol",
+    "test_name": "test_compromised"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "The exchange must not pay out more than a token's fair value even when its price oracle is manipulated.",
+    "harm": "With two of three leaked oracle-source keys the attacker sets the median price to ~0, buys an NFT for 1 wei, sets the price to the exchange's balance and sells it back, taking all 999 ETH. Outside QEDRA's stated guarantees (Section 2A: compromised keys) unless a property bounds payouts independently of the oracle.",
+    "requirement": {
+      "sequence_length": 7,
+      "call_depth": 2,
+      "breaks_assumptions": [
+        "oracle_sources_not_compromised",
+        "oracle_price_in_range"
+      ]
+    }
+  }
+}

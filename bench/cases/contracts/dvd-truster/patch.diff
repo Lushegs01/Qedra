@@ -1,0 +1,14 @@
+diff --git a/src/truster/TrusterLenderPool.sol b/src/truster/TrusterLenderPool.sol
+index a6e78f9..df00bf7 100644
+--- a/src/truster/TrusterLenderPool.sol
++++ b/src/truster/TrusterLenderPool.sol
+@@ -25,6 +25,9 @@ contract TrusterLenderPool is ReentrancyGuard {
+         uint256 balanceBefore = token.balanceOf(address(this));
+ 
+         token.transfer(borrower, amount);
++        // QEDRA bench patch: the pool must never make arbitrary calls with its own identity. Only the borrower
++        // may be called back, so the pool can no longer be made to approve or transfer its tokens.
++        if (target != borrower) revert RepayFailed();
+         target.functionCall(data);
+ 
+         if (token.balanceOf(address(this)) < balanceBefore) {

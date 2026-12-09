@@ -1,0 +1,27 @@
+diff --git a/src/side-entrance/SideEntranceLenderPool.sol b/src/side-entrance/SideEntranceLenderPool.sol
+index e405c59..f34f57a 100644
+--- a/src/side-entrance/SideEntranceLenderPool.sol
++++ b/src/side-entrance/SideEntranceLenderPool.sol
+@@ -16,7 +16,12 @@ contract SideEntranceLenderPool {
+     event Deposit(address indexed who, uint256 amount);
+     event Withdraw(address indexed who, uint256 amount);
+ 
++    // QEDRA bench patch: deposits are refused while a flash loan is outstanding, so borrowed ETH can no longer be
++    // "repaid" by crediting it to the borrower's own balance.
++    bool private _inFlashLoan;
++
+     function deposit() external payable {
++        if (_inFlashLoan) revert RepayFailed();
+         unchecked {
+             balances[msg.sender] += msg.value;
+         }
+@@ -35,7 +40,9 @@ contract SideEntranceLenderPool {
+     function flashLoan(uint256 amount) external {
+         uint256 balanceBefore = address(this).balance;
+ 
++        _inFlashLoan = true;
+         IFlashLoanEtherReceiver(msg.sender).execute{value: amount}();
++        _inFlashLoan = false;
+ 
+         if (address(this).balance < balanceBefore) {
+             revert RepayFailed();

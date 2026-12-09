@@ -1,0 +1,24 @@
+{
+  "id": "dvd-side-entrance",
+  "corpus": "contracts",
+  "category": "flash_loan",
+  "origin": "public",
+  "licence_row": "1",
+  "reference": "https://github.com/theredguild/damn-vulnerable-defi/tree/v4.1.0/src/side-entrance",
+  "upstream": {
+    "source": "dvd",
+    "challenge": "side-entrance",
+    "test_path": "test/side-entrance/SideEntrance.t.sol",
+    "test_name": "test_sideEntrance"
+  },
+  "exploit_diff": "exploit.diff",
+  "patch_diff": "patch.diff",
+  "ground_truth": {
+    "property": "Flash-loaned funds must not be creditable to the borrower: after a loan, every depositor's claim must be backed by their own funds.",
+    "harm": "The attacker borrows the pool's 1000 ETH, repays it with deposit() so it is credited to the attacker, then withdraws all 1000 ETH.",
+    "requirement": {
+      "sequence_length": 2,
+      "call_depth": 2
+    }
+  }
+}

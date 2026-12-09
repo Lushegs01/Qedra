@@ -11,7 +11,7 @@ Status: Foundry and anvil (spike 1) and Halmos (spike 2) done. Slither, solc-sel
 | Tool | Version | Pin | Where |
 |---|---|---|---|
 | Foundry (forge, anvil, cast) | 1.10.1 (commit 7c15a1d) | sha256 `577ba554…06bc` of the release tarball (D-024) | `docker/analyser.Dockerfile` |
-| solc | 0.8.39 (primary), 0.8.20 | sha256 from binaries.soliditylang.org `list.json` (D-025) | same |
+| solc | 0.8.39 (primary), 0.8.25 (Damn Vulnerable DeFi pins `=0.8.25`), 0.8.20 | sha256 from binaries.soliditylang.org `list.json` (D-025) | same |
 | forge-std | v1.17.0, commit f3dae6e | git commit, verified after fetch | same, `/opt/deps/forge-std` |
 | Halmos | 0.3.3, own venv `/opt/halmos` (bundles z3-solver 4.12.6, yices 2.6.4 via `yices-solver` wheel) | every dependency hash-locked in `docker/halmos-requirements.txt` (D-033) | same |
 | Slither | 0.11.6 (crytic-compile 0.4.2), own venv `/opt/slither` | every dependency hash-locked in `docker/slither-requirements.txt` (D-038) | same |

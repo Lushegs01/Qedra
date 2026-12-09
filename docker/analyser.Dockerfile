@@ -9,6 +9,8 @@ ARG FOUNDRY_SHA256=577ba5548f74748c7e75bd324a98084b8812b1a34001b5c9527c832975ad0
 # solc: sha256 from the official binaries.soliditylang.org list.json (D-025).
 ARG SOLC_0839=solc-linux-amd64-v0.8.39+commit.ce47f2c8
 ARG SOLC_0839_SHA256=b8b0642d46838575d3177628b685564b52f51f2aee546cb4dce781951d23c666
+ARG SOLC_0825=solc-linux-amd64-v0.8.25+commit.b61c2a91
+ARG SOLC_0825_SHA256=c42aada7a52057ddbed93ec011235e256c564c440b68dbaac5ae482babbb3d6d
 ARG SOLC_0820=solc-linux-amd64-v0.8.20+commit.a1b79de6
 ARG SOLC_0820_SHA256=0479d44fdf9c501c25337fdc540419f1593b884a87b47f023da4f1c700fda782
 # forge-std: pinned commit of tag v1.17.0 (dual MIT / Apache-2.0); lives in /opt/deps, never in analysed repos.
@@ -29,6 +31,8 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     mkdir -p /opt/solc; \
     curl -sSfL -o /opt/solc/solc-0.8.39 "https://binaries.soliditylang.org/linux-amd64/${SOLC_0839}"; \
     echo "${SOLC_0839_SHA256}  /opt/solc/solc-0.8.39" | sha256sum -c -; \
+    curl -sSfL -o /opt/solc/solc-0.8.25 "https://binaries.soliditylang.org/linux-amd64/${SOLC_0825}"; \
+    echo "${SOLC_0825_SHA256}  /opt/solc/solc-0.8.25" | sha256sum -c -; \
     curl -sSfL -o /opt/solc/solc-0.8.20 "https://binaries.soliditylang.org/linux-amd64/${SOLC_0820}"; \
     echo "${SOLC_0820_SHA256}  /opt/solc/solc-0.8.20" | sha256sum -c -; \
     chmod 0755 /opt/solc/*; \
@@ -63,7 +67,7 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     uv venv -q -p /usr/local/bin/python3.12 /opt/slither; \
     VIRTUAL_ENV=/opt/slither uv pip install -q --require-hashes --no-deps -r /tmp/slither-requirements.txt; \
     rm /tmp/slither-requirements.txt; \
-    for v in 0.8.39 0.8.20; do \
+    for v in 0.8.39 0.8.25 0.8.20; do \
       mkdir -p /opt/slither/.solc-select/artifacts/solc-$v; \
       cp /opt/solc/solc-$v /opt/slither/.solc-select/artifacts/solc-$v/solc-$v; \
     done; \

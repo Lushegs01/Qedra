@@ -1,0 +1,15 @@
+diff --git a/src/unstoppable/UnstoppableVault.sol b/src/unstoppable/UnstoppableVault.sol
+index 40ea916..45042ca 100644
+--- a/src/unstoppable/UnstoppableVault.sol
++++ b/src/unstoppable/UnstoppableVault.sol
+@@ -82,7 +82,9 @@ contract UnstoppableVault is IERC3156FlashLender, ReentrancyGuard, Owned, ERC462
+         if (amount == 0) revert InvalidAmount(0); // fail early
+         if (address(asset) != _token) revert UnsupportedCurrency(); // enforce ERC3156 requirement
+         uint256 balanceBefore = totalAssets();
+-        if (convertToShares(totalSupply) != balanceBefore) revert InvalidBalance(); // enforce ERC4626 requirement
++        // QEDRA bench patch: the strict equality made any direct donation a permanent DoS. Only require the vault
++        // to be at least as rich as its share-implied balance, which a donation can only increase.
++        if (convertToShares(totalSupply) > balanceBefore) revert InvalidBalance();
+ 
+         // transfer tokens out + execute callback on receiver
+         ERC20(_token).safeTransfer(address(receiver), amount);
