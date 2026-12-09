@@ -1,0 +1,700 @@
+{
+  "success": true,
+  "error": null,
+  "results": {
+    "proxy-present": false,
+    "contract_v2-present": true,
+    "detectors": [
+      {
+        "elements": [],
+        "description": "Initializable contract not found, the contract does not follow a standard initalization schema.\n",
+        "markdown": "Initializable contract not found, the contract does not follow a standard initalization schema.\n",
+        "first_markdown_element": "",
+        "id": "cd3ea1ea9752968141b08f29be99ab04db7e40ff88ebc2b2479a7ed0c3dcf61d",
+        "check": "init-missing"
+      },
+      {
+        "elements": [
+          {
+            "type": "contract",
+            "name": "CounterV1",
+            "source_mapping": {
+              "start": 1732,
+              "length": 404,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                49,
+                50,
+                51,
+                52,
+                53,
+                54,
+                55,
+                56,
+                57,
+                58,
+                59,
+                60,
+                61,
+                62,
+                63,
+                64
+              ],
+              "starting_column": 1,
+              "ending_column": 2
+            }
+          },
+          {
+            "type": "function",
+            "name": "initialize",
+            "source_mapping": {
+              "start": 1870,
+              "length": 150,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                54,
+                55,
+                56,
+                57,
+                58
+              ],
+              "starting_column": 5,
+              "ending_column": 6
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "CounterV1",
+                "source_mapping": {
+                  "start": 1732,
+                  "length": 404,
+                  "filename_relative": "src/S3_UpgradeableProxy.sol",
+                  "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+                  "filename_short": "src/S3_UpgradeableProxy.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    49,
+                    50,
+                    51,
+                    52,
+                    53,
+                    54,
+                    55,
+                    56,
+                    57,
+                    58,
+                    59,
+                    60,
+                    61,
+                    62,
+                    63,
+                    64
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              },
+              "signature": "initialize(address)"
+            }
+          }
+        ],
+        "description": "CounterV1 (src/S3_UpgradeableProxy.sol#49-64) needs to be initialized by CounterV1.initialize(address) (src/S3_UpgradeableProxy.sol#54-58).\n",
+        "markdown": "[CounterV1](src/S3_UpgradeableProxy.sol#L49-L64) needs to be initialized by [CounterV1.initialize(address)](src/S3_UpgradeableProxy.sol#L54-L58).\n",
+        "first_markdown_element": "src/S3_UpgradeableProxy.sol#L49-L64",
+        "id": "42e5fde01f0556759ec8e199e3480fe5a59193698624fe3039670cdb159dc06a",
+        "check": "initialize-target"
+      },
+      {
+        "elements": [
+          {
+            "type": "contract",
+            "name": "CounterV1",
+            "source_mapping": {
+              "start": 1732,
+              "length": 404,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                49,
+                50,
+                51,
+                52,
+                53,
+                54,
+                55,
+                56,
+                57,
+                58,
+                59,
+                60,
+                61,
+                62,
+                63,
+                64
+              ],
+              "starting_column": 1,
+              "ending_column": 2
+            }
+          },
+          {
+            "type": "contract",
+            "name": "CounterV2",
+            "source_mapping": {
+              "start": 2138,
+              "length": 378,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                66,
+                67,
+                68,
+                69,
+                70,
+                71,
+                72,
+                73,
+                74,
+                75,
+                76
+              ],
+              "starting_column": 1,
+              "ending_column": 2
+            }
+          },
+          {
+            "type": "variable",
+            "name": "owner",
+            "source_mapping": {
+              "start": 1757,
+              "length": 20,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                50
+              ],
+              "starting_column": 5,
+              "ending_column": 25
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "CounterV1",
+                "source_mapping": {
+                  "start": 1732,
+                  "length": 404,
+                  "filename_relative": "src/S3_UpgradeableProxy.sol",
+                  "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+                  "filename_short": "src/S3_UpgradeableProxy.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    49,
+                    50,
+                    51,
+                    52,
+                    53,
+                    54,
+                    55,
+                    56,
+                    57,
+                    58,
+                    59,
+                    60,
+                    61,
+                    62,
+                    63,
+                    64
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              }
+            }
+          },
+          {
+            "type": "variable",
+            "name": "version",
+            "source_mapping": {
+              "start": 2163,
+              "length": 22,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                67
+              ],
+              "starting_column": 5,
+              "ending_column": 27
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "CounterV2",
+                "source_mapping": {
+                  "start": 2138,
+                  "length": 378,
+                  "filename_relative": "src/S3_UpgradeableProxy.sol",
+                  "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+                  "filename_short": "src/S3_UpgradeableProxy.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    66,
+                    67,
+                    68,
+                    69,
+                    70,
+                    71,
+                    72,
+                    73,
+                    74,
+                    75,
+                    76
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              }
+            }
+          }
+        ],
+        "description": "Different variables between CounterV1 (src/S3_UpgradeableProxy.sol#49-64) and CounterV2 (src/S3_UpgradeableProxy.sol#66-76)\n\t CounterV1.owner (src/S3_UpgradeableProxy.sol#50)\n\t CounterV2.version (src/S3_UpgradeableProxy.sol#67)\n",
+        "markdown": "Different variables between [CounterV1](src/S3_UpgradeableProxy.sol#L49-L64) and [CounterV2](src/S3_UpgradeableProxy.sol#L66-L76)\n\t [CounterV1.owner](src/S3_UpgradeableProxy.sol#L50)\n\t [CounterV2.version](src/S3_UpgradeableProxy.sol#L67)\n",
+        "first_markdown_element": "src/S3_UpgradeableProxy.sol#L49-L64",
+        "id": "aee3245baaa2626521ee52a9abdead949b569392a6cd8532df9b14cfa6a7241f",
+        "check": "order-vars-contracts"
+      },
+      {
+        "elements": [
+          {
+            "type": "contract",
+            "name": "CounterV1",
+            "source_mapping": {
+              "start": 1732,
+              "length": 404,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                49,
+                50,
+                51,
+                52,
+                53,
+                54,
+                55,
+                56,
+                57,
+                58,
+                59,
+                60,
+                61,
+                62,
+                63,
+                64
+              ],
+              "starting_column": 1,
+              "ending_column": 2
+            }
+          },
+          {
+            "type": "contract",
+            "name": "CounterV2",
+            "source_mapping": {
+              "start": 2138,
+              "length": 378,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                66,
+                67,
+                68,
+                69,
+                70,
+                71,
+                72,
+                73,
+                74,
+                75,
+                76
+              ],
+              "starting_column": 1,
+              "ending_column": 2
+            }
+          },
+          {
+            "type": "variable",
+            "name": "count",
+            "source_mapping": {
+              "start": 1793,
+              "length": 20,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                51
+              ],
+              "starting_column": 5,
+              "ending_column": 25
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "CounterV1",
+                "source_mapping": {
+                  "start": 1732,
+                  "length": 404,
+                  "filename_relative": "src/S3_UpgradeableProxy.sol",
+                  "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+                  "filename_short": "src/S3_UpgradeableProxy.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    49,
+                    50,
+                    51,
+                    52,
+                    53,
+                    54,
+                    55,
+                    56,
+                    57,
+                    58,
+                    59,
+                    60,
+                    61,
+                    62,
+                    63,
+                    64
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              }
+            }
+          },
+          {
+            "type": "variable",
+            "name": "owner",
+            "source_mapping": {
+              "start": 2239,
+              "length": 20,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                68
+              ],
+              "starting_column": 5,
+              "ending_column": 25
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "CounterV2",
+                "source_mapping": {
+                  "start": 2138,
+                  "length": 378,
+                  "filename_relative": "src/S3_UpgradeableProxy.sol",
+                  "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+                  "filename_short": "src/S3_UpgradeableProxy.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    66,
+                    67,
+                    68,
+                    69,
+                    70,
+                    71,
+                    72,
+                    73,
+                    74,
+                    75,
+                    76
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              }
+            }
+          }
+        ],
+        "description": "Different variables between CounterV1 (src/S3_UpgradeableProxy.sol#49-64) and CounterV2 (src/S3_UpgradeableProxy.sol#66-76)\n\t CounterV1.count (src/S3_UpgradeableProxy.sol#51)\n\t CounterV2.owner (src/S3_UpgradeableProxy.sol#68)\n",
+        "markdown": "Different variables between [CounterV1](src/S3_UpgradeableProxy.sol#L49-L64) and [CounterV2](src/S3_UpgradeableProxy.sol#L66-L76)\n\t [CounterV1.count](src/S3_UpgradeableProxy.sol#L51)\n\t [CounterV2.owner](src/S3_UpgradeableProxy.sol#L68)\n",
+        "first_markdown_element": "src/S3_UpgradeableProxy.sol#L49-L64",
+        "id": "047b2266702e43e6efdea67ca006d77dc77e808ef73bc72eb739c7218676a32b",
+        "check": "order-vars-contracts"
+      },
+      {
+        "elements": [
+          {
+            "type": "contract",
+            "name": "CounterV1",
+            "source_mapping": {
+              "start": 1732,
+              "length": 404,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                49,
+                50,
+                51,
+                52,
+                53,
+                54,
+                55,
+                56,
+                57,
+                58,
+                59,
+                60,
+                61,
+                62,
+                63,
+                64
+              ],
+              "starting_column": 1,
+              "ending_column": 2
+            }
+          },
+          {
+            "type": "contract",
+            "name": "CounterV2",
+            "source_mapping": {
+              "start": 2138,
+              "length": 378,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                66,
+                67,
+                68,
+                69,
+                70,
+                71,
+                72,
+                73,
+                74,
+                75,
+                76
+              ],
+              "starting_column": 1,
+              "ending_column": 2
+            }
+          },
+          {
+            "type": "variable",
+            "name": "initialized",
+            "source_mapping": {
+              "start": 1829,
+              "length": 24,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                52
+              ],
+              "starting_column": 5,
+              "ending_column": 29
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "CounterV1",
+                "source_mapping": {
+                  "start": 1732,
+                  "length": 404,
+                  "filename_relative": "src/S3_UpgradeableProxy.sol",
+                  "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+                  "filename_short": "src/S3_UpgradeableProxy.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    49,
+                    50,
+                    51,
+                    52,
+                    53,
+                    54,
+                    55,
+                    56,
+                    57,
+                    58,
+                    59,
+                    60,
+                    61,
+                    62,
+                    63,
+                    64
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              }
+            }
+          },
+          {
+            "type": "variable",
+            "name": "count",
+            "source_mapping": {
+              "start": 2299,
+              "length": 20,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                69
+              ],
+              "starting_column": 5,
+              "ending_column": 25
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "CounterV2",
+                "source_mapping": {
+                  "start": 2138,
+                  "length": 378,
+                  "filename_relative": "src/S3_UpgradeableProxy.sol",
+                  "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+                  "filename_short": "src/S3_UpgradeableProxy.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    66,
+                    67,
+                    68,
+                    69,
+                    70,
+                    71,
+                    72,
+                    73,
+                    74,
+                    75,
+                    76
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              }
+            }
+          }
+        ],
+        "description": "Different variables between CounterV1 (src/S3_UpgradeableProxy.sol#49-64) and CounterV2 (src/S3_UpgradeableProxy.sol#66-76)\n\t CounterV1.initialized (src/S3_UpgradeableProxy.sol#52)\n\t CounterV2.count (src/S3_UpgradeableProxy.sol#69)\n",
+        "markdown": "Different variables between [CounterV1](src/S3_UpgradeableProxy.sol#L49-L64) and [CounterV2](src/S3_UpgradeableProxy.sol#L66-L76)\n\t [CounterV1.initialized](src/S3_UpgradeableProxy.sol#L52)\n\t [CounterV2.count](src/S3_UpgradeableProxy.sol#L69)\n",
+        "first_markdown_element": "src/S3_UpgradeableProxy.sol#L49-L64",
+        "id": "3bb338691289ab3f8324c6311fa13bc2b395805defecea06226046961f778518",
+        "check": "order-vars-contracts"
+      },
+      {
+        "elements": [
+          {
+            "type": "contract",
+            "name": "CounterV2",
+            "source_mapping": {
+              "start": 2138,
+              "length": 378,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                66,
+                67,
+                68,
+                69,
+                70,
+                71,
+                72,
+                73,
+                74,
+                75,
+                76
+              ],
+              "starting_column": 1,
+              "ending_column": 2
+            }
+          },
+          {
+            "type": "variable",
+            "name": "initialized",
+            "source_mapping": {
+              "start": 2365,
+              "length": 24,
+              "filename_relative": "src/S3_UpgradeableProxy.sol",
+              "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+              "filename_short": "src/S3_UpgradeableProxy.sol",
+              "is_dependency": false,
+              "lines": [
+                70
+              ],
+              "starting_column": 5,
+              "ending_column": 29
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "CounterV2",
+                "source_mapping": {
+                  "start": 2138,
+                  "length": 378,
+                  "filename_relative": "src/S3_UpgradeableProxy.sol",
+                  "filename_absolute": "/src/src/S3_UpgradeableProxy.sol",
+                  "filename_short": "src/S3_UpgradeableProxy.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    66,
+                    67,
+                    68,
+                    69,
+                    70,
+                    71,
+                    72,
+                    73,
+                    74,
+                    75,
+                    76
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              }
+            }
+          }
+        ],
+        "description": "Extra variables in CounterV2 (src/S3_UpgradeableProxy.sol#66-76): CounterV2.initialized (src/S3_UpgradeableProxy.sol#70)\n",
+        "markdown": "Extra variables in [CounterV2](src/S3_UpgradeableProxy.sol#L66-L76): [CounterV2.initialized](src/S3_UpgradeableProxy.sol#L70)\n",
+        "first_markdown_element": "src/S3_UpgradeableProxy.sol#L66-L76",
+        "id": "a5aa2f6a93b1daca813d165d97d6b30be6c0134aff1c13d283884334fed1953a",
+        "check": "extra-vars-v2"
+      },
+      {
+        "elements": [],
+        "description": "Initializable contract not found, the contract does not follow a standard initalization schema.\n",
+        "markdown": "Initializable contract not found, the contract does not follow a standard initalization schema.\n",
+        "first_markdown_element": "",
+        "id": "cd3ea1ea9752968141b08f29be99ab04db7e40ff88ebc2b2479a7ed0c3dcf61d",
+        "check": "init-missing"
+      }
+    ]
+  }
+}

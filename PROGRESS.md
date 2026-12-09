@@ -259,3 +259,60 @@ Known issues:
 Next session starts at: M1 spike 3 — Slither 0.11.6 + solc-select 1.2.0 in the analyser image (hash-locked,
 own venv if dependencies conflict); run on S1–S5; expected caveats: IR gaps on inline assembly storage (S4),
 proxy/delegatecall modelling (S3), overload/inheritance resolution (S5); write `spikes/toolchain-slither.md`.
+
+## Session 4 — 2026-12-09
+Milestone: M1 Toolchain spike — status: in progress (spikes 1–3 of 4 done: Foundry/anvil, Halmos, Slither + solc-select)
+
+Gate evidence (spike 3):
+```
+$ docker run --rm --network none --read-only --tmpfs /tmp --entrypoint /opt/slither/bin/slither qedra-analyser:m1 --version
+0.11.6
+$ (image, VIRTUAL_ENV=/opt/slither) solc-select versions; SOLC_VERSION=0.8.30 solc --version
+0.8.20
+0.8.39 (current, set by /opt/slither/.solc-select/global-version)
+Version '0.8.30' not installed (set by SOLC_VERSION).            # exit 1, no download attempted
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run pytest -q -rA tests/integration/test_toolchain_slither.py
+PASSED tests/integration/test_toolchain_slither.py::test_runs_in_sandbox_and_reports
+PASSED tests/integration/test_toolchain_slither.py::test_semantic_bugs_not_detected
+PASSED tests/integration/test_toolchain_slither.py::test_context_false_positive
+PASSED tests/integration/test_toolchain_slither.py::test_assembly_storage_invisible_but_flagged
+PASSED tests/integration/test_toolchain_slither.py::test_proxy_delegatecall_and_constant_slot
+PASSED tests/integration/test_toolchain_slither.py::test_inheritance_and_overloads_resolved
+PASSED tests/integration/test_toolchain_slither.py::test_upgradeability_needs_explicit_pairing
+PASSED tests/integration/test_toolchain_slither.py::test_compile_error_is_unknown_not_clean
+PASSED tests/integration/test_toolchain_slither.py::test_solc_select_never_downloads
+9 passed in 8.89s
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run pytest -q
+118 passed in 63.12s (0:01:03)
+$ uv run ruff check qedra tests && uv run ruff format --check qedra tests && uv run mypy
+All checks passed!
+44 files already formatted
+Success: no issues found in 43 source files
+```
+
+Gate status for M1:
+- Foundry/anvil: DONE (spike 1). Halmos: DONE (spike 2).
+- Slither + solc-select: DONE (spike 3): limitations triggered (S-1..S-10), runs in the sandbox end-to-end, every
+  caveat mapped to a test.
+- Z3 validation: pending (spike 4).
+
+Work done:
+- Slither 0.11.6 + solc-select 1.2.0 in an isolated hash-locked venv (`/opt/slither`); solc-select artifacts
+  populated from the verified `/opt/solc` binaries, so it never downloads.
+- `qedra/adapters/evm_code/slither.py`: sandboxed runners (`slither_detect`, `slither_facts`,
+  `check_upgradeability`) and strict parsers; `tools/slither_extract.py` in-sandbox fact extractor with
+  `facts_complete` flag for assembly.
+- Real-output fixtures; unit + sandboxed integration tests.
+- `docs/TOOLCHAIN_LIMITS.md` Slither section; `spikes/toolchain-slither.md`.
+
+Decisions made: D-038 … D-041.
+
+Open questions for the user: none.
+
+Known issues:
+- Slither's IR is blind to assembly storage and Yul calls (S-1..S-3); mitigated by a completeness flag, not fixed.
+- Upgrade pairs (S-5) must be supplied; automatic derivation from deployment scripts is M5 work.
+
+Next session starts at: M1 spike 4 — Z3 5.5.0 validation: exact-rational/integer encodings QEDRA needs (money with
+`sign(x)·ceil(|x|)` rounding, rate bounds, windowed sums over bounded sequences), solver timeouts → UNKNOWN,
+nonlinear cases, determinism across runs/seeds; then close the M1 gate.

@@ -1,0 +1,1343 @@
+{
+ "contracts": [
+  {
+   "file": "src/S1_BareERC20.sol",
+   "functions": [
+    {
+     "canonical_name": "BareERC20.constructor(string,string,uint8)",
+     "condition_state_read": [],
+     "declared_in": "BareERC20",
+     "facts_complete": true,
+     "full_name": "constructor(string,string,uint8)",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": true,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "constructor(string,string,uint8)",
+     "state_read": [],
+     "state_written": [
+      "decimals",
+      "name",
+      "owner",
+      "symbol"
+     ],
+     "view": false,
+     "visibility": "public",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "BareERC20.mint(address,uint256)",
+     "condition_state_read": [
+      "owner"
+     ],
+     "declared_in": "BareERC20",
+     "facts_complete": true,
+     "full_name": "mint(address,uint256)",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "mint(address,uint256)",
+     "state_read": [
+      "balanceOf",
+      "owner",
+      "totalSupply"
+     ],
+     "state_written": [
+      "balanceOf",
+      "totalSupply"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "BareERC20.transfer(address,uint256)",
+     "condition_state_read": [
+      "balanceOf"
+     ],
+     "declared_in": "BareERC20",
+     "facts_complete": true,
+     "full_name": "transfer(address,uint256)",
+     "high_level_calls": [],
+     "internal_calls": [
+      "BareERC20._move(address,address,uint256)"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "transfer(address,uint256)",
+     "state_read": [
+      "balanceOf"
+     ],
+     "state_written": [
+      "balanceOf"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "BareERC20.approve(address,uint256)",
+     "condition_state_read": [],
+     "declared_in": "BareERC20",
+     "facts_complete": true,
+     "full_name": "approve(address,uint256)",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "approve(address,uint256)",
+     "state_read": [],
+     "state_written": [
+      "allowance"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "BareERC20.transferFrom(address,address,uint256)",
+     "condition_state_read": [
+      "balanceOf"
+     ],
+     "declared_in": "BareERC20",
+     "facts_complete": true,
+     "full_name": "transferFrom(address,address,uint256)",
+     "high_level_calls": [],
+     "internal_calls": [
+      "BareERC20._move(address,address,uint256)"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "transferFrom(address,address,uint256)",
+     "state_read": [
+      "allowance",
+      "balanceOf"
+     ],
+     "state_written": [
+      "allowance",
+      "balanceOf"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "BareERC20._move(address,address,uint256)",
+     "condition_state_read": [
+      "balanceOf"
+     ],
+     "declared_in": "BareERC20",
+     "facts_complete": true,
+     "full_name": "_move(address,address,uint256)",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "_move(address,address,uint256)",
+     "state_read": [
+      "balanceOf"
+     ],
+     "state_written": [
+      "balanceOf"
+     ],
+     "view": false,
+     "visibility": "internal",
+     "yul_builtins": []
+    }
+   ],
+   "is_abstract": false,
+   "kind": "contract",
+   "linearization": [
+    "BareERC20"
+   ],
+   "name": "BareERC20",
+   "state_variables": [
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "symbol",
+     "type": "string"
+    },
+    {
+     "constant": false,
+     "immutable": true,
+     "name": "decimals",
+     "type": "uint8"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "totalSupply",
+     "type": "uint256"
+    },
+    {
+     "constant": false,
+     "immutable": true,
+     "name": "owner",
+     "type": "address"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "balanceOf",
+     "type": "mapping(address => uint256)"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "allowance",
+     "type": "mapping(address => mapping(address => uint256))"
+    }
+   ]
+  },
+  {
+   "file": "src/S2_RoundingVault.sol",
+   "functions": [
+    {
+     "canonical_name": "RoundingVault.constructor(BareERC20)",
+     "condition_state_read": [],
+     "declared_in": "RoundingVault",
+     "facts_complete": true,
+     "full_name": "constructor(BareERC20)",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": true,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "constructor(address)",
+     "state_read": [],
+     "state_written": [
+      "asset"
+     ],
+     "view": false,
+     "visibility": "public",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "RoundingVault.totalAssets()",
+     "condition_state_read": [],
+     "declared_in": "RoundingVault",
+     "facts_complete": true,
+     "full_name": "totalAssets()",
+     "high_level_calls": [
+      "asset.balanceOf"
+     ],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "totalAssets()",
+     "state_read": [
+      "asset"
+     ],
+     "state_written": [],
+     "view": true,
+     "visibility": "public",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "RoundingVault.convertToShares(uint256)",
+     "condition_state_read": [],
+     "declared_in": "RoundingVault",
+     "facts_complete": true,
+     "full_name": "convertToShares(uint256)",
+     "high_level_calls": [
+      "asset.balanceOf"
+     ],
+     "internal_calls": [
+      "RoundingVault.totalAssets()"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "convertToShares(uint256)",
+     "state_read": [
+      "asset",
+      "totalSupply"
+     ],
+     "state_written": [],
+     "view": true,
+     "visibility": "public",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "RoundingVault.convertToAssets(uint256)",
+     "condition_state_read": [],
+     "declared_in": "RoundingVault",
+     "facts_complete": true,
+     "full_name": "convertToAssets(uint256)",
+     "high_level_calls": [
+      "asset.balanceOf"
+     ],
+     "internal_calls": [
+      "RoundingVault.totalAssets()"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "convertToAssets(uint256)",
+     "state_read": [
+      "asset",
+      "totalSupply"
+     ],
+     "state_written": [],
+     "view": true,
+     "visibility": "public",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "RoundingVault.deposit(uint256,address)",
+     "condition_state_read": [
+      "asset"
+     ],
+     "declared_in": "RoundingVault",
+     "facts_complete": true,
+     "full_name": "deposit(uint256,address)",
+     "high_level_calls": [
+      "asset.balanceOf",
+      "asset.transferFrom"
+     ],
+     "internal_calls": [
+      "RoundingVault.convertToShares(uint256)"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "deposit(uint256,address)",
+     "state_read": [
+      "asset",
+      "balanceOf",
+      "totalSupply"
+     ],
+     "state_written": [
+      "balanceOf",
+      "totalSupply"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "RoundingVault.redeem(uint256,address)",
+     "condition_state_read": [
+      "asset"
+     ],
+     "declared_in": "RoundingVault",
+     "facts_complete": true,
+     "full_name": "redeem(uint256,address)",
+     "high_level_calls": [
+      "asset.balanceOf",
+      "asset.transfer"
+     ],
+     "internal_calls": [
+      "RoundingVault.convertToAssets(uint256)"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "redeem(uint256,address)",
+     "state_read": [
+      "asset",
+      "balanceOf",
+      "totalSupply"
+     ],
+     "state_written": [
+      "balanceOf",
+      "totalSupply"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    }
+   ],
+   "is_abstract": false,
+   "kind": "contract",
+   "linearization": [
+    "RoundingVault"
+   ],
+   "name": "RoundingVault",
+   "state_variables": [
+    {
+     "constant": false,
+     "immutable": true,
+     "name": "asset",
+     "type": "BareERC20"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "totalSupply",
+     "type": "uint256"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "balanceOf",
+     "type": "mapping(address => uint256)"
+    }
+   ]
+  },
+  {
+   "file": "src/S3_UpgradeableProxy.sol",
+   "functions": [
+    {
+     "canonical_name": "MiniProxy.constructor(address,address)",
+     "condition_state_read": [],
+     "declared_in": "MiniProxy",
+     "facts_complete": false,
+     "full_name": "constructor(address,address)",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": true,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": true,
+     "signature": "constructor(address,address)",
+     "state_read": [],
+     "state_written": [
+      "ADMIN_SLOT",
+      "IMPL_SLOT"
+     ],
+     "view": false,
+     "visibility": "public",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "MiniProxy._admin()",
+     "condition_state_read": [],
+     "declared_in": "MiniProxy",
+     "facts_complete": false,
+     "full_name": "_admin()",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": true,
+     "signature": "_admin()",
+     "state_read": [
+      "ADMIN_SLOT"
+     ],
+     "state_written": [],
+     "view": true,
+     "visibility": "internal",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "MiniProxy.upgradeTo(address)",
+     "condition_state_read": [],
+     "declared_in": "MiniProxy",
+     "facts_complete": false,
+     "full_name": "upgradeTo(address)",
+     "high_level_calls": [],
+     "internal_calls": [
+      "MiniProxy._admin()"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": true,
+     "signature": "upgradeTo(address)",
+     "state_read": [
+      "ADMIN_SLOT"
+     ],
+     "state_written": [
+      "IMPL_SLOT"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "MiniProxy.fallback()",
+     "condition_state_read": [],
+     "declared_in": "MiniProxy",
+     "facts_complete": false,
+     "full_name": "fallback()",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": true,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": true,
+     "pure": false,
+     "reaches_assembly": true,
+     "signature": "fallback()",
+     "state_read": [
+      "IMPL_SLOT"
+     ],
+     "state_written": [],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": [
+      "delegatecall"
+     ]
+    },
+    {
+     "canonical_name": "MiniProxy.receive()",
+     "condition_state_read": [],
+     "declared_in": "MiniProxy",
+     "facts_complete": true,
+     "full_name": "receive()",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": true,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": true,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "receive()",
+     "state_read": [],
+     "state_written": [],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    }
+   ],
+   "is_abstract": false,
+   "kind": "contract",
+   "linearization": [
+    "MiniProxy"
+   ],
+   "name": "MiniProxy",
+   "state_variables": [
+    {
+     "constant": true,
+     "immutable": false,
+     "name": "IMPL_SLOT",
+     "type": "bytes32"
+    },
+    {
+     "constant": true,
+     "immutable": false,
+     "name": "ADMIN_SLOT",
+     "type": "bytes32"
+    }
+   ]
+  },
+  {
+   "file": "src/S3_UpgradeableProxy.sol",
+   "functions": [
+    {
+     "canonical_name": "CounterV1.initialize(address)",
+     "condition_state_read": [
+      "initialized"
+     ],
+     "declared_in": "CounterV1",
+     "facts_complete": true,
+     "full_name": "initialize(address)",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "initialize(address)",
+     "state_read": [
+      "initialized"
+     ],
+     "state_written": [
+      "initialized",
+      "owner"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "CounterV1.increment()",
+     "condition_state_read": [
+      "owner"
+     ],
+     "declared_in": "CounterV1",
+     "facts_complete": true,
+     "full_name": "increment()",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "increment()",
+     "state_read": [
+      "count",
+      "owner"
+     ],
+     "state_written": [
+      "count"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    }
+   ],
+   "is_abstract": false,
+   "kind": "contract",
+   "linearization": [
+    "CounterV1"
+   ],
+   "name": "CounterV1",
+   "state_variables": [
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "owner",
+     "type": "address"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "count",
+     "type": "uint256"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "initialized",
+     "type": "bool"
+    }
+   ]
+  },
+  {
+   "file": "src/S3_UpgradeableProxy.sol",
+   "functions": [
+    {
+     "canonical_name": "CounterV2.increment()",
+     "condition_state_read": [
+      "owner"
+     ],
+     "declared_in": "CounterV2",
+     "facts_complete": true,
+     "full_name": "increment()",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "increment()",
+     "state_read": [
+      "count",
+      "owner"
+     ],
+     "state_written": [
+      "count"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    }
+   ],
+   "is_abstract": false,
+   "kind": "contract",
+   "linearization": [
+    "CounterV2"
+   ],
+   "name": "CounterV2",
+   "state_variables": [
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "version",
+     "type": "uint256"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "owner",
+     "type": "address"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "count",
+     "type": "uint256"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "initialized",
+     "type": "bool"
+    }
+   ]
+  },
+  {
+   "file": "src/S4_AssemblyLoops.sol",
+   "functions": [
+    {
+     "canonical_name": "AssemblyLoops.balanceOf(address)",
+     "condition_state_read": [],
+     "declared_in": "AssemblyLoops",
+     "facts_complete": false,
+     "full_name": "balanceOf(address)",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": true,
+     "signature": "balanceOf(address)",
+     "state_read": [],
+     "state_written": [],
+     "view": true,
+     "visibility": "public",
+     "yul_builtins": [
+      "sload"
+     ]
+    },
+    {
+     "canonical_name": "AssemblyLoops._credit(address,uint256)",
+     "condition_state_read": [],
+     "declared_in": "AssemblyLoops",
+     "facts_complete": false,
+     "full_name": "_credit(address,uint256)",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": true,
+     "signature": "_credit(address,uint256)",
+     "state_read": [],
+     "state_written": [],
+     "view": false,
+     "visibility": "internal",
+     "yul_builtins": [
+      "sload",
+      "sstore"
+     ]
+    },
+    {
+     "canonical_name": "AssemblyLoops.distribute(address[],uint256)",
+     "condition_state_read": [],
+     "declared_in": "AssemblyLoops",
+     "facts_complete": false,
+     "full_name": "distribute(address[],uint256)",
+     "high_level_calls": [],
+     "internal_calls": [
+      "AssemblyLoops._credit(address,uint256)"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": true,
+     "signature": "distribute(address[],uint256)",
+     "state_read": [
+      "totalCredited"
+     ],
+     "state_written": [
+      "totalCredited"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": [
+      "sload",
+      "sstore"
+     ]
+    },
+    {
+     "canonical_name": "AssemblyLoops.sum(uint256[])",
+     "condition_state_read": [],
+     "declared_in": "AssemblyLoops",
+     "facts_complete": false,
+     "full_name": "sum(uint256[])",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": true,
+     "reaches_assembly": true,
+     "signature": "sum(uint256[])",
+     "state_read": [],
+     "state_written": [],
+     "view": true,
+     "visibility": "external",
+     "yul_builtins": []
+    }
+   ],
+   "is_abstract": false,
+   "kind": "contract",
+   "linearization": [
+    "AssemblyLoops"
+   ],
+   "name": "AssemblyLoops",
+   "state_variables": [
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "totalCredited",
+     "type": "uint256"
+    }
+   ]
+  },
+  {
+   "file": "src/S5_InheritanceOverloads.sol",
+   "functions": [],
+   "is_abstract": true,
+   "kind": "contract",
+   "linearization": [
+    "Owned"
+   ],
+   "name": "Owned",
+   "state_variables": [
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "owner",
+     "type": "address"
+    }
+   ]
+  },
+  {
+   "file": "src/S5_InheritanceOverloads.sol",
+   "functions": [
+    {
+     "canonical_name": "Pausable.setPaused(bool)",
+     "condition_state_read": [
+      "owner"
+     ],
+     "declared_in": "Pausable",
+     "facts_complete": true,
+     "full_name": "setPaused(bool)",
+     "high_level_calls": [],
+     "internal_calls": [
+      "Owned.onlyOwner()"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [
+      "onlyOwner"
+     ],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "setPaused(bool)",
+     "state_read": [
+      "owner"
+     ],
+     "state_written": [
+      "paused"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "Pausable.feeBps()",
+     "condition_state_read": [],
+     "declared_in": "Pausable",
+     "facts_complete": true,
+     "full_name": "feeBps()",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "feeBps()",
+     "state_read": [],
+     "state_written": [],
+     "view": true,
+     "visibility": "public",
+     "yul_builtins": []
+    }
+   ],
+   "is_abstract": true,
+   "kind": "contract",
+   "linearization": [
+    "Pausable",
+    "Owned"
+   ],
+   "name": "Pausable",
+   "state_variables": [
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "owner",
+     "type": "address"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "paused",
+     "type": "bool"
+    }
+   ]
+  },
+  {
+   "file": "src/S5_InheritanceOverloads.sol",
+   "functions": [
+    {
+     "canonical_name": "Fees.feeBps()",
+     "condition_state_read": [],
+     "declared_in": "Fees",
+     "facts_complete": true,
+     "full_name": "feeBps()",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "feeBps()",
+     "state_read": [],
+     "state_written": [],
+     "view": true,
+     "visibility": "public",
+     "yul_builtins": []
+    }
+   ],
+   "is_abstract": true,
+   "kind": "contract",
+   "linearization": [
+    "Fees",
+    "Owned"
+   ],
+   "name": "Fees",
+   "state_variables": [
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "owner",
+     "type": "address"
+    }
+   ]
+  },
+  {
+   "file": "src/S5_InheritanceOverloads.sol",
+   "functions": [
+    {
+     "canonical_name": "Pausable.setPaused(bool)",
+     "condition_state_read": [
+      "owner"
+     ],
+     "declared_in": "Pausable",
+     "facts_complete": true,
+     "full_name": "setPaused(bool)",
+     "high_level_calls": [],
+     "internal_calls": [
+      "Owned.onlyOwner()"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [
+      "onlyOwner"
+     ],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "setPaused(bool)",
+     "state_read": [
+      "owner"
+     ],
+     "state_written": [
+      "paused"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "Base.feeBps()",
+     "condition_state_read": [],
+     "declared_in": "Base",
+     "facts_complete": true,
+     "full_name": "feeBps()",
+     "high_level_calls": [],
+     "internal_calls": [
+      "Fees.feeBps()"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "feeBps()",
+     "state_read": [],
+     "state_written": [],
+     "view": true,
+     "visibility": "public",
+     "yul_builtins": []
+    }
+   ],
+   "is_abstract": true,
+   "kind": "contract",
+   "linearization": [
+    "Base",
+    "Fees",
+    "Pausable",
+    "Owned"
+   ],
+   "name": "Base",
+   "state_variables": [
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "owner",
+     "type": "address"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "paused",
+     "type": "bool"
+    }
+   ]
+  },
+  {
+   "file": "src/S5_InheritanceOverloads.sol",
+   "functions": [
+    {
+     "canonical_name": "Base.feeBps()",
+     "condition_state_read": [],
+     "declared_in": "Base",
+     "facts_complete": true,
+     "full_name": "feeBps()",
+     "high_level_calls": [],
+     "internal_calls": [
+      "Fees.feeBps()"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "feeBps()",
+     "state_read": [],
+     "state_written": [],
+     "view": true,
+     "visibility": "public",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "Pausable.setPaused(bool)",
+     "condition_state_read": [
+      "owner"
+     ],
+     "declared_in": "Pausable",
+     "facts_complete": true,
+     "full_name": "setPaused(bool)",
+     "high_level_calls": [],
+     "internal_calls": [
+      "Owned.onlyOwner()"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [
+      "onlyOwner"
+     ],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "setPaused(bool)",
+     "state_read": [
+      "owner"
+     ],
+     "state_written": [
+      "paused"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "OverloadVault.deposit()",
+     "condition_state_read": [],
+     "declared_in": "OverloadVault",
+     "facts_complete": true,
+     "full_name": "deposit()",
+     "high_level_calls": [],
+     "internal_calls": [],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [],
+     "modifiers": [],
+     "payable": true,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "deposit()",
+     "state_read": [
+      "balanceOf"
+     ],
+     "state_written": [
+      "balanceOf"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "OverloadVault.withdraw(uint256)",
+     "condition_state_read": [
+      "balanceOf",
+      "paused"
+     ],
+     "declared_in": "OverloadVault",
+     "facts_complete": true,
+     "full_name": "withdraw(uint256)",
+     "high_level_calls": [],
+     "internal_calls": [
+      "OverloadVault._withdraw(uint256,address)"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [
+      "to.call"
+     ],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "withdraw(uint256)",
+     "state_read": [
+      "balanceOf",
+      "paused"
+     ],
+     "state_written": [
+      "balanceOf"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "OverloadVault.withdraw(uint256,address)",
+     "condition_state_read": [
+      "balanceOf"
+     ],
+     "declared_in": "OverloadVault",
+     "facts_complete": true,
+     "full_name": "withdraw(uint256,address)",
+     "high_level_calls": [],
+     "internal_calls": [
+      "OverloadVault._withdraw(uint256,address)"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [
+      "to.call"
+     ],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "withdraw(uint256,address)",
+     "state_read": [
+      "balanceOf"
+     ],
+     "state_written": [
+      "balanceOf"
+     ],
+     "view": false,
+     "visibility": "external",
+     "yul_builtins": []
+    },
+    {
+     "canonical_name": "OverloadVault._withdraw(uint256,address)",
+     "condition_state_read": [
+      "balanceOf"
+     ],
+     "declared_in": "OverloadVault",
+     "facts_complete": true,
+     "full_name": "_withdraw(uint256,address)",
+     "high_level_calls": [],
+     "internal_calls": [
+      "Base.feeBps()"
+     ],
+     "is_constructor": false,
+     "is_fallback": false,
+     "is_receive": false,
+     "low_level_calls": [
+      "to.call"
+     ],
+     "modifiers": [],
+     "payable": false,
+     "pure": false,
+     "reaches_assembly": false,
+     "signature": "_withdraw(uint256,address)",
+     "state_read": [
+      "balanceOf"
+     ],
+     "state_written": [
+      "balanceOf"
+     ],
+     "view": false,
+     "visibility": "internal",
+     "yul_builtins": []
+    }
+   ],
+   "is_abstract": false,
+   "kind": "contract",
+   "linearization": [
+    "OverloadVault",
+    "Base",
+    "Fees",
+    "Pausable",
+    "Owned"
+   ],
+   "name": "OverloadVault",
+   "state_variables": [
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "owner",
+     "type": "address"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "paused",
+     "type": "bool"
+    },
+    {
+     "constant": false,
+     "immutable": false,
+     "name": "balanceOf",
+     "type": "mapping(address => uint256)"
+    }
+   ]
+  }
+ ],
+ "schema": "qedra.slither_facts/1"
+}

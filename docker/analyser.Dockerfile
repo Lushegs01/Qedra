@@ -51,6 +51,25 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     mkdir -p /opt/qedra-halmos && printf '[global]\n' > /opt/qedra-halmos/halmos.toml; \
     chmod -R a+rX /opt/halmos /opt/qedra-halmos
 
+# Slither 0.11.6 + solc-select 1.2.0 in their OWN venv: web3/eth-* and their own pydantic pin must not leak into
+# QEDRA's env (D-038). Hash-locked (docker/slither-requirements.txt).
+# solc-select is NOT allowed to download: its artifacts dir is filled from the already sha256-verified /opt/solc
+# binaries above, so there is exactly one pinned source of compilers (D-039). Its `solc` shim auto-installs
+# "latest" from the network only when NO version is installed, which can therefore never happen here (S-8).
+COPY docker/slither-requirements.txt /tmp/slither-requirements.txt
+RUN --mount=type=secret,id=extra_ca,required=false \
+    set -eu; \
+    if [ -f /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca UV_SYSTEM_CERTS=1; fi; \
+    uv venv -q -p /usr/local/bin/python3.12 /opt/slither; \
+    VIRTUAL_ENV=/opt/slither uv pip install -q --require-hashes --no-deps -r /tmp/slither-requirements.txt; \
+    rm /tmp/slither-requirements.txt; \
+    for v in 0.8.39 0.8.20; do \
+      mkdir -p /opt/slither/.solc-select/artifacts/solc-$v; \
+      cp /opt/solc/solc-$v /opt/slither/.solc-select/artifacts/solc-$v/solc-$v; \
+    done; \
+    printf '0.8.39' > /opt/slither/.solc-select/global-version; \
+    chmod -R a+rX /opt/slither
+
 ENV PATH="/opt/foundry/bin:${PATH}" \
     FOUNDRY_DISABLE_NIGHTLY_WARNING=1
 

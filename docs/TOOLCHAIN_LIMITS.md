@@ -14,8 +14,8 @@ Status: Foundry and anvil (spike 1) and Halmos (spike 2) done. Slither, solc-sel
 | solc | 0.8.39 (primary), 0.8.20 | sha256 from binaries.soliditylang.org `list.json` (D-025) | same |
 | forge-std | v1.17.0, commit f3dae6e | git commit, verified after fetch | same, `/opt/deps/forge-std` |
 | Halmos | 0.3.3, own venv `/opt/halmos` (bundles z3-solver 4.12.6, yices 2.6.4 via `yices-solver` wheel) | every dependency hash-locked in `docker/halmos-requirements.txt` (D-033) | same |
-| Slither | 0.11.6 | pending spike 3 | |
-| solc-select | 1.2.0 | pending spike 3 | |
+| Slither | 0.11.6 (crytic-compile 0.4.2), own venv `/opt/slither` | every dependency hash-locked in `docker/slither-requirements.txt` (D-038) | same |
+| solc-select | 1.2.0, same venv | artifacts copied from the sha256-verified `/opt/solc` binaries; never downloads (D-039) | same |
 | Z3 | 5.5.0 (`z3-solver` wheel) | `uv.lock` | |
 
 Samples used (all original code, `spikes/toolchain/src/`):
@@ -64,3 +64,24 @@ Runner: `qedra/adapters/evm_code/halmos.py`. Tests: `tests/unit/test_halmos_pars
 | H-9 | **Loops with a concrete condition are fully unrolled regardless of `--loop`** (halmos source). The scope then under-states what was explored. | by reading source | Safe for verdicts (claims less). The M2/M12 harness flags any scope gap whose bug sits in a concrete loop for manual review, since a bug there would indicate halmos unsoundness rather than a bound. | harness check (M2) |
 | H-10 | **Halmos creates `~/.halmos` at import time**; with `nobody`'s default home (`/nonexistent`) it crashes before running. It also contains a solver auto-download path (with an interactive prompt). | first image run | Image and sandbox set `HOME=/tmp`; the yices binary ships in the venv so no download is attempted; the sandbox has no network and no stdin, so any download attempt fails closed. | image smoke run; all halmos tests |
 | H-11 | **Nonlinear arithmetic.** On S2 (mul/div over three symbolic uint256 with bounds ≤ 1e30) yices returned a valid counterexample in under 1 s; no timeout observed on these samples. This is evidence about these samples only, not a general claim. | H2 | Timeouts, when they occur, are UNKNOWN(`timeout`). | `test_bugs_found_with_valid_models` |
+
+## Slither / solc-select
+
+Runner: `qedra/adapters/evm_code/slither.py`; in-sandbox fact extractor: `qedra/adapters/evm_code/tools/slither_extract.py`.
+Tests: `tests/unit/test_slither_parse.py` (real-output fixtures), `tests/integration/test_toolchain_slither.py`
+(sandboxed runs). Slither output is **never** a verdict (D-041): detector results are leads for property proposal,
+and structural facts feed the `ContractModel` (M5).
+
+| ID | Caveat | Triggered by | QEDRA handling | Test |
+|---|---|---|---|---|
+| S-1 | **Storage touched by inline assembly is invisible** to Slither's state read/write sets. `distribute` is reported as writing only `totalCredited`; the balance slots written by Yul `sstore` in `_credit` are missing, and `balanceOf` reads "nothing". | S4 | The extractor lists the Yul builtins each function reaches (transitively) and sets `facts_complete = false`; the parser rejects any output claiming completeness with reachable assembly. Such sets are a lower bound only. | `test_assembly_storage_invisible_but_flagged`, `test_facts_completeness_claim_is_checked` |
+| S-2 | **A Yul `delegatecall` is not a low-level call** in Slither's model: the proxy fallback reports no calls at all. | S3 `MiniProxy.fallback` | Same flag; `yul_builtins` contains `delegatecall`. Proxies are analysed through explicit implementation pairs (S-5), never through the fallback's call set. | `test_proxy_delegatecall_and_constant_slot` |
+| S-3 | **`sstore(CONST, v)` is reported as a write to the constant `CONST`** and emits no `sstore` builtin, so a builtin scan alone misses it. | S3 `upgradeTo` (writes "IMPL_SLOT") | `reaches_assembly` (any assembly reachable) also clears `facts_complete`. | same |
+| S-4 | **Detectors miss every semantic bug in the samples**: S2 share inflation, S4 double credit at index 5, S5 overload pause bypass, S3 storage collision. Slither has no economic or functional-correctness reasoning. | S2, S4, S5, S3 | "No Slither finding" never contributes to PROVEN or to a "clean" report line. Bugs are found by properties + checkers (M5/M6). | `test_semantic_bugs_not_detected` |
+| S-5 | **Storage-layout collisions are only reported by `slither-check-upgradeability`, and only when V1/V2 are named explicitly** (`order-vars-contracts`). Proxy+V1 alone reports nothing about it; the uninitialised implementation appears only as the informational `initialize-target`, with no takeover warning. | S3 | `check_upgradeability()` refuses to run without an explicit pairing; M5 derives pairs from deployment scripts or the user, and states in the report when none was available. | `test_upgradeability_needs_explicit_pairing` |
+| S-6 | **Context-free false positives**, e.g. High-impact `uninitialized-state` on `CounterV2.owner`, which is set through proxy storage. | S3 | Same as S-4: leads only. | `test_context_false_positive` |
+| S-7 | Positive control: C3 linearization, `super` resolution and overloads are modelled correctly (`Base.feeBps` → `Fees.feeBps`; distinct facts per overload). The S5 pause asymmetry is visible as a fact (`paused` in `condition_state_read` of one overload only), though no detector reports it. | S5 | Facts used by M5 templates (e.g. guard asymmetry across overloads). | `test_inheritance_and_overloads_resolved` |
+| S-8 | **solc-select downloads compilers at run time**: its `solc` shim installs "latest" from the network when no version is installed, and artifacts live under `$VIRTUAL_ENV` or `~`. | by reading source; in sandbox | Image pre-populates `/opt/slither/.solc-select` from the verified `/opt/solc` binaries; every run sets `VIRTUAL_ENV` and `SOLC_VERSION`. An uninstalled version fails with "not installed" (no fetch; sandbox has no network anyway) → UNKNOWN. | `test_solc_select_never_downloads`, `test_slither_env_pins_solc_select` |
+| S-9 | **Exit codes don't mean success**: `slither` exits 255 whenever it has results; only the JSON `success` flag distinguishes "ran, no findings" from "did not run". `slither-check-upgradeability` JSON has no `impact` field. | every run | Parser requires `success: true`; anything else raises `SlitherOutputError` → UNKNOWN(`tool_error`). | `test_failed_run_is_an_error_not_an_empty_result`, `test_compile_error_is_unknown_not_clean` |
+| S-10 | **crytic-compile's Foundry mode skips `test/` and `script/`**, and duplicate contract names across files are ambiguous in Slither's name-based lookup. | samples (11 `src` contracts analysed) | Facts are produced for `src/` only; duplicate names make the parser raise rather than guess. | `test_facts_schema_and_duplicates` |
+

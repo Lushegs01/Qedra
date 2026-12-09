@@ -39,12 +39,15 @@ ignore = ["PLR0913", "PLR2004"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004", "S603", "S607"]
 "qedra/sandbox/**" = ["S603", "S607"]
+"qedra/adapters/evm_code/tools/**" = ["PLR0912", "ANN"]
 
 [tool.mypy]
 strict = true
 python_version = "3.12"
 plugins = ["pydantic.mypy"]
 files = ["qedra", "tests"]
+# Runs inside the sandbox under the Slither venv's interpreter against Slither's untyped API (D-040).
+exclude = ["qedra/adapters/evm_code/tools/"]
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
