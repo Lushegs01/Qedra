@@ -48,7 +48,7 @@ Build sessions run in disposable containers. Everything that matters is pushed; 
 session stopped ("Next session starts at").
 
 ```bash
-git clone https://github.com/Lushegs01/qedra.git && cd qedra && git config core.hooksPath scripts/hooks && uv sync
+git clone https://github.com/Lushegs01/Qedra.git && cd qedra && git config core.hooksPath scripts/hooks && uv sync
 ```
 
 The `pre-push` hook refuses a push that would commit unvetted third-party benchmark code or `.env` files.

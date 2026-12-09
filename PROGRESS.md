@@ -106,7 +106,7 @@ Work done:
 
 Decisions made: D-018 … D-023 (D-017 superseded).
 
-Open questions for the user:
+Open questions for the user (resolved in session 1c):
 - Create the empty private repo `Lushegs01/qedra` on github.com (no README/licence/.gitignore, so the first push is
   clean). This session's GitHub credential can attach but not create repositories.
 - ~~LICENSE holder/contact~~ filled in (Moses Olusegun Irebami, Qedra Inc; ire1bami@gmail.com).
@@ -116,3 +116,31 @@ Known issues: as session 1.
 
 Next session starts at: push to `Lushegs01/qedra`, confirm the first GitHub Actions run is green (paste its result
 here), then M1 toolchain spike (Foundry + anvil first).
+
+## Session 1c — 2026-12-09
+Milestone: M0 — status: done, including the first GitHub Actions run
+
+Gate evidence:
+```
+$ git push -u origin main          # pre-push hygiene hook ran first
+3 passed in 0.11s
+ * [new branch]      main -> main
+$ gh run watch 48379818140 -R Lushegs01/Qedra --exit-status
+✓ python in 30s
+  ✓ Install  ✓ Lint  ✓ Type check  ✓ Pre-pull sandbox test image
+  ✓ Tests (unit + sandbox integration; sandbox tests fail, never skip, if Docker is missing)
+$ gh run view 48379818140 --log | grep passed
+All checks passed!
+67 passed in 7.67s      # 0 skipped: sandbox tests and the egress positive control ran on the GitHub runner
+```
+
+Work done:
+- Commit author email set to ire1bami@gmail.com (name kept "QEDRA build"); history rewritten before first push.
+- Pushed to private repo `Lushegs01/Qedra` (GitHub canonical name has a capital Q; remote updated).
+
+Decisions made: none.
+Open questions for the user: none.
+Known issues: none new.
+
+Next session starts at: M1 toolchain spike: pin Foundry (forge/anvil), Halmos, Slither and solc-select in the analyser
+image; write the five sample contracts under `spikes/toolchain/samples/`; first spike `spikes/toolchain-foundry.md`.
