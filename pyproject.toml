@@ -1,0 +1,59 @@
+[project]
+name = "qedra"
+version = "0.0.1"
+description = "One verification engine for money-moving code and the AI agents that move money"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.14.4",
+    "typer>=0.29.3",
+    "z3-solver>=5.5.0.0",
+]
+
+[project.scripts]
+qedra = "qedra.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["qedra"]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.170.35",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "S", "SIM", "RUF", "PL", "PT", "TID", "DTZ"]
+ignore = ["PLR0913", "PLR2004"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "S603", "S607"]
+"qedra/sandbox/**" = ["S603", "S607"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+files = ["qedra", "tests"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+  "sandbox: requires a working Docker daemon (fails, never silently skips, unless QEDRA_SKIP_SANDBOX=1)",
+]

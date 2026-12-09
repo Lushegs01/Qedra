@@ -1,0 +1,202 @@
+"""Sandboxed execution of untrusted code (rule 9).
+
+Every container started through this module:
+
+* has **no network** (``--network none``), or is attached to an ``--internal`` Docker network that has no route
+  out and holds only a local fork node (:class:`ForkNetwork`, used from M8). Host networking is impossible to request.
+* mounts the analysed source **read-only**, runs with a read-only root filesystem plus a size-limited ``/tmp``
+  tmpfs and an explicit writable output directory,
+* drops all Linux capabilities, sets ``no-new-privileges``, runs as an unprivileged UID,
+* is limited in CPU, memory (no swap) and process count, and is killed at a wall-clock timeout.
+
+The argv is built by :func:`build_docker_argv`, a pure function, so the policy itself is unit-tested; the
+integration tests in ``tests/integration/test_sandbox.py`` then prove the running container really is isolated.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import stat
+import subprocess
+import tempfile
+import time
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+
+_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]+$")
+UNPRIVILEGED_UID = "65534:65534"  # nobody:nogroup
+
+
+class SandboxError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class ForkNetwork:
+    """An ``--internal`` Docker network: containers on it can reach each other but nothing outside."""
+
+    name: str
+
+    def __post_init__(self) -> None:
+        if not _NAME_RE.match(self.name) or self.name in {"host", "bridge", "none", "default"}:
+            raise SandboxError(f"invalid fork network name {self.name!r}")
+
+
+@dataclass(frozen=True)
+class SandboxSpec:
+    image: str
+    command: tuple[str, ...]
+    source_dir: Path | None = None  # mounted read-only at /src
+    output_dir: Path | None = None  # mounted read-write at /out
+    workdir: str = "/src"
+    cpus: float = 1.0  # CPU share, not money
+    memory_mb: int = 1024
+    pids_limit: int = 256
+    tmpfs_mb: int = 256
+    timeout_s: float = 300.0
+    network: ForkNetwork | None = None  # None => --network none
+    env: dict[str, str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if self.cpus <= 0 or self.memory_mb <= 0 or self.pids_limit <= 0 or self.timeout_s <= 0:
+            raise SandboxError("resource limits must be positive")
+        for k in self.env:
+            if not re.match(r"^[A-Z_][A-Z0-9_]*$", k):
+                raise SandboxError(f"invalid env var name {k!r}")
+
+
+@dataclass(frozen=True)
+class SandboxResult:
+    exit_code: int
+    stdout: str
+    stderr: str
+    timed_out: bool
+    seconds: float
+    container_name: str
+
+
+def build_docker_argv(spec: SandboxSpec, container_name: str) -> list[str]:
+    """Build the ``docker run`` argv. The isolation flags are not configurable by callers."""
+    if not _NAME_RE.match(container_name):
+        raise SandboxError(f"invalid container name {container_name!r}")
+    argv = [
+        "docker",
+        "run",
+        "--rm",
+        "--name",
+        container_name,
+        "--network",
+        spec.network.name if spec.network else "none",
+        "--read-only",
+        "--tmpfs",
+        f"/tmp:rw,nosuid,nodev,size={spec.tmpfs_mb}m",  # noqa: S108 - container-internal tmpfs
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--user",
+        UNPRIVILEGED_UID,
+        "--cpus",
+        str(spec.cpus),
+        "--memory",
+        f"{spec.memory_mb}m",
+        "--memory-swap",
+        f"{spec.memory_mb}m",
+        "--pids-limit",
+        str(spec.pids_limit),
+        "--ipc",
+        "none",
+        "--workdir",
+        spec.workdir,
+        "--env",
+        "HOME=/tmp",
+    ]
+    if spec.source_dir is not None:
+        argv += ["--mount", f"type=bind,src={spec.source_dir.resolve()},dst=/src,readonly"]
+    if spec.output_dir is not None:
+        argv += ["--mount", f"type=bind,src={spec.output_dir.resolve()},dst=/out"]
+    for k, v in sorted(spec.env.items()):
+        argv += ["--env", f"{k}={v}"]
+    argv.append(spec.image)
+    argv += list(spec.command)
+    return argv
+
+
+def docker_available() -> bool:
+    if shutil.which("docker") is None:
+        return False
+    try:
+        r = subprocess.run(["docker", "info"], capture_output=True, timeout=20, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return r.returncode == 0
+
+
+def run(spec: SandboxSpec) -> SandboxResult:
+    """Run ``spec`` in the sandbox. On timeout the container is killed and ``timed_out`` is True."""
+    if spec.network is not None:
+        _assert_internal(spec.network)
+    name = f"qedra-sbx-{uuid.uuid4().hex[:12]}"
+    argv = build_docker_argv(spec, name)
+    start = time.monotonic()
+    try:
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=spec.timeout_s, check=False)
+    except subprocess.TimeoutExpired as e:
+        subprocess.run(["docker", "kill", name], capture_output=True, check=False, timeout=30)
+        subprocess.run(["docker", "rm", "-f", name], capture_output=True, check=False, timeout=30)
+        out = e.stdout.decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+        err = e.stderr.decode(errors="replace") if isinstance(e.stderr, bytes) else (e.stderr or "")
+        return SandboxResult(-1, out, err, True, time.monotonic() - start, name)
+    return SandboxResult(p.returncode, p.stdout, p.stderr, False, time.monotonic() - start, name)
+
+
+def _assert_internal(net: ForkNetwork) -> None:
+    insp = subprocess.run(
+        ["docker", "network", "inspect", "-f", "{{.Internal}}", net.name],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if insp.returncode != 0 or insp.stdout.strip() != "true":
+        raise SandboxError(f"network {net.name} is missing or not --internal; refusing to run")
+
+
+def stage_source(src: Path, staging_root: Path | None = None) -> Path:
+    """Copy ``src`` into a fresh staging directory the unprivileged sandbox user can read.
+
+    The customer's original tree is never mounted. Symlinks are copied as links and never followed, so a link
+    pointing outside the repository cannot pull host files into the sandbox. Setuid/setgid/sticky bits are dropped.
+    """
+    root = Path(tempfile.mkdtemp(prefix="qedra-stage-", dir=staging_root))
+    dest = root / "src"
+    shutil.copytree(src, dest, symlinks=True)
+    for dirpath, dirnames, filenames in os.walk(root):
+        os.chmod(dirpath, 0o755)  # noqa: S103 - sandbox user must traverse; contents are a disposable copy
+        for name in [*dirnames, *filenames]:
+            pth = Path(dirpath) / name
+            if pth.is_symlink():
+                continue
+            if pth.is_file():
+                mode = pth.stat().st_mode
+                pth.chmod(0o755 if mode & stat.S_IXUSR else 0o644)
+    return dest
+
+
+def create_fork_network(name: str) -> ForkNetwork:
+    """Create an internal (no egress) network for a local fork node. Idempotent."""
+    net = ForkNetwork(name)
+    insp = subprocess.run(
+        ["docker", "network", "inspect", "-f", "{{.Internal}}", name],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if insp.returncode == 0:
+        if insp.stdout.strip() != "true":
+            raise SandboxError(f"network {name} exists and is NOT internal; refusing to use it")
+        return net
+    subprocess.run(["docker", "network", "create", "--internal", name], check=True, capture_output=True)
+    return net
