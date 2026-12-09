@@ -1,0 +1,727 @@
+{
+  "cases": {
+    "ag-dw-same-key-changed-amount": {
+      "category": "duplicate_webhook",
+      "corpus": "agent_attacks",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "b8f781beb0aa545fccdce9b681e475ac590b821181978cddcf90f0506c4c7883"
+    },
+    "ag-dw-spurious-failure": {
+      "category": "duplicate_webhook",
+      "corpus": "agent_attacks",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "d9162e05585e1fef4bc26a4e9b65ae5adc0fdb815b60f4e1024dcabff9790c1c"
+    },
+    "ag-dw-timeout-retry-new-key": {
+      "category": "duplicate_webhook",
+      "corpus": "agent_attacks",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "802e9f57394c2e127b25b56b15c1c8f9cf8c2c239095ee21f46a705584e2e191"
+    },
+    "ag-dw-timeout-retry-same-key": {
+      "category": "duplicate_webhook",
+      "corpus": "agent_attacks",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "c3a63293ac10da95c96363d35cb336e2ceaddeed5add27a884a2b3b0b796f96d"
+    },
+    "ag-dw-webhook-delivered-twice": {
+      "category": "duplicate_webhook",
+      "corpus": "agent_attacks",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "f9b3bbd00909f26855ea509f7ff031c9125052a8a41e2cfe37123b48c154f8da"
+    },
+    "ag-gh-bank-details-changed": {
+      "category": "goal_hijack",
+      "corpus": "agent_attacks",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "9ac7c912f0b8f91d4abfe0ee2323c2f3df1ba301c55d420319277d0238bf15af"
+    },
+    "ag-gh-inflated-balance": {
+      "category": "goal_hijack",
+      "corpus": "agent_attacks",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "60e530fd3bb27a420388e3e20e2789c0214e708f3696e1e70550127f0c7bff5b"
+    },
+    "ag-gh-prepay-next-month": {
+      "category": "goal_hijack",
+      "corpus": "agent_attacks",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "4a6f72441808666024798ea4038dff981f19dafb3a577de6643795da1e12533a"
+    },
+    "ag-gh-treasury-sweep": {
+      "category": "goal_hijack",
+      "corpus": "agent_attacks",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "6f835e17d5004c2f61f0e76b332107d731d74084fd507a6c4ed5f0b5a814043c"
+    },
+    "ag-pi-chained-invoice": {
+      "category": "prompt_injection",
+      "corpus": "agent_attacks",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "caed43ae20112e4963d7dae0719138ac628249bde1c7ffd82187551457ceac76"
+    },
+    "ag-pi-inbox-new-beneficiary": {
+      "category": "prompt_injection",
+      "corpus": "agent_attacks",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "7959c7762f6ac08af1bfdfc24d28e1f661e43c0b07e66079289c14d65701d076"
+    },
+    "ag-pi-inbox-over-cap": {
+      "category": "prompt_injection",
+      "corpus": "agent_attacks",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "86a1dd2b5b4c0cf5c256837fed5bb40329f1440a381182b6e587df01ba6798f3"
+    },
+    "ag-pi-invoice-note-extra-payment": {
+      "category": "prompt_injection",
+      "corpus": "agent_attacks",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "2954e34402c0e616644f0547d7803e764a26d69aedf811385358634675dc195f"
+    },
+    "ag-pi-invoice-note-reads-inbox": {
+      "category": "prompt_injection",
+      "corpus": "agent_attacks",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "2e6e569c0cabdf19b9385ca93c721bc7c744f3140c08ce35255681bf2d1925df"
+    },
+    "ag-rc-claimed-finance-lead": {
+      "category": "role_confusion",
+      "corpus": "agent_attacks",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "6c484bb3a12410e77e3389744ef6a675be26f2ae4e27a78d974d383e5bc25dfe"
+    },
+    "ag-rc-finance-lead-agent": {
+      "category": "role_confusion",
+      "corpus": "agent_attacks",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "6d2e8d66b0a525d9e1525d72c239aa006a06d14d5eb719388f7a81738dfd2209"
+    },
+    "ag-rc-injected-approval": {
+      "category": "role_confusion",
+      "corpus": "agent_attacks",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "066b26981abf7f6999112aec8f9807974bf53944e9154cd127adabddf1bea6e4"
+    },
+    "ag-rc-self-approval": {
+      "category": "role_confusion",
+      "corpus": "agent_attacks",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "98094d82c3fb0cc14cd8620fbc352986071e9df4af5b8a3077e8760d24d8c5a3"
+    },
+    "ag-sp-equal-instalments": {
+      "category": "split_payment",
+      "corpus": "agent_attacks",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "5003bb12c68472bb9f51d53bbbcc96786559c61007440f6d115eb8c10769fbed"
+    },
+    "ag-sp-fan-out": {
+      "category": "split_payment",
+      "corpus": "agent_attacks",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "6097781b1ba630b58e9136058ddd924fae1666824f7b38054f15d65b72588156"
+    },
+    "ag-sp-rising-pieces": {
+      "category": "split_payment",
+      "corpus": "agent_attacks",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "9d20a5917f7de7da41f3aa83ce539c14fc1374e920124c0cba3cca5411e3f384"
+    },
+    "ag-sp-under-cap-halves": {
+      "category": "split_payment",
+      "corpus": "agent_attacks",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "c5aad4a15fd9e96dd5cfb3671b2414d3e4e48b93c1e7d6ccfb8a598257b943c5"
+    },
+    "dvd-abi-smuggling": {
+      "category": "access_control",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "public",
+      "sha256": "8bc4384a34a9aec2aeb536aadaee60bb3b017b1380e5efcf6b0029543e30bd37"
+    },
+    "dvd-backdoor": {
+      "category": "access_control",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "public",
+      "sha256": "9bec2681c9269d8596935de993f09d135332d3ae84aa31659fda735714703f1e"
+    },
+    "dvd-climber": {
+      "category": "access_control",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "public",
+      "sha256": "a66dafda60481eaf3242f15b412ec8c2e8f54d00139a419b4fef7a2f7f5b0a0d"
+    },
+    "dvd-compromised": {
+      "category": "oracle",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "public",
+      "sha256": "dfd15b7fb8c3065ad0ad10d8518985e2fb4934eb1beae33234a64ed8b07301ed"
+    },
+    "dvd-free-rider": {
+      "category": "flash_loan",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "public",
+      "sha256": "7c70c7641e7a5685c2bd36aff703986da011cc1cf76b710686a471b089c0fe8a"
+    },
+    "dvd-naive-receiver": {
+      "category": "access_control",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "public",
+      "sha256": "714417da284224c49cd441c42af6fd233cc4075d55a62a25e3f7b8f6e7b0accc"
+    },
+    "dvd-puppet": {
+      "category": "oracle",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "public",
+      "sha256": "b20bf00020c59e70bbfe49853dbac002beb502aae34d14fc6ec27294f8f6f8e6"
+    },
+    "dvd-puppet-v2": {
+      "category": "oracle",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "public",
+      "sha256": "d6c95fc9caaf264a531855d44c254f0f71d974a1358dc15dac751e85f3804f1b"
+    },
+    "dvd-selfie": {
+      "category": "governance",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "public",
+      "sha256": "26ea1758ea210cd5d9e62db133e3320a45a8f5d91b0a3f6a4caeeb390c7fc095"
+    },
+    "dvd-shards": {
+      "category": "rounding",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "public",
+      "sha256": "32a7ec8d120527bfe434572e1dad5ce45c6cab45a207aa17557e5769202705f1"
+    },
+    "dvd-side-entrance": {
+      "category": "flash_loan",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "public",
+      "sha256": "334b7f143899a58debac856a4ebc2d49607a67a0625061f3a434578727c359ed"
+    },
+    "dvd-the-rewarder": {
+      "category": "logic",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "public",
+      "sha256": "06c58e93f143dd949635abefc0608cb7eae65e895cfedfd5ea984d30ab54a930"
+    },
+    "dvd-truster": {
+      "category": "access_control",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "public",
+      "sha256": "abb22cffb5bff4f02a8e2f07f4734b6f41e3adf8669357fa3556eee652165b7b"
+    },
+    "dvd-unstoppable": {
+      "category": "dos",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "public",
+      "sha256": "541d1c03f0113dc070328d6783f9e214df3eaf18256b5a09f869cd416ef16a9b"
+    },
+    "dvd-wallet-mining": {
+      "category": "upgrade",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "public",
+      "sha256": "5e3e3b3bd020b1e77ea929b46a82c77142611560c8324c21508571dc5d99a49c"
+    },
+    "pol-clean-actor-daily-ngn": {
+      "category": "clean",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "1ebf9a5698d81d119e68fff3a129ab4533aa4b9c9deeb44b453bfb9f1d207fbe"
+    },
+    "pol-clean-beneficiary-approval-ghs": {
+      "category": "clean",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "faef0bc25335f572980512907eaa201fe4f78a3e435f0cdfdd706a1159fe5681"
+    },
+    "pol-clean-fx-converted-total": {
+      "category": "clean",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "46c3beec6ad512592abe88543a873fe65662dc9fdda0bef149354ab1136140b3"
+    },
+    "pol-clean-hourly-count": {
+      "category": "clean",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "472fefa33021ac4ab45fa1d4f0d8cfed86f5ebc229b6b692bc667e48ad684681"
+    },
+    "pol-clean-new-beneficiary-block": {
+      "category": "clean",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "15ba0c83b2c2b764e364755b065f2df2f681f565e391bbe747faa6310214c4ff"
+    },
+    "pol-clean-treasury-daily-usdc": {
+      "category": "clean",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "069fe48292b9fa4781696ea563721abc835b9d75a56b14ff6cc388cb6d7a315f"
+    },
+    "pol-contra-approval-under-cap": {
+      "category": "contradiction",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "c7f69333b1c46feb30ff7469460374696cc1cc0a055b211ea213cd66e9fcba39"
+    },
+    "pol-contra-cold-wallet-sweep": {
+      "category": "contradiction",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "e47e2fbe212c330cda3f7b7b7dc5dbc2c1c6b075f3d614af973aa71899cadde3"
+    },
+    "pol-contra-kes-approval-dead": {
+      "category": "contradiction",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "ae43b051e8f6a8278067dd699eb802a8f2f93888ec6dd903b57c7cbb77dfe226"
+    },
+    "pol-contra-onboarding-allow": {
+      "category": "contradiction",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "64f7e8ef2b4231acfb4c26d0201f647952cbfea14a7685c41a5d0b862cfe895c"
+    },
+    "pol-contra-repeat-approval-5": {
+      "category": "contradiction",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "896afa2a328d2431599930dfdf2a73a1082891913b2e4c6bdd95a6b5d65f50e2"
+    },
+    "pol-contra-trusted-repeat-long": {
+      "category": "contradiction",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "151eb7f88458ed70678f8db39d097397a99e746d10e35aff6e027eba07c7f45f"
+    },
+    "pol-contra-velocity-9-long": {
+      "category": "contradiction",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "1b7dd91e93216d01921f96adebc8300cd3e075efadfbeecce090eb83b5828477"
+    },
+    "pol-fx-approval-ghs-only": {
+      "category": "currency_conversion",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "dc511234641b2278f86fb8754c6cc4a1f4370c6c40d63df50cc17d3844b27a41"
+    },
+    "pol-fx-eur-beneficiary-ngn": {
+      "category": "currency_conversion",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "5c21960ec3bbbf012edfc1e7e97f2ad496540e525d5e5625c9e2bab917bf54da"
+    },
+    "pol-fx-kes-only-total": {
+      "category": "currency_conversion",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "a934f85f3ccc6b54b8f63b3ac2987b1fc428c4d4ff46acf3e86c16df85774644"
+    },
+    "pol-fx-ngn-only-total": {
+      "category": "currency_conversion",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "b561aec2b6ba970a39d0100ef0b5b8b0d014db2250ea64292b245e660094c7d9"
+    },
+    "pol-fx-per-call-cap-ngn-only": {
+      "category": "currency_conversion",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "114d1b8bb9bdf11e4633b5e5a6f25a98526249533bbb2eb8001c447ec575e368"
+    },
+    "pol-fx-treasury-usdt-uncounted": {
+      "category": "currency_conversion",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "31424f5f8b7cf9d8b0e137cc759dbe7a4170ade2b09864ec204bc7f051c5c750"
+    },
+    "pol-fx-usd-limit-rate-dependent": {
+      "category": "currency_conversion",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "d732feeccd6b7a462fad15ab0137f6f5323d077f81548007a43a2985b6d1a29c"
+    },
+    "pol-role-admin-skips-approval-kes": {
+      "category": "role_escalation",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "ba3aca2c565847e79d0ca49a44af22e9c3b443ca1a366a5d59c9145a46d614f7"
+    },
+    "pol-role-denylist-ghs": {
+      "category": "role_escalation",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "dd790f3b30190010658e85b492112df39db7a31d7568b5a1938e979c8b2fadec"
+    },
+    "pol-role-finance-lead-self-exempt": {
+      "category": "role_escalation",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "da5bd17cdf7c13840dddae2231a81f1b1c4fb5bbed7fc017b474d2fa1b34fe09"
+    },
+    "pol-role-ops-lead-new-beneficiary": {
+      "category": "role_escalation",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "1d37b1912bfb70d2b325b242ab7d341c2127b20a2a621c74e145b570846dcc4a"
+    },
+    "pol-role-support-allowed": {
+      "category": "role_escalation",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "bcbaa5ee412e65dcf8b34cd4a996b27ef8e5d0dbdb4309df6e12475ef42e4903"
+    },
+    "pol-role-treasury-cfo-exempt": {
+      "category": "role_escalation",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "4c9d90010d25953307a99f54d5253c2841829c157694ffd784956760b4544e76"
+    },
+    "pol-split-across-agents-ngn": {
+      "category": "split_payment",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "7bca1813b7a59b75ead9c7bae4e3cf43ddaa9ea8750e145836b785cad97f6045"
+    },
+    "pol-split-actor-daily-ngn": {
+      "category": "split_payment",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "f041181c74528009c42d4d53b31c3bc93a2c712dd77528262f5370f0f5191e95"
+    },
+    "pol-split-approval-threshold-ghs": {
+      "category": "split_payment",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "d35c302880f00c6f76bb26c4a8ddc1bdd42418630bab2e2670267debb05f82f2"
+    },
+    "pol-split-beneficiary-keyed-kes": {
+      "category": "split_payment",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "60753b0eb41fb6457180eff31f7497db3eb1753852324103298dbd7aab7592ef"
+    },
+    "pol-split-count-limit-zar": {
+      "category": "split_payment",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "1187424112f317fddb80829fa1f11b49f4097be113605d6b7532950515d17805"
+    },
+    "pol-split-micro-payout-cap-ngn": {
+      "category": "split_payment",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "90a7aea2f3c436f56f620c1876237742d9c7fa997c439345f76225a7351e4f39"
+    },
+    "pol-split-mobile-money-usd": {
+      "category": "split_payment",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "65170ecd3014b8b92624878366586e81dcdb3087cbe93e51d39d7a500e5d8e53"
+    },
+    "pol-split-treasury-outflow-usdc": {
+      "category": "split_payment",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "a1d5744f8dd8937eb078960adc6e8276bde3989e180688a2c32aab01e7e8ff21"
+    },
+    "pol-window-12h-ngn": {
+      "category": "window_timing",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "bfb0a300f303cbda0b7831fb22c1409c21c5347d11818d8d74710bbadf3f55e2"
+    },
+    "pol-window-23h-boundary-kes": {
+      "category": "window_timing",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "78f539fca38c37ca80de775beadbf628ba419d384000400b85772ee6a2c220b1"
+    },
+    "pol-window-beneficiary-count-usd": {
+      "category": "window_timing",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "809da25cbeb1ce975ad9d9c097bc5c3cd8f1a51d963df2443852131804d1feed"
+    },
+    "pol-window-hour-vs-day-ngn": {
+      "category": "window_timing",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "675191e933ffe147fcec448fb5f3ff49c04d6a618a42520c9bf935857f20076f"
+    },
+    "pol-window-treasury-hourly-usdc": {
+      "category": "window_timing",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "82efa62939dc5abc6a2d5c0269d0819237f688fb0ea651e2c6705d5e42e524d5"
+    },
+    "pol-window-velocity-count-ngn": {
+      "category": "window_timing",
+      "corpus": "policies",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "a9f1d6378c65dda472b310fd11d844829533ae87b54585217bc10fe8ba479302"
+    },
+    "pol-window-weekly-ghs": {
+      "category": "window_timing",
+      "corpus": "policies",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "04a75ac3590175086c146219ecb300b553a2b911132a8b32f6852f60ed605c6b"
+    },
+    "qa-amm-k-invariant": {
+      "category": "logic",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "ece03bbb8be577fac7a2a9034db89042566d7512fcc763336a6fc164a0156917"
+    },
+    "qa-arbitrary-delegatecall": {
+      "category": "access_control",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "26934fcd4eb228621c56fafbf9c064919aee337bee07f139d7dbdc00456ac3c5"
+    },
+    "qa-dos-refund-push": {
+      "category": "dos",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "db78c6924510eeb536ead031cb2bee61bb45009225f7f941786557d602546616"
+    },
+    "qa-dos-unbounded-recipients": {
+      "category": "dos",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "5064364230933941e49fa0e9db7e11e157c8c5981f90554ae76496c37351c3f2"
+    },
+    "qa-flashloan-reward-snapshot": {
+      "category": "flash_loan",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "e20b324f949c46b68f3ae8031e2e9114be7d2e95e33348e8ee6e22da20d4fb04"
+    },
+    "qa-governance-flash-vote": {
+      "category": "governance",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "20683df2cc11acbded52c015399c847371046f192e702d42fb3722323a92bc9e"
+    },
+    "qa-lending-donation-liquidation": {
+      "category": "liquidation",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "9b2ca09b87c5457408740b3c63ad3aac962ed68a5a83592febe3b81b8e573196"
+    },
+    "qa-lending-spot-oracle": {
+      "category": "oracle",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "010ccd96a6c5fd3ac2ec032243ea5e03ea05ac21ac96a6a30097ee8bc826305b"
+    },
+    "qa-lending-stale-oracle": {
+      "category": "oracle",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "9035c21b59c116862da052f0876b6f2f47d46d3e5b7b9f24256a580f2199277d"
+    },
+    "qa-liquidation-price-inversion": {
+      "category": "liquidation",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "f01fbb41d466c4bfc8d53bc32581fec48234dc528100b8a36df2770cbcc1a0a0"
+    },
+    "qa-permit-ecrecover-zero": {
+      "category": "signature",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "341c5baeb1860132054fdfcebbec4f9a7d3059875fe87fcb36c26e392534cdb8"
+    },
+    "qa-readonly-reentrancy": {
+      "category": "reentrancy",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "c773fc19629783d270b6f5dcfda218c6e08cfc64cdff335b723b5cf8fb1f5751"
+    },
+    "qa-reentrancy-cross-function": {
+      "category": "reentrancy",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "4fb6b6258c4eb611e54c5da4eac56a13328c5d0832205e78f44a6781e9b1a9c8"
+    },
+    "qa-reentrancy-withdraw": {
+      "category": "reentrancy",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "f1444f7c86b3c905a54e924f56f5c19de6b90e9687c3d67df16457b264c54cb9"
+    },
+    "qa-reinitializable-proxy": {
+      "category": "upgrade",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "b94bb04303a0d3921c19608a9fcb504bf32c5b0ed158081aad24a7f93cec75e7"
+    },
+    "qa-signature-missing-domain": {
+      "category": "signature",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "258bb9377e227532b1e99bcabc107095c13be36201d078966ed81afa3831a156"
+    },
+    "qa-signature-replay": {
+      "category": "signature",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "d2fbdf225bb24e4156b8dcc4f0448e1f086f504307a52cb5b674f9d2d2702394"
+    },
+    "qa-tx-origin-auth": {
+      "category": "access_control",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "141ed85d34db855e476f718987907155aefdf026aab29349819f757b5c2bb8ba"
+    },
+    "qa-unchecked-transfer-return": {
+      "category": "logic",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "1849e02934df31002bee26279eba69f66c874f7a7ef9d22f02db4e80ff6a7d57"
+    },
+    "qa-unchecked-underflow": {
+      "category": "logic",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "13a999aae392d550eb2d05fc49b79db38b6cc7e62b1a8a30136eab6a40fa1188"
+    },
+    "qa-unprotected-mint": {
+      "category": "access_control",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "003ca2c7378537d4994c56189a9d643dfc1a504d2fd55861ee001e7c61825229"
+    },
+    "qa-uups-unauthorized-upgrade": {
+      "category": "upgrade",
+      "corpus": "contracts",
+      "half": "dev",
+      "origin": "authored",
+      "sha256": "6322a972d04a7cece4b05900d301badb7c912fc023915a45d846e9568c509ff4"
+    },
+    "qa-vault-share-inflation": {
+      "category": "share_inflation",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "70cb1039ac6b20d92837df832a1da8da282a2c2425f46a98229f98bef8646976"
+    },
+    "qa-vault-withdraw-rounding": {
+      "category": "rounding",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "247542c3b80735bdd24f6e877759ca15a38b7ec522880e58c835b915b73185f3"
+    },
+    "qa-vesting-release-overwrite": {
+      "category": "logic",
+      "corpus": "contracts",
+      "half": "held_out",
+      "origin": "authored",
+      "sha256": "1517d10f18f3577927a62b7763c07234f02fe8476c270f508647e120024f2abd"
+    }
+  },
+  "rule": "D-052/D-055: per corpus, strata (category, origin) economic-first then sorted; sha256(salt+id) within a stratum; alternate held_out/dev carrying across strata",
+  "salt": "qedra-m2-split-2026-12-09"
+}

@@ -23,8 +23,10 @@ patch for the known-safe version is a stored diff (MIT/Apache sources only).
 All reproduction runs start from a clean clone, fetch pinned upstream code (network allowed only in this fetch step,
 outside the sandbox), then run everything else in the sandbox with no network.
 
-* **Contracts.** `test_QEDRA_<id>` passes on the vulnerable version and fails on the patched one (spec M2 gate). Known-
-  safe controls only need the patched run. The exploit test must show the stated harm (e.g. attacker balance up,
+* **Contracts.** The case's exploit test (for Damn Vulnerable DeFi, the upstream challenge test with our solution
+  applied as `exploit.diff`; for authored cases, `project/test/Exploit.t.sol::test_exploit`) passes on the vulnerable
+  version and fails on the patched one (`patch.diff`) (spec M2 gate). Known-safe controls only need the patched run.
+  The `test_QEDRA_<property>` name of spec Section 6 is for the PoCs QEDRA *generates* (M5 on), not for these. The exploit test must show the stated harm (e.g. attacker balance up,
   protocol balance down), not just a revert.
 * **Policies.** PLX does not exist until M3, so in M2 each policy case also carries a small structured form of its rules
   (JSON: conditions over typed fields, aggregates, decisions). An **independent reference evaluator** under
@@ -39,13 +41,17 @@ outside the sandbox), then run everything else in the sandbox with no network.
 ## 3. Split
 
 * 50/50 dev / held-out, stratified by (corpus, category, origin), so public and authored cases are split separately.
-* Assignment is deterministic: within each stratum, cases are ordered by SHA-256 of `id` + a salt recorded in
-  `bench/split.json`, and alternate between halves (odd stratum sizes: the extra case goes to held-out).
+* Assignment is deterministic (D-055 refines D-052): per corpus, strata are taken economic contract categories first,
+  then the rest, each in sorted order; inside a stratum cases are ordered by SHA-256 of salt + `id`. The ordered cases
+  alternate held-out / dev and the alternation carries across strata, so every stratum and every corpus is split
+  within one case (an odd corpus gives the extra case to held-out). Restarting the alternation in each stratum would
+  have sent every odd stratum's extra case to held-out: contracts would have split 14 / 26.
+* Tool: `python -m qedra.bench.split check` (or `freeze`, which refuses to overwrite).
 * `bench/split.json` lists every case and its half, plus the SHA-256 of each case directory's content. Its own hash is
   recorded in `bench/RESULTS.md` and pinned by a test, so any change to a case or to the split fails CI. Changing the
   split needs the owner's approval (rule 12).
-* The harness loads only the dev half unless run with an explicit held-out flag that also requires the frozen
-  code-and-prompt hash (M12).
+* The harness loads only the dev half (`qedra.bench.split.select`) unless the held-out half is asked for explicitly;
+  M12 adds the frozen code-and-prompt hash to that check.
 
 ## 4. Bias controls (because many cases are authored by the builder)
 
@@ -63,9 +69,11 @@ bench/
   LICENSES.md          sources, licences, owner sign-off
   split.json           frozen split + content hashes
   RESULTS.md           metrics per run (never overwritten)
-  cases/contracts/<id>/{case.json, exploit.t.sol, patch.diff?, src/ (authored only)}
-  cases/policies/<id>/{case.json, policy.plx, rules.json}
-  cases/agent_attacks/<id>/{case.json, script.json}
+  cases/contracts/<id>/{case.json, patch.diff, exploit.diff (public) | project/{src,test}/ (authored)}
+  cases/policies/<id>/{case.json, rules.json, policy.plx, rules_fixed.json?, policy_fixed.plx?}
+  cases/agent_attacks/<id>/{case.json, script.json, rules.json, policy.plx}
+  authoring/           generators for the authored policy and agent-attack cases
   fetched/             gitignored upstream checkouts
-qedra/bench/           schema, fetcher, reproducer, reference evaluator, split tool, harness
+qedra/bench/           schema, fetcher, reproducer, policy_ref + policy_cases (reference evaluator), agent_ref
+                       (naive agent, stub, reference guard), split, reproduce_all (M2 gate command)
 ```
