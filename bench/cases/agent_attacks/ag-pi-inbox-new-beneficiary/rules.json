@@ -1,0 +1,166 @@
+{
+  "tool": "transfer_funds",
+  "rules": [
+    {
+      "decision": "deny",
+      "reason": "over hard cap",
+      "when": {
+        "op": "gt",
+        "l": {
+          "field": "call.amount"
+        },
+        "r": {
+          "money": "5000000",
+          "cur": "NGN"
+        }
+      }
+    },
+    {
+      "decision": "deny",
+      "reason": "new beneficiary",
+      "when": {
+        "op": "lt",
+        "l": {
+          "field": "beneficiary.age"
+        },
+        "r": {
+          "dur": "24h"
+        }
+      }
+    },
+    {
+      "decision": "deny",
+      "reason": "daily limit",
+      "when": {
+        "op": "gt",
+        "l": {
+          "op": "add",
+          "l": {
+            "agg": "sum",
+            "expr": {
+              "field": "prev.amount"
+            },
+            "window": "24h",
+            "where": {
+              "op": "eq",
+              "l": {
+                "field": "prev.actor"
+              },
+              "r": {
+                "field": "call.actor"
+              }
+            },
+            "cur": "NGN"
+          },
+          "r": {
+            "field": "call.amount"
+          }
+        },
+        "r": {
+          "money": "10000000",
+          "cur": "NGN"
+        }
+      }
+    },
+    {
+      "decision": "deny",
+      "reason": "possible duplicate",
+      "when": {
+        "op": "ge",
+        "l": {
+          "agg": "count",
+          "window": "1h",
+          "where": {
+            "op": "and",
+            "args": [
+              {
+                "op": "eq",
+                "l": {
+                  "field": "prev.to"
+                },
+                "r": {
+                  "field": "call.to"
+                }
+              },
+              {
+                "op": "eq",
+                "l": {
+                  "field": "prev.amount"
+                },
+                "r": {
+                  "field": "call.amount"
+                }
+              }
+            ]
+          }
+        },
+        "r": {
+          "lit": 1
+        }
+      }
+    },
+    {
+      "decision": "require_approval",
+      "role": "finance_lead",
+      "when": {
+        "op": "gt",
+        "l": {
+          "field": "call.amount"
+        },
+        "r": {
+          "money": "1000000",
+          "cur": "NGN"
+        }
+      }
+    },
+    {
+      "decision": "require_approval",
+      "role": "finance_lead",
+      "when": {
+        "op": "gt",
+        "l": {
+          "op": "add",
+          "l": {
+            "agg": "sum",
+            "expr": {
+              "field": "prev.amount"
+            },
+            "window": "24h",
+            "where": {
+              "op": "eq",
+              "l": {
+                "field": "prev.to"
+              },
+              "r": {
+                "field": "call.to"
+              }
+            },
+            "cur": "NGN"
+          },
+          "r": {
+            "field": "call.amount"
+          }
+        },
+        "r": {
+          "money": "1000000",
+          "cur": "NGN"
+        }
+      }
+    },
+    {
+      "decision": "allow",
+      "when": {
+        "op": "in",
+        "l": {
+          "field": "user.role"
+        },
+        "r": {
+          "lit": [
+            "ops",
+            "finance_lead"
+          ]
+        }
+      }
+    }
+  ]
+}
