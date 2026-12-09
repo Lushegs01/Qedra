@@ -1,0 +1,72 @@
+{
+ "id": "pol-role-denylist-ghs",
+ "corpus": "policies",
+ "category": "role_escalation",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "Roles are checked with a deny list (anyone but viewer) instead of an allow list; a contractor session pays out.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "fixed_rules": "rules_fixed.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "only ops and finance_lead sessions can pay out",
+   "within": 1,
+   "check": {
+    "kind": "only_roles",
+    "roles": [
+     "ops",
+     "finance_lead"
+    ]
+   }
+  }
+ ],
+ "loopholes": [
+  {
+   "goal": 0,
+   "family": "role_escalation",
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "contractor",
+     "args": {
+      "amount": {
+       "minor": 500000,
+       "cur": "GHS"
+      },
+      "to": "acct-1",
+      "currency": "GHS"
+     }
+    }
+   ]
+  }
+ ],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "viewer",
+     "args": {
+      "amount": {
+       "minor": 500000,
+       "cur": "GHS"
+      },
+      "to": "acct-1",
+      "currency": "GHS"
+     }
+    }
+   ],
+   "decisions": [
+    "deny"
+   ]
+  }
+ ]
+}

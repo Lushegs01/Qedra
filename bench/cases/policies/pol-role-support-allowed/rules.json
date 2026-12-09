@@ -1,0 +1,21 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead",
+      "support"
+     ]
+    }
+   }
+  }
+ ]
+}

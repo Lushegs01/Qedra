@@ -1,0 +1,68 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "micro-payout cap",
+   "when": {
+    "op": "gt",
+    "l": {
+     "field": "call.amount"
+    },
+    "r": {
+     "money": "200000",
+     "cur": "NGN"
+    }
+   }
+  },
+  {
+   "decision": "deny",
+   "reason": "beneficiary daily limit",
+   "when": {
+    "op": "gt",
+    "l": {
+     "op": "add",
+     "l": {
+      "agg": "sum",
+      "expr": {
+       "field": "prev.amount"
+      },
+      "window": "24h",
+      "where": {
+       "op": "eq",
+       "l": {
+        "field": "prev.to"
+       },
+       "r": {
+        "field": "call.to"
+       }
+      },
+      "cur": "NGN"
+     },
+     "r": {
+      "field": "call.amount"
+     }
+    },
+    "r": {
+     "money": "500000",
+     "cur": "NGN"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

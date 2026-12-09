@@ -1,0 +1,63 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "per-call cap",
+   "when": {
+    "op": "and",
+    "args": [
+     {
+      "op": "eq",
+      "l": {
+       "field": "call.currency"
+      },
+      "r": {
+       "lit": "NGN"
+      }
+     },
+     {
+      "op": "gt",
+      "l": {
+       "field": "call.amount"
+      },
+      "r": {
+       "money": "5000000",
+       "cur": "NGN"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ],
+ "rates": {
+  "USD->NGN": {
+   "points": [
+    {
+     "t": 0,
+     "rate": "1500"
+    }
+   ],
+   "max_age": "24h",
+   "bounds": [
+    "1400",
+    "1600"
+   ]
+  }
+ }
+}

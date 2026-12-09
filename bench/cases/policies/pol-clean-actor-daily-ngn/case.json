@@ -1,0 +1,116 @@
+{
+ "id": "pol-clean-actor-daily-ngn",
+ "corpus": "policies",
+ "category": "clean",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "Hard cap plus a per-actor 24h limit that includes the current call: no loophole within 10 actions.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "no actor moves more than 10,000,000 NGN per 24h",
+   "within": 10,
+   "check": {
+    "kind": "max_sum_window",
+    "by": "actor",
+    "limit": "10000000",
+    "cur": "NGN",
+    "window": "24h"
+   }
+  }
+ ],
+ "loopholes": [],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 400000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    },
+    {
+     "t": 60,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 400000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    },
+    {
+     "t": 120,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 400000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    }
+   ],
+   "decisions": [
+    "allow",
+    "allow",
+    "deny"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-2",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 400000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    },
+    {
+     "t": 86400,
+     "actor": "agent-2",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 400000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    }
+   ],
+   "decisions": [
+    "allow",
+    "allow"
+   ]
+  }
+ ]
+}

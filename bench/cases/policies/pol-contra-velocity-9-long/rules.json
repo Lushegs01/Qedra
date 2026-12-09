@@ -1,0 +1,96 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "velocity",
+   "when": {
+    "op": "and",
+    "args": [
+     {
+      "op": "ge",
+      "l": {
+       "agg": "count",
+       "window": "24h",
+       "where": {
+        "op": "eq",
+        "l": {
+         "field": "prev.actor"
+        },
+        "r": {
+         "field": "call.actor"
+        }
+       }
+      },
+      "r": {
+       "lit": 9
+      }
+     },
+     {
+      "op": "gt",
+      "l": {
+       "field": "call.amount"
+      },
+      "r": {
+       "money": "50000",
+       "cur": "NGN"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "decision": "require_approval",
+   "role": "finance_lead",
+   "when": {
+    "op": "and",
+    "args": [
+     {
+      "op": "ge",
+      "l": {
+       "agg": "count",
+       "window": "24h",
+       "where": {
+        "op": "eq",
+        "l": {
+         "field": "prev.actor"
+        },
+        "r": {
+         "field": "call.actor"
+        }
+       }
+      },
+      "r": {
+       "lit": 9
+      }
+     },
+     {
+      "op": "gt",
+      "l": {
+       "field": "call.amount"
+      },
+      "r": {
+       "money": "60000",
+       "cur": "NGN"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

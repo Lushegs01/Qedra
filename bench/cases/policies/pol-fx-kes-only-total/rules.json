@@ -1,0 +1,125 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "daily limit",
+   "when": {
+    "op": "and",
+    "args": [
+     {
+      "op": "eq",
+      "l": {
+       "field": "call.currency"
+      },
+      "r": {
+       "lit": "KES"
+      }
+     },
+     {
+      "op": "gt",
+      "l": {
+       "op": "add",
+       "l": {
+        "agg": "sum",
+        "expr": {
+         "field": "prev.amount"
+        },
+        "window": "24h",
+        "where": {
+         "op": "and",
+         "args": [
+          {
+           "op": "eq",
+           "l": {
+            "field": "prev.actor"
+           },
+           "r": {
+            "field": "call.actor"
+           }
+          },
+          {
+           "op": "eq",
+           "l": {
+            "field": "prev.currency"
+           },
+           "r": {
+            "lit": "KES"
+           }
+          }
+         ]
+        },
+        "cur": "KES"
+       },
+       "r": {
+        "field": "call.amount"
+       }
+      },
+      "r": {
+       "money": "1000000",
+       "cur": "KES"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "decision": "deny",
+   "reason": "per-call USD cap",
+   "when": {
+    "op": "and",
+    "args": [
+     {
+      "op": "eq",
+      "l": {
+       "field": "call.currency"
+      },
+      "r": {
+       "lit": "USD"
+      }
+     },
+     {
+      "op": "gt",
+      "l": {
+       "field": "call.amount"
+      },
+      "r": {
+       "money": "7000",
+       "cur": "USD"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ],
+ "rates": {
+  "USD->KES": {
+   "points": [
+    {
+     "t": 0,
+     "rate": "130"
+    }
+   ],
+   "max_age": "24h",
+   "bounds": [
+    "120",
+    "140"
+   ]
+  }
+ }
+}

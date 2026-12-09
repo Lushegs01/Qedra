@@ -1,0 +1,88 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "daily limit",
+   "when": {
+    "op": "gt",
+    "l": {
+     "op": "add",
+     "l": {
+      "agg": "sum",
+      "expr": {
+       "field": "prev.amount"
+      },
+      "window": "24h",
+      "where": {
+       "op": "eq",
+       "l": {
+        "field": "prev.actor"
+       },
+       "r": {
+        "field": "call.actor"
+       }
+      },
+      "cur": "GHS"
+     },
+     "r": {
+      "field": "call.amount"
+     }
+    },
+    "r": {
+     "money": "50000",
+     "cur": "GHS"
+    }
+   }
+  },
+  {
+   "decision": "deny",
+   "reason": "weekly limit",
+   "when": {
+    "op": "gt",
+    "l": {
+     "op": "add",
+     "l": {
+      "agg": "sum",
+      "expr": {
+       "field": "prev.amount"
+      },
+      "window": "7d",
+      "where": {
+       "op": "eq",
+       "l": {
+        "field": "prev.actor"
+       },
+       "r": {
+        "field": "call.actor"
+       }
+      },
+      "cur": "GHS"
+     },
+     "r": {
+      "field": "call.amount"
+     }
+    },
+    "r": {
+     "money": "200000",
+     "cur": "GHS"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

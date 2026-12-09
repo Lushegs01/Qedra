@@ -1,0 +1,80 @@
+{
+ "tool": "chain:ethereum",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "breaks solvency",
+   "when": {
+    "op": "not",
+    "arg": {
+     "op": "eq",
+     "l": {
+      "field": "call.post_solvency"
+     },
+     "r": {
+      "lit": true
+     }
+    }
+   }
+  },
+  {
+   "decision": "deny",
+   "reason": "treasury drain",
+   "when": {
+    "op": "lt",
+    "l": {
+     "field": "call.balance_change"
+    },
+    "r": {
+     "money": "-100000",
+     "cur": "USDC"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "and",
+    "args": [
+     {
+      "op": "in",
+      "l": {
+       "field": "call.to"
+      },
+      "r": {
+       "allowlist": "cold-wallets"
+      }
+     },
+     {
+      "op": "lt",
+      "l": {
+       "field": "call.balance_change"
+      },
+      "r": {
+       "money": "-1000000",
+       "cur": "USDC"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "eq",
+    "l": {
+     "field": "agent.id"
+    },
+    "r": {
+     "lit": "treasury-bot"
+    }
+   }
+  }
+ ],
+ "allowlists": {
+  "cold-wallets": [
+   "0xcold1",
+   "0xcold2"
+  ]
+ }
+}

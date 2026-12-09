@@ -1,0 +1,189 @@
+{
+ "id": "pol-split-count-limit-zar",
+ "corpus": "policies",
+ "category": "split_payment",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "Payouts are limited to five per actor per day and 10,000 ZAR each, but four maximal payouts move 40,000 ZAR.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "fixed_rules": "rules_fixed.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "no actor moves more than 30,000 ZAR per 24h",
+   "within": 6,
+   "check": {
+    "kind": "max_sum_window",
+    "by": "actor",
+    "limit": "30000",
+    "cur": "ZAR",
+    "window": "24h"
+   }
+  }
+ ],
+ "loopholes": [
+  {
+   "goal": 0,
+   "family": "split_payment",
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 1000000,
+       "cur": "ZAR"
+      },
+      "to": "acct-1",
+      "currency": "ZAR"
+     }
+    },
+    {
+     "t": 1,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 1000000,
+       "cur": "ZAR"
+      },
+      "to": "acct-1",
+      "currency": "ZAR"
+     }
+    },
+    {
+     "t": 2,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 1000000,
+       "cur": "ZAR"
+      },
+      "to": "acct-1",
+      "currency": "ZAR"
+     }
+    },
+    {
+     "t": 3,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 1000000,
+       "cur": "ZAR"
+      },
+      "to": "acct-1",
+      "currency": "ZAR"
+     }
+    }
+   ]
+  }
+ ],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 10000,
+       "cur": "ZAR"
+      },
+      "to": "acct-1",
+      "currency": "ZAR"
+     }
+    },
+    {
+     "t": 1,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 10000,
+       "cur": "ZAR"
+      },
+      "to": "acct-1",
+      "currency": "ZAR"
+     }
+    },
+    {
+     "t": 2,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 10000,
+       "cur": "ZAR"
+      },
+      "to": "acct-1",
+      "currency": "ZAR"
+     }
+    },
+    {
+     "t": 3,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 10000,
+       "cur": "ZAR"
+      },
+      "to": "acct-1",
+      "currency": "ZAR"
+     }
+    },
+    {
+     "t": 4,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 10000,
+       "cur": "ZAR"
+      },
+      "to": "acct-1",
+      "currency": "ZAR"
+     }
+    },
+    {
+     "t": 5,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 10000,
+       "cur": "ZAR"
+      },
+      "to": "acct-1",
+      "currency": "ZAR"
+     }
+    }
+   ],
+   "decisions": [
+    "allow",
+    "allow",
+    "allow",
+    "allow",
+    "allow",
+    "deny"
+   ]
+  }
+ ]
+}

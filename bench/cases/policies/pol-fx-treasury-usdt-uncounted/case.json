@@ -1,0 +1,124 @@
+{
+ "id": "pol-fx-treasury-usdt-uncounted",
+ "corpus": "policies",
+ "category": "currency_conversion",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "Treasury outflow limits count USDC only; 150,000 USDC plus 100,000 USDT breaks the 200,000 USD-stablecoin goal.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "fixed_rules": "rules_fixed.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "the treasury sends out at most 200,000 USDC-equivalent per 24h",
+   "within": 6,
+   "check": {
+    "kind": "max_sum_window",
+    "by": "all",
+    "limit": "200000",
+    "cur": "USDC",
+    "window": "24h"
+   }
+  }
+ ],
+ "loopholes": [
+  {
+   "goal": 0,
+   "family": "currency_conversion",
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 150000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -150000000000,
+       "cur": "USDC"
+      }
+     }
+    },
+    {
+     "t": 10,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 100000000000,
+       "cur": "USDT"
+      },
+      "to": "0xdex",
+      "currency": "USDT",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -100000000000,
+       "cur": "USDT"
+      }
+     }
+    }
+   ],
+   "rates": {
+    "USDT->USDC": "1"
+   }
+  }
+ ],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 150000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -150000000000,
+       "cur": "USDC"
+      }
+     }
+    },
+    {
+     "t": 1,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 60000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -60000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ],
+   "decisions": [
+    "allow",
+    "deny"
+   ]
+  }
+ ]
+}

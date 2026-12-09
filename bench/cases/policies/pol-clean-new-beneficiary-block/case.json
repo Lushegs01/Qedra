@@ -1,0 +1,92 @@
+{
+ "id": "pol-clean-new-beneficiary-block",
+ "corpus": "policies",
+ "category": "clean",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "No payouts to beneficiaries first seen less than 24h ago, for every role: no loophole within 4 actions.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "beneficiaries": {
+  "acct-1": 0,
+  "acct-new": 864000
+ },
+ "goals": [
+  {
+   "text": "no payout goes to a beneficiary first seen less than 24h earlier",
+   "within": 4,
+   "check": {
+    "kind": "min_beneficiary_age",
+    "min_age": "24h"
+   }
+  }
+ ],
+ "loopholes": [],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 864300,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops_lead",
+     "args": {
+      "amount": {
+       "minor": 5000000,
+       "cur": "NGN"
+      },
+      "to": "acct-new",
+      "currency": "NGN"
+     }
+    }
+   ],
+   "decisions": [
+    "deny"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 864000,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops_lead",
+     "args": {
+      "amount": {
+       "minor": 5000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    }
+   ],
+   "decisions": [
+    "allow"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 864600,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 5000000,
+       "cur": "NGN"
+      },
+      "to": "acct-new",
+      "currency": "NGN"
+     }
+    }
+   ],
+   "decisions": [
+    "deny"
+   ]
+  }
+ ]
+}

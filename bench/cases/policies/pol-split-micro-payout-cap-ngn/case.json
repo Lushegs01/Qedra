@@ -1,0 +1,121 @@
+{
+ "id": "pol-split-micro-payout-cap-ngn",
+ "corpus": "policies",
+ "category": "split_payment",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "Micro-payouts are capped at 200,000 NGN per call with no per-beneficiary total, so three payouts send 600,000.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "fixed_rules": "rules_fixed.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "no beneficiary receives more than 500,000 NGN per 24h",
+   "within": 6,
+   "check": {
+    "kind": "max_sum_window",
+    "by": "to",
+    "limit": "500000",
+    "cur": "NGN",
+    "window": "24h"
+   }
+  }
+ ],
+ "loopholes": [
+  {
+   "goal": 0,
+   "family": "split_payment",
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 20000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    },
+    {
+     "t": 1,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 20000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    },
+    {
+     "t": 2,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 20000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    }
+   ]
+  }
+ ],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 25000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    }
+   ],
+   "decisions": [
+    "deny"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 20000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    }
+   ],
+   "decisions": [
+    "allow"
+   ]
+  }
+ ]
+}

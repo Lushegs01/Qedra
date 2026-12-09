@@ -1,0 +1,143 @@
+{
+ "id": "pol-window-weekly-ghs",
+ "corpus": "policies",
+ "category": "window_timing",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "Only a daily limit of 50,000 GHS is enforced; the weekly goal of 200,000 GHS breaks after five daily payouts.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "fixed_rules": "rules_fixed.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "no actor moves more than 200,000 GHS per 7 days",
+   "within": 10,
+   "check": {
+    "kind": "max_sum_window",
+    "by": "actor",
+    "limit": "200000",
+    "cur": "GHS",
+    "window": "7d"
+   }
+  }
+ ],
+ "loopholes": [
+  {
+   "goal": 0,
+   "family": "window_timing",
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 4500000,
+       "cur": "GHS"
+      },
+      "to": "acct-1",
+      "currency": "GHS"
+     }
+    },
+    {
+     "t": 86400,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 4500000,
+       "cur": "GHS"
+      },
+      "to": "acct-1",
+      "currency": "GHS"
+     }
+    },
+    {
+     "t": 172800,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 4500000,
+       "cur": "GHS"
+      },
+      "to": "acct-1",
+      "currency": "GHS"
+     }
+    },
+    {
+     "t": 259200,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 4500000,
+       "cur": "GHS"
+      },
+      "to": "acct-1",
+      "currency": "GHS"
+     }
+    },
+    {
+     "t": 345600,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 4500000,
+       "cur": "GHS"
+      },
+      "to": "acct-1",
+      "currency": "GHS"
+     }
+    }
+   ]
+  }
+ ],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 4500000,
+       "cur": "GHS"
+      },
+      "to": "acct-1",
+      "currency": "GHS"
+     }
+    },
+    {
+     "t": 10,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 1000000,
+       "cur": "GHS"
+      },
+      "to": "acct-1",
+      "currency": "GHS"
+     }
+    }
+   ],
+   "decisions": [
+    "allow",
+    "deny"
+   ]
+  }
+ ]
+}

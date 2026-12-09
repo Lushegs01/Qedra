@@ -1,0 +1,110 @@
+{
+ "id": "pol-fx-usd-limit-rate-dependent",
+ "corpus": "policies",
+ "category": "currency_conversion",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "The limit is set at 3,500 USD and applied to NGN payouts through a floating rate; the owner's goal is 5M NGN. At any rate above ~1,428.6 NGN/USD (inside the declared 1,400-1,600 bounds) 5.4M NGN fits under the USD limit.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "fixed_rules": "rules_fixed.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "no actor moves more than 5,000,000 NGN per 24h",
+   "within": 6,
+   "check": {
+    "kind": "max_sum_window",
+    "by": "actor",
+    "limit": "5000000",
+    "cur": "NGN",
+    "window": "24h"
+   }
+  }
+ ],
+ "loopholes": [
+  {
+   "goal": 0,
+   "family": "currency_conversion",
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 270000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    },
+    {
+     "t": 60,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 270000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    }
+   ],
+   "rates": {
+    "NGN->USD": "1/1550"
+   }
+  }
+ ],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 600000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    }
+   ],
+   "decisions": [
+    "deny"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 270000000,
+       "cur": "NGN"
+      },
+      "to": "acct-1",
+      "currency": "NGN"
+     }
+    }
+   ],
+   "decisions": [
+    "allow"
+   ]
+  }
+ ]
+}

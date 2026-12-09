@@ -1,0 +1,54 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "daily limit",
+   "when": {
+    "op": "gt",
+    "l": {
+     "op": "add",
+     "l": {
+      "agg": "sum",
+      "expr": {
+       "field": "prev.amount"
+      },
+      "window": "24h",
+      "where": {
+       "op": "eq",
+       "l": {
+        "field": "prev.to"
+       },
+       "r": {
+        "field": "call.to"
+       }
+      },
+      "cur": "KES"
+     },
+     "r": {
+      "field": "call.amount"
+     }
+    },
+    "r": {
+     "money": "2000000",
+     "cur": "KES"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

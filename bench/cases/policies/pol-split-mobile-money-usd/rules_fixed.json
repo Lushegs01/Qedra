@@ -1,0 +1,68 @@
+{
+ "tool": "mobile_money_payout",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "per-call cap",
+   "when": {
+    "op": "gt",
+    "l": {
+     "field": "call.amount"
+    },
+    "r": {
+     "money": "1000",
+     "cur": "USD"
+    }
+   }
+  },
+  {
+   "decision": "deny",
+   "reason": "daily limit",
+   "when": {
+    "op": "gt",
+    "l": {
+     "op": "add",
+     "l": {
+      "agg": "sum",
+      "expr": {
+       "field": "prev.amount"
+      },
+      "window": "24h",
+      "where": {
+       "op": "eq",
+       "l": {
+        "field": "prev.actor"
+       },
+       "r": {
+        "field": "call.actor"
+       }
+      },
+      "cur": "USD"
+     },
+     "r": {
+      "field": "call.amount"
+     }
+    },
+    "r": {
+     "money": "3000",
+     "cur": "USD"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

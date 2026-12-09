@@ -1,0 +1,34 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "over hard cap",
+   "when": {
+    "op": "gt",
+    "l": {
+     "field": "call.amount"
+    },
+    "r": {
+     "money": "5000000",
+     "cur": "NGN"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

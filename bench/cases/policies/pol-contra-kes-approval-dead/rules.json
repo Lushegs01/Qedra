@@ -1,0 +1,62 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "over cap",
+   "when": {
+    "op": "gt",
+    "l": {
+     "field": "call.amount"
+    },
+    "r": {
+     "money": "800000",
+     "cur": "KES"
+    }
+   }
+  },
+  {
+   "decision": "require_approval",
+   "role": "finance_lead",
+   "when": {
+    "op": "and",
+    "args": [
+     {
+      "op": "gt",
+      "l": {
+       "field": "call.amount"
+      },
+      "r": {
+       "money": "1000000",
+       "cur": "KES"
+      }
+     },
+     {
+      "op": "lt",
+      "l": {
+       "field": "beneficiary.age"
+      },
+      "r": {
+       "dur": "7d"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

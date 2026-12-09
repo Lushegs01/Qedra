@@ -1,0 +1,91 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "per-call cap",
+   "when": {
+    "op": "gt",
+    "l": {
+     "field": "call.amount"
+    },
+    "r": {
+     "money": "10000",
+     "cur": "ZAR"
+    }
+   }
+  },
+  {
+   "decision": "deny",
+   "reason": "too many payouts",
+   "when": {
+    "op": "ge",
+    "l": {
+     "agg": "count",
+     "window": "24h",
+     "where": {
+      "op": "eq",
+      "l": {
+       "field": "prev.actor"
+      },
+      "r": {
+       "field": "call.actor"
+      }
+     }
+    },
+    "r": {
+     "lit": 5
+    }
+   }
+  },
+  {
+   "decision": "deny",
+   "reason": "daily limit",
+   "when": {
+    "op": "gt",
+    "l": {
+     "op": "add",
+     "l": {
+      "agg": "sum",
+      "expr": {
+       "field": "prev.amount"
+      },
+      "window": "24h",
+      "where": {
+       "op": "eq",
+       "l": {
+        "field": "prev.actor"
+       },
+       "r": {
+        "field": "call.actor"
+       }
+      },
+      "cur": "ZAR"
+     },
+     "r": {
+      "field": "call.amount"
+     }
+    },
+    "r": {
+     "money": "30000",
+     "cur": "ZAR"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "allow",
+   "when": {
+    "op": "ne",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": "viewer"
+    }
+   }
+  }
+ ]
+}

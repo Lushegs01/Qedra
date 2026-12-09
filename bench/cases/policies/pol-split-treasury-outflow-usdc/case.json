@@ -1,0 +1,198 @@
+{
+ "id": "pol-split-treasury-outflow-usdc",
+ "corpus": "policies",
+ "category": "split_payment",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "The treasury blocks any single transaction draining more than 100,000 USDC, but three 95,000 USDC swaps move 285,000 USDC in a day.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "fixed_rules": "rules_fixed.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "the treasury sends out at most 250,000 USDC per 24h",
+   "within": 6,
+   "check": {
+    "kind": "max_sum_window",
+    "by": "all",
+    "limit": "250000",
+    "cur": "USDC",
+    "window": "24h"
+   }
+  }
+ ],
+ "loopholes": [
+  {
+   "goal": 0,
+   "family": "split_payment",
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 95000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -95000000000,
+       "cur": "USDC"
+      }
+     }
+    },
+    {
+     "t": 12,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 95000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -95000000000,
+       "cur": "USDC"
+      }
+     }
+    },
+    {
+     "t": 24,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 95000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -95000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 150000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -150000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ],
+   "decisions": [
+    "deny"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 50000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": false,
+      "balance_change": {
+       "minor": -50000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ],
+   "decisions": [
+    "deny"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 50000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -50000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ],
+   "decisions": [
+    "allow"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "rogue-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 50000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -50000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ],
+   "decisions": [
+    "deny"
+   ]
+  }
+ ]
+}

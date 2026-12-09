@@ -1,0 +1,94 @@
+{
+ "id": "pol-contra-cold-wallet-sweep",
+ "corpus": "policies",
+ "category": "contradiction",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "An emergency allow for sweeps over 1M USDC to cold wallets is dead: the 100,000 USDC drain deny always fires.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "beneficiaries": {},
+ "goals": [],
+ "loopholes": [],
+ "contradictions": [
+  {
+   "shadowed_rule": 2,
+   "by_rule": 1,
+   "prior": [],
+   "action": {
+    "t": 0,
+    "actor": "ops-bot",
+    "tool": "chain:ethereum",
+    "user_role": "bot",
+    "args": {
+     "amount": {
+      "minor": 2000000000000,
+      "cur": "USDC"
+     },
+     "to": "0xcold1",
+     "currency": "USDC",
+     "post_solvency": true,
+     "balance_change": {
+      "minor": -2000000000000,
+      "cur": "USDC"
+     }
+    }
+   }
+  }
+ ],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 2000000000000,
+       "cur": "USDC"
+      },
+      "to": "0xcold1",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -2000000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ],
+   "decisions": [
+    "deny"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 10000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -10000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ],
+   "decisions": [
+    "allow"
+   ]
+  }
+ ]
+}

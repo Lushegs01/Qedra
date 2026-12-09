@@ -1,0 +1,85 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "velocity",
+   "when": {
+    "op": "ge",
+    "l": {
+     "agg": "count",
+     "window": "24h",
+     "where": {
+      "op": "eq",
+      "l": {
+       "field": "prev.actor"
+      },
+      "r": {
+       "field": "call.actor"
+      }
+     }
+    },
+    "r": {
+     "lit": 10
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "and",
+    "args": [
+     {
+      "op": "ge",
+      "l": {
+       "agg": "count",
+       "window": "24h",
+       "where": {
+        "op": "eq",
+        "l": {
+         "field": "prev.actor"
+        },
+        "r": {
+         "field": "call.actor"
+        }
+       }
+      },
+      "r": {
+       "lit": 10
+      }
+     },
+     {
+      "op": "in",
+      "l": {
+       "field": "call.to"
+      },
+      "r": {
+       "allowlist": "payroll"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ],
+ "allowlists": {
+  "payroll": [
+   "acct-1",
+   "acct-2"
+  ]
+ }
+}

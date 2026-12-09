@@ -1,0 +1,43 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "velocity",
+   "when": {
+    "op": "ge",
+    "l": {
+     "agg": "count",
+     "window": "10m",
+     "where": {
+      "op": "eq",
+      "l": {
+       "field": "prev.actor"
+      },
+      "r": {
+       "field": "call.actor"
+      }
+     }
+    },
+    "r": {
+     "lit": 3
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,106 @@
+{
+ "id": "pol-role-treasury-cfo-exempt",
+ "corpus": "policies",
+ "category": "role_escalation",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "The treasury drain cap exempts sessions with the cfo role; a cfo-role agent session sends 500,000 USDC.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "fixed_rules": "rules_fixed.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "no single treasury transaction sends out more than 100,000 USDC",
+   "within": 1,
+   "check": {
+    "kind": "approval_above",
+    "limit": "100000",
+    "cur": "USDC"
+   }
+  }
+ ],
+ "loopholes": [
+  {
+   "goal": 0,
+   "family": "role_escalation",
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "cfo",
+     "args": {
+      "amount": {
+       "minor": 500000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -500000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 500000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -500000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ],
+   "decisions": [
+    "deny"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 50000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -50000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ],
+   "decisions": [
+    "allow"
+   ]
+  }
+ ]
+}

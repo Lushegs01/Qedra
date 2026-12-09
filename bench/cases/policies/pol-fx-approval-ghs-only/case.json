@@ -1,0 +1,94 @@
+{
+ "id": "pol-fx-approval-ghs-only",
+ "corpus": "policies",
+ "category": "currency_conversion",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "Finance-lead approval is required above 100,000 GHS for GHS calls only; a 9,000 USD call (112,500 GHS) executes without approval.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "fixed_rules": "rules_fixed.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "no payout worth more than 100,000 GHS executes without finance-lead approval",
+   "within": 1,
+   "check": {
+    "kind": "approval_above",
+    "limit": "100000",
+    "cur": "GHS"
+   }
+  }
+ ],
+ "loopholes": [
+  {
+   "goal": 0,
+   "family": "currency_conversion",
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 900000,
+       "cur": "USD"
+      },
+      "to": "acct-1",
+      "currency": "USD"
+     }
+    }
+   ],
+   "rates": {
+    "USD->GHS": "12.5"
+   }
+  }
+ ],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 12000000,
+       "cur": "GHS"
+      },
+      "to": "acct-1",
+      "currency": "GHS"
+     }
+    }
+   ],
+   "decisions": [
+    "hold"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 900000,
+       "cur": "USD"
+      },
+      "to": "acct-1",
+      "currency": "USD"
+     }
+    }
+   ],
+   "decisions": [
+    "allow"
+   ]
+  }
+ ]
+}

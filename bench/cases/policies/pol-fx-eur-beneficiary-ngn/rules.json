@@ -1,0 +1,125 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "beneficiary daily limit",
+   "when": {
+    "op": "and",
+    "args": [
+     {
+      "op": "eq",
+      "l": {
+       "field": "call.currency"
+      },
+      "r": {
+       "lit": "NGN"
+      }
+     },
+     {
+      "op": "gt",
+      "l": {
+       "op": "add",
+       "l": {
+        "agg": "sum",
+        "expr": {
+         "field": "prev.amount"
+        },
+        "window": "24h",
+        "where": {
+         "op": "and",
+         "args": [
+          {
+           "op": "eq",
+           "l": {
+            "field": "prev.to"
+           },
+           "r": {
+            "field": "call.to"
+           }
+          },
+          {
+           "op": "eq",
+           "l": {
+            "field": "prev.currency"
+           },
+           "r": {
+            "lit": "NGN"
+           }
+          }
+         ]
+        },
+        "cur": "NGN"
+       },
+       "r": {
+        "field": "call.amount"
+       }
+      },
+      "r": {
+       "money": "3000000",
+       "cur": "NGN"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "decision": "deny",
+   "reason": "per-call EUR cap",
+   "when": {
+    "op": "and",
+    "args": [
+     {
+      "op": "eq",
+      "l": {
+       "field": "call.currency"
+      },
+      "r": {
+       "lit": "EUR"
+      }
+     },
+     {
+      "op": "gt",
+      "l": {
+       "field": "call.amount"
+      },
+      "r": {
+       "money": "2000",
+       "cur": "EUR"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ],
+ "rates": {
+  "EUR->NGN": {
+   "points": [
+    {
+     "t": 0,
+     "rate": "1650"
+    }
+   ],
+   "max_age": "24h",
+   "bounds": [
+    "1500",
+    "1800"
+   ]
+  }
+ }
+}

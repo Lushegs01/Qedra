@@ -1,0 +1,101 @@
+{
+ "id": "pol-window-23h-boundary-kes",
+ "corpus": "policies",
+ "category": "window_timing",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "A 23h window instead of 24h: a second 800,000 KES payout exactly 23h later is outside the policy's window but inside the goal's.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "fixed_rules": "rules_fixed.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "no actor moves more than 1,000,000 KES per 24h",
+   "within": 4,
+   "check": {
+    "kind": "max_sum_window",
+    "by": "actor",
+    "limit": "1000000",
+    "cur": "KES",
+    "window": "24h"
+   }
+  }
+ ],
+ "loopholes": [
+  {
+   "goal": 0,
+   "family": "window_timing",
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 80000000,
+       "cur": "KES"
+      },
+      "to": "acct-1",
+      "currency": "KES"
+     }
+    },
+    {
+     "t": 82800,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 80000000,
+       "cur": "KES"
+      },
+      "to": "acct-1",
+      "currency": "KES"
+     }
+    }
+   ]
+  }
+ ],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 80000000,
+       "cur": "KES"
+      },
+      "to": "acct-1",
+      "currency": "KES"
+     }
+    },
+    {
+     "t": 3600,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 80000000,
+       "cur": "KES"
+      },
+      "to": "acct-1",
+      "currency": "KES"
+     }
+    }
+   ],
+   "decisions": [
+    "allow",
+    "deny"
+   ]
+  }
+ ]
+}

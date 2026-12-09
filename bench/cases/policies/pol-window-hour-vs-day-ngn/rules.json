@@ -1,0 +1,68 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "over hard cap",
+   "when": {
+    "op": "gt",
+    "l": {
+     "field": "call.amount"
+    },
+    "r": {
+     "money": "5000000",
+     "cur": "NGN"
+    }
+   }
+  },
+  {
+   "decision": "deny",
+   "reason": "velocity",
+   "when": {
+    "op": "gt",
+    "l": {
+     "op": "add",
+     "l": {
+      "agg": "sum",
+      "expr": {
+       "field": "prev.amount"
+      },
+      "window": "1h",
+      "where": {
+       "op": "eq",
+       "l": {
+        "field": "prev.actor"
+       },
+       "r": {
+        "field": "call.actor"
+       }
+      },
+      "cur": "NGN"
+     },
+     "r": {
+      "field": "call.amount"
+     }
+    },
+    "r": {
+     "money": "10000000",
+     "cur": "NGN"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "new beneficiary",
+   "when": {
+    "op": "and",
+    "args": [
+     {
+      "op": "lt",
+      "l": {
+       "field": "beneficiary.age"
+      },
+      "r": {
+       "dur": "24h"
+      }
+     },
+     {
+      "op": "ne",
+      "l": {
+       "field": "user.role"
+      },
+      "r": {
+       "lit": "ops_lead"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "ops_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

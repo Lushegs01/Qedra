@@ -1,0 +1,52 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "require_approval",
+   "role": "finance_lead",
+   "when": {
+    "op": "gt",
+    "l": {
+     "convert": {
+      "field": "call.amount"
+     },
+     "to": "GHS"
+    },
+    "r": {
+     "money": "100000",
+     "cur": "GHS"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ],
+ "rates": {
+  "USD->GHS": {
+   "points": [
+    {
+     "t": 0,
+     "rate": "12.5"
+    }
+   ],
+   "max_age": "24h",
+   "bounds": [
+    "11",
+    "14"
+   ]
+  }
+ }
+}

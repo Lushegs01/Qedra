@@ -1,0 +1,75 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "daily limit",
+   "when": {
+    "op": "gt",
+    "l": {
+     "op": "add",
+     "l": {
+      "agg": "sum",
+      "expr": {
+       "convert": {
+        "field": "prev.amount"
+       },
+       "to": "NGN"
+      },
+      "window": "24h",
+      "where": {
+       "op": "eq",
+       "l": {
+        "field": "prev.to"
+       },
+       "r": {
+        "field": "call.to"
+       }
+      },
+      "cur": "NGN"
+     },
+     "r": {
+      "convert": {
+       "field": "call.amount"
+      },
+      "to": "NGN"
+     }
+    },
+    "r": {
+     "money": "3000000",
+     "cur": "NGN"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ],
+ "rates": {
+  "EUR->NGN": {
+   "points": [
+    {
+     "t": 0,
+     "rate": "1650"
+    }
+   ],
+   "max_age": "24h",
+   "bounds": [
+    "1500",
+    "1800"
+   ]
+  }
+ }
+}

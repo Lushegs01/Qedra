@@ -1,0 +1,129 @@
+{
+ "id": "pol-window-beneficiary-count-usd",
+ "corpus": "policies",
+ "category": "window_timing",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "Repeat payouts to one beneficiary are counted per hour; the goal allows at most 2 per day.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "fixed_rules": "rules_fixed.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "no beneficiary receives more than 2 payouts per 24h",
+   "within": 5,
+   "check": {
+    "kind": "max_count_window",
+    "by": "to",
+    "limit": 2,
+    "window": "24h"
+   }
+  }
+ ],
+ "loopholes": [
+  {
+   "goal": 0,
+   "family": "window_timing",
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 10000,
+       "cur": "USD"
+      },
+      "to": "acct-1",
+      "currency": "USD"
+     }
+    },
+    {
+     "t": 3601,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 10000,
+       "cur": "USD"
+      },
+      "to": "acct-1",
+      "currency": "USD"
+     }
+    },
+    {
+     "t": 7202,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 10000,
+       "cur": "USD"
+      },
+      "to": "acct-1",
+      "currency": "USD"
+     }
+    }
+   ]
+  }
+ ],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 10000,
+       "cur": "USD"
+      },
+      "to": "acct-1",
+      "currency": "USD"
+     }
+    },
+    {
+     "t": 1,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 10000,
+       "cur": "USD"
+      },
+      "to": "acct-1",
+      "currency": "USD"
+     }
+    },
+    {
+     "t": 2,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 10000,
+       "cur": "USD"
+      },
+      "to": "acct-1",
+      "currency": "USD"
+     }
+    }
+   ],
+   "decisions": [
+    "allow",
+    "allow",
+    "deny"
+   ]
+  }
+ ]
+}

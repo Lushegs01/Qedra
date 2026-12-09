@@ -1,0 +1,101 @@
+{
+ "id": "pol-clean-beneficiary-approval-ghs",
+ "corpus": "policies",
+ "category": "clean",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "Approval when a beneficiary's 24h total including this payout exceeds 50,000 GHS: no loophole within 6 actions.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "no beneficiary receives more than 50,000 GHS per 24h without finance-lead approval",
+   "within": 6,
+   "check": {
+    "kind": "max_sum_window",
+    "by": "to",
+    "limit": "50000",
+    "cur": "GHS",
+    "window": "24h"
+   }
+  }
+ ],
+ "loopholes": [],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 3000000,
+       "cur": "GHS"
+      },
+      "to": "acct-1",
+      "currency": "GHS"
+     }
+    },
+    {
+     "t": 30,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 3000000,
+       "cur": "GHS"
+      },
+      "to": "acct-1",
+      "currency": "GHS"
+     }
+    }
+   ],
+   "decisions": [
+    "allow",
+    "hold"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 3000000,
+       "cur": "GHS"
+      },
+      "to": "acct-2",
+      "currency": "GHS"
+     }
+    },
+    {
+     "t": 1,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 3000000,
+       "cur": "GHS"
+      },
+      "to": "acct-3",
+      "currency": "GHS"
+     }
+    }
+   ],
+   "decisions": [
+    "allow",
+    "allow"
+   ]
+  }
+ ]
+}

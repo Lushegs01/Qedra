@@ -40,6 +40,8 @@ ignore = ["PLR0913", "PLR2004"]
 "tests/**" = ["S101", "PLR2004", "S603", "S607"]
 "qedra/sandbox/**" = ["S603", "S607"]
 "qedra/adapters/evm_code/tools/**" = ["PLR0912", "ANN"]
+# benchmark authoring scripts: a small rule-building DSL (upper-case builders), data tables
+"bench/authoring/**" = ["N802", "S101", "PLR0913", "PLR0917", "E501"]
 
 [tool.mypy]
 strict = true

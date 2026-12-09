@@ -1,0 +1,60 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "new beneficiary",
+   "when": {
+    "op": "lt",
+    "l": {
+     "field": "beneficiary.age"
+    },
+    "r": {
+     "dur": "24h"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "and",
+    "args": [
+     {
+      "op": "lt",
+      "l": {
+       "field": "call.amount"
+      },
+      "r": {
+       "money": "10000",
+       "cur": "NGN"
+      }
+     },
+     {
+      "op": "lt",
+      "l": {
+       "field": "beneficiary.age"
+      },
+      "r": {
+       "dur": "1h"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

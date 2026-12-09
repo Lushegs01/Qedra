@@ -1,0 +1,35 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "require_approval",
+   "role": "finance_lead",
+   "when": {
+    "op": "gt",
+    "l": {
+     "field": "call.amount"
+    },
+    "r": {
+     "money": "500000",
+     "cur": "KES"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead",
+      "admin"
+     ]
+    }
+   }
+  }
+ ]
+}

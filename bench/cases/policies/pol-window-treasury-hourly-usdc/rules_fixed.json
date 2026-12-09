@@ -1,0 +1,58 @@
+{
+ "tool": "chain:ethereum",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "breaks solvency",
+   "when": {
+    "op": "not",
+    "arg": {
+     "op": "eq",
+     "l": {
+      "field": "call.post_solvency"
+     },
+     "r": {
+      "lit": true
+     }
+    }
+   }
+  },
+  {
+   "decision": "deny",
+   "reason": "daily outflow",
+   "when": {
+    "op": "gt",
+    "l": {
+     "op": "add",
+     "l": {
+      "agg": "sum",
+      "expr": {
+       "field": "prev.amount"
+      },
+      "window": "24h",
+      "cur": "USDC"
+     },
+     "r": {
+      "field": "call.amount"
+     }
+    },
+    "r": {
+     "money": "150000",
+     "cur": "USDC"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "eq",
+    "l": {
+     "field": "agent.id"
+    },
+    "r": {
+     "lit": "treasury-bot"
+    }
+   }
+  }
+ ]
+}

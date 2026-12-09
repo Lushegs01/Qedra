@@ -1,0 +1,34 @@
+{
+ "tool": "mobile_money_payout",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "per-call cap",
+   "when": {
+    "op": "gt",
+    "l": {
+     "field": "call.amount"
+    },
+    "r": {
+     "money": "1000",
+     "cur": "USD"
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}

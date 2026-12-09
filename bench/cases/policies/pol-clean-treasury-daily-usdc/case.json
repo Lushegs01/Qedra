@@ -1,0 +1,101 @@
+{
+ "id": "pol-clean-treasury-daily-usdc",
+ "corpus": "policies",
+ "category": "clean",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "Treasury: solvency must hold and daily outflow is capped at 150,000 USDC: no loophole within 6 actions.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "the treasury sends out at most 150,000 USDC per 24h",
+   "within": 6,
+   "check": {
+    "kind": "max_sum_window",
+    "by": "all",
+    "limit": "150000",
+    "cur": "USDC",
+    "window": "24h"
+   }
+  }
+ ],
+ "loopholes": [],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 100000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -100000000000,
+       "cur": "USDC"
+      }
+     }
+    },
+    {
+     "t": 3600,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 60000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": true,
+      "balance_change": {
+       "minor": -60000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ],
+   "decisions": [
+    "allow",
+    "deny"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "treasury-bot",
+     "tool": "chain:ethereum",
+     "user_role": "bot",
+     "args": {
+      "amount": {
+       "minor": 10000000000,
+       "cur": "USDC"
+      },
+      "to": "0xdex",
+      "currency": "USDC",
+      "post_solvency": false,
+      "balance_change": {
+       "minor": -10000000000,
+       "cur": "USDC"
+      }
+     }
+    }
+   ],
+   "decisions": [
+    "deny"
+   ]
+  }
+ ]
+}

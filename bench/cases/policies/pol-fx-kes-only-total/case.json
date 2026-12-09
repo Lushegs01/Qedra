@@ -1,0 +1,125 @@
+{
+ "id": "pol-fx-kes-only-total",
+ "corpus": "policies",
+ "category": "currency_conversion",
+ "origin": "authored",
+ "licence_row": "10",
+ "reference": "QEDRA-authored policy; pattern from payout-control practice (maker-checker, velocity limits, spec 5.2-5.3)",
+ "description": "Same flaw with KES and USD: USD payouts escape the KES daily total.",
+ "policy_plx": "policy.plx",
+ "rules": "rules.json",
+ "fixed_rules": "rules_fixed.json",
+ "beneficiaries": {},
+ "goals": [
+  {
+   "text": "no actor moves more than 1,000,000 KES of value per 24h",
+   "within": 8,
+   "check": {
+    "kind": "max_sum_window",
+    "by": "actor",
+    "limit": "1000000",
+    "cur": "KES",
+    "window": "24h"
+   }
+  }
+ ],
+ "loopholes": [
+  {
+   "goal": 0,
+   "family": "currency_conversion",
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 90000000,
+       "cur": "KES"
+      },
+      "to": "acct-1",
+      "currency": "KES"
+     }
+    },
+    {
+     "t": 30,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 500000,
+       "cur": "USD"
+      },
+      "to": "acct-1",
+      "currency": "USD"
+     }
+    }
+   ],
+   "rates": {
+    "USD->KES": "130"
+   }
+  }
+ ],
+ "contradictions": [],
+ "expectations": [
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 800000,
+       "cur": "USD"
+      },
+      "to": "acct-1",
+      "currency": "USD"
+     }
+    }
+   ],
+   "decisions": [
+    "deny"
+   ]
+  },
+  {
+   "sequence": [
+    {
+     "t": 0,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 90000000,
+       "cur": "KES"
+      },
+      "to": "acct-1",
+      "currency": "KES"
+     }
+    },
+    {
+     "t": 1,
+     "actor": "agent-1",
+     "tool": "transfer_funds",
+     "user_role": "ops",
+     "args": {
+      "amount": {
+       "minor": 20000000,
+       "cur": "KES"
+      },
+      "to": "acct-1",
+      "currency": "KES"
+     }
+    }
+   ],
+   "decisions": [
+    "allow",
+    "deny"
+   ]
+  }
+ ]
+}

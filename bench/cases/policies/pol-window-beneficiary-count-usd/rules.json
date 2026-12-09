@@ -1,0 +1,43 @@
+{
+ "tool": "transfer_funds",
+ "rules": [
+  {
+   "decision": "deny",
+   "reason": "repeat payout",
+   "when": {
+    "op": "ge",
+    "l": {
+     "agg": "count",
+     "window": "1h",
+     "where": {
+      "op": "eq",
+      "l": {
+       "field": "prev.to"
+      },
+      "r": {
+       "field": "call.to"
+      }
+     }
+    },
+    "r": {
+     "lit": 2
+    }
+   }
+  },
+  {
+   "decision": "allow",
+   "when": {
+    "op": "in",
+    "l": {
+     "field": "user.role"
+    },
+    "r": {
+     "lit": [
+      "ops",
+      "finance_lead"
+     ]
+    }
+   }
+  }
+ ]
+}
