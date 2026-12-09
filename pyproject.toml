@@ -49,6 +49,11 @@ files = ["qedra", "tests"]
 # Runs inside the sandbox under the Slither venv's interpreter against Slither's untyped API (D-040).
 exclude = ["qedra/adapters/evm_code/tools/"]
 
+[[tool.mypy.overrides]]
+# z3-solver ships no type information; its API is wrapped by qedra/core/analysis/smt.py (D-046)
+module = ["z3", "z3.*"]
+ignore_missing_imports = true
+
 [tool.pydantic-mypy]
 init_forbid_extra = true
 init_typed = true

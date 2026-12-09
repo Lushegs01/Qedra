@@ -316,3 +316,67 @@ Known issues:
 Next session starts at: M1 spike 4 — Z3 5.5.0 validation: exact-rational/integer encodings QEDRA needs (money with
 `sign(x)·ceil(|x|)` rounding, rate bounds, windowed sums over bounded sequences), solver timeouts → UNKNOWN,
 nonlinear cases, determinism across runs/seeds; then close the M1 gate.
+
+## Session 5 — 2026-12-09
+Milestone: M1 Toolchain spike — status: done (all four spikes: Foundry/anvil, Halmos, Slither + solc-select, Z3)
+
+Gate evidence:
+```
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run pytest -q -rA      # per-area PASSED counts from the same run
+tests/integration/test_toolchain_foundry.py   9 passed   (forge + anvil in the sandbox, S1–S5, fork drift)
+tests/integration/test_toolchain_halmos.py    8 passed   (halmos in the sandbox)
+tests/integration/test_toolchain_slither.py   9 passed   (slither, slither-check-upgradeability, solc-select)
+tests/integration/test_toolchain_z3.py        1 passed   (z3 inside the analyser image under the sandbox)
+tests/unit/test_smt.py                       14 passed
+tests/unit/test_smt_sequences.py             11 passed
+tests/unit/test_smt_evm_arith.py              4 passed
+tests/unit/test_toolchain_limits_doc.py       1 passed   (every caveat names an existing test or a documented path)
+149 passed in 71.51s (0:01:11)        # 0 skipped
+$ uv run ruff check qedra tests && uv run ruff format --check qedra tests && uv run mypy
+All checks passed!
+50 files already formatted
+Success: no issues found in 49 source files
+```
+Selected Z3 measurements (this machine):
+```
+BV256: exists deposit>0 minting 0 shares (S2 bug)      sat               6.39s
+BV256: S2 round trip gains (property true)             unknown timeout  23.22s   (20 s timeout set: Z-6 overshoot)
+Int+ranges: S2 round trip gains                        unsat             0.05s
+count-limited split policy, k = 4/8/12/16/24           unsat  0.00–0.27s
+same seed, shared main context, 3 runs                 3 different models; fresh context: 1 model, same across processes
+```
+
+M1 gate:
+- Each tool's documented limitations are triggered by at least one sample or probe: F-1..F-9, H-1..H-11, S-1..S-10,
+  Z-1..Z-10 (Z-7 on S2; Z-8 is the S4-style unchecked case).
+- Each tool runs in the sandbox end-to-end: forge, anvil, halmos, slither, slither-check-upgradeability,
+  solc-select, z3 (tests above).
+- `docs/TOOLCHAIN_LIMITS.md` lists soundness/completeness caveats, unsupported features, Slither IR gaps and fork-drift
+  handling (F-5, pinned blocks).
+- Every caveat maps to a test or a documented UNKNOWN/later path, machine-checked by
+  `test_every_caveat_maps_to_an_existing_test_or_documented_path`. Paths deferred by design: F-8 (M5), F-9 (M8 decision),
+  H-7 TIMEOUT mapping (M5), H-9 harness flag (M2), Z-8 Scope assumption (M5).
+
+Work done:
+- `qedra/core/analysis/smt.py`: fresh-context `Query`, rlimit budgets, exact witness extraction, UNKNOWN mapping,
+  money encodings (`ceil_away_from_zero_div/real`, `convert_minor_units_z3`, `rate_bounds`), 256-bit words.
+- Differential tests: Z3 encodings agree with the runtime money functions (Hypothesis, uniqueness proved per example).
+- Bounded-sequence loophole experiments with concrete replay; rate loophole round-trip to the minor unit.
+- Direct Z3 on S2 arithmetic (Int vs BV256); unchecked wrap-around soundness test.
+- Z3 section in `docs/TOOLCHAIN_LIMITS.md`; `spikes/toolchain-z3.md`; A-002 proposed in `docs/SPEC_AMENDMENTS.md`.
+
+Decisions made: D-042 … D-048.
+
+Open questions for the user:
+- **A-002 (spec §5.2 window).** The literal window `(now − window, now)` excludes an earlier-decided action with the
+  same timestamp, so same-tick splits bypass a correct per-actor limit (Z3 found it; pinned by a test). Proposed:
+  count earlier-decided actions with `now − window < t ≤ now`. Implemented provisionally (D-047, fail closed).
+  Approve or amend.
+
+Known issues:
+- The Docker daemon in this dev container stopped between turns again and was restarted (images survived).
+- Halmos invariant mode, Halmos→Foundry replay, solc pragma mapping (F-8) and Upgrade-pair derivation (S-5) are M5 work.
+
+Next session starts at: M2 Benchmark construction (CHECKPOINT). First task: compile candidate sources (Damn Vulnerable
+DeFi, DeFiHackLabs, SWC examples, public contest findings) with their licences into a draft `bench/LICENSES.md` for owner
+sign-off; nothing third-party is fetched into the repo or pushed before that sign-off (D-023).
