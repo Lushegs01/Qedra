@@ -550,3 +550,123 @@ Open questions for the user (M2 checkpoint, still open):
 Known issues: none new.
 
 Next session starts at: M3, the PLX grammar and parser for both Section 5.2 examples.
+
+## Session 9 — 2026-12-10
+Milestone: M3 PLX language + runtime decision engine + audit log — status: done
+(M2 checkpoint still open: D-055, D-053 and the corpus await owner approval; M3 does not depend on them.)
+
+Gate evidence:
+```
+$ uv run ruff check . ; uv run ruff format --check . ; uv run mypy
+All checks passed!
+99 files already formatted
+Success: no issues found in 79 source files
+
+$ uv run pytest -v tests/unit/test_plx_parser.py tests/unit/test_plx_types.py tests/unit/test_guard_engine.py \
+    tests/unit/test_guard_window.py tests/unit/test_runtime_crosscheck.py      (gate-relevant lines; all 74 passed)
+test_plx_parser.py::test_spec_examples_parse PASSED
+test_plx_types.py::test_spec_examples_type_check PASSED
+test_guard_engine.py::test_spec_payout_example_end_to_end PASSED
+test_guard_engine.py::test_spec_treasury_example_with_simulated_post_state PASSED
+test_guard_engine.py::test_same_key_retry_is_deduplicated_and_counted_once PASSED
+test_guard_engine.py::test_same_key_different_arguments_is_a_collision_and_not_counted PASSED
+test_guard_engine.py::test_held_queue_whose_total_breaks_the_limit_cannot_all_be_approved PASSED
+test_guard_engine.py::test_bulk_approval_runs_in_submission_order_each_seeing_the_last PASSED
+test_guard_engine.py::test_re_decision_excludes_its_own_held_record PASSED
+test_guard_engine.py::test_multiple_roles_are_and_and_one_person_can_hold_several PASSED
+test_guard_engine.py::test_maker_checker PASSED
+test_guard_engine.py::test_approval_that_no_longer_passes_is_denied_or_reheld PASSED
+test_guard_engine.py::test_declaration_order_never_changes_the_outcome PASSED
+test_guard_engine.py::test_firing_deny_or_approval_overrides_the_trailing_allow PASSED
+test_guard_engine.py::test_input_matching_no_allow_is_denied_even_when_an_approval_fires PASSED
+test_guard_engine.py::test_no_policy_schema_violations_and_wrong_types_are_denied PASSED
+test_guard_engine.py::test_currency_outside_the_binding_is_denied PASSED
+test_guard_engine.py::test_missing_and_stale_facts_hold PASSED
+test_guard_engine.py::test_engine_errors_deny PASSED
+test_guard_engine.py::test_storage_failure_denies_and_records_nothing PASSED
+test_guard_engine.py::test_naive_clock_is_rejected PASSED
+test_guard_engine.py::test_audit_log_masks_personal_data_and_detects_tampering PASSED
+test_guard_engine.py::test_audit_log_detects_deletion_reordering_and_truncation PASSED
+test_guard_engine.py::test_concurrent_engines_on_one_database_cannot_jointly_exceed_a_limit PASSED
+test_guard_window.py::test_optimised_aggregates_equal_a_linear_scan PASSED
+test_guard_window.py::test_window_cache_sees_another_instances_approvals_and_rejections PASSED
+test_runtime_crosscheck.py::test_runtime_agrees_with_the_reference_on_every_dev_policy_action PASSED
+test_runtime_crosscheck.py::test_the_cross_check_fails_when_the_runtime_policy_is_weakened PASSED
+============================== 74 passed in 4.51s ==============================
+
+$ uv run python -m qedra.bench.latency      (5,000 decisions, 1,000 prior actions in the 24h window, file SQLite)
+{
+  "decisions": 5000,
+  "history_in_window": 1000,
+  "p50_ms": 1.704,
+  "p90_ms": 2.179,
+  "p99_ms": 3.841,
+  "max_ms": 29.571,
+  "mean_ms": 1.716,
+  "outcomes": {
+    "ALLOW": 4215,
+    "HOLD": 33,
+    "DENY": 752
+  },
+  "database": "sqlite file, WAL, synchronous=FULL",
+  "python": "3.12.3",
+  "machine": "x86_64 x86_64"
+}
+
+$ uv run python -m qedra.bench.runtime_check
+dev policy cases: 20, actions decided: 115, agree: 115
+expected divergences (D-060, approval fired but no allow): 0
+mismatches: 0
+
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run pytest -q      (whole suite, incl. sandbox and toolchain tests)
+354 passed in 91.07s (0:01:31)
+```
+Gate clause → evidence:
+- Parser accepts both Section 5.2 examples: `test_spec_examples_parse`, `test_spec_examples_type_check`, and both
+  run end to end through the engine (`test_spec_payout_example_end_to_end`, `test_spec_treasury_example_...`).
+- Idempotency: same-key retry deduplicated and counted once; same key with different arguments denied as
+  `idempotency_collision` and not counted (the two `same_key` tests).
+- Approvals: a held queue whose total breaks the aggregate limit cannot all be approved (`held_queue`), AND of roles
+  (`multiple_roles`), maker-checker (`test_maker_checker`), plus bulk order and own-record exclusion.
+- Precedence: a firing deny or require_approval overrides the trailing allow; input matching no allow is denied;
+  declaration order never changes the outcome (hypothesis over permutations).
+- Fail closed: no policy, schema violations, foreign currency, engine errors, storage failure, naive clocks → DENY;
+  missing or stale facts → HOLD.
+- Tamper test: edits, deletions, reordering and truncation (with an anchor) are detected.
+- p99 latency off-chain: **3.84 ms** (< 5 ms). See bench/RESULTS.md for scaling.
+
+Work done:
+- PLX: lexer and recursive-descent parser (`qedra/core/plx/parser.py`), AST, field bindings, static type checker
+  (currency safety, narrowing guards, exact literals, prev scoping). Grammar and semantics in `docs/PLX.md`.
+- Runtime: deterministic compiled evaluator (`qedra/core/runtime/evaluator.py`), decision engine with idempotency,
+  approvals with re-evaluation, expiry, purge (`engine.py`), SQLAlchemy/SQLite store and hash-chained audit log with
+  PII masking (`store.py`, `record.py`).
+- Concurrency: two Guard instances on one database cannot jointly pass a limit. The test first failed (14M through a
+  10M limit): prior actions stamped after "now" were not counted. Fixed (D-064).
+- Latency: the first measurement missed the target (p99 23 ms: every decision re-read and re-decoded the whole
+  window). Added a per-engine window cache synced by row revision, equality indexes and a frameless fast path
+  (D-066). A hypothesis test proves the optimised evaluator gives exactly the linear-scan result, UNKNOWNs included.
+- Cross-check: the runtime agrees with the M2 reference evaluator on all 115 actions of the 20 dev policy cases;
+  a negative control proves the check can fail. Held-out cases were not opened.
+- `docs/PLX.md`, bench/RESULTS.md (latency, agreement), DECISIONS.md D-056 to D-066; fixed a blank line that broke
+  the DECISIONS table.
+
+Decisions made: D-056 to D-066 (DECISIONS.md).
+
+Open questions for the user:
+- M2 checkpoint (from session 8): approve D-055 (split alternation across strata), D-053 (DVD `withdrawal`
+  excluded), and the M2 corpus.
+- D-060 (no allow fired → DENY even if an approval rule fired) is a reading of spec 5.2's "default deny" and
+  precedence. It is stricter than the M2 reference evaluator, which holds in that case. 0 dev cases are affected.
+  Confirm or say if you want approval to be able to admit such actions.
+
+Known issues:
+- A tenant-wide aggregate with no `where` clause scans the window linearly: p99 about 5.3 to 5.6 ms at 5,000 to
+  20,000 prior actions (over target on that shape; the gate workload is under). Fix if needed: incremental per-window
+  sums (M13 hardening).
+- Postgres: the store's revision counter and serialization rely on SQLite's `BEGIN IMMEDIATE`; Postgres needs
+  `SERIALIZABLE` or per-(tenant, tool) advisory locks (M13).
+- Latency is measured on one cloud VM; CI only runs a loose regression guard (p99 < 50 ms) to avoid flaky builds.
+
+Next session starts at: M4 Z3 policy analysis, beginning with the PLX-to-Z3 encoding of single actions (consistency
+over one action), reusing `qedra/core/analysis/smt.py`.
