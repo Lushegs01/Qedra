@@ -527,3 +527,26 @@ Known issues:
 
 Next session starts at: after the owner's M2 review, M3: the PLX parser (both Section 5.2 examples) and type checker,
 then the runtime decision engine checked case by case against `qedra.bench.policy_ref`.
+
+## Session 8 — 2026-12-10
+Milestone: M2 Benchmark construction (CHECKPOINT) — status: blocked (owner review open); M3 started under spec Section 10
+("you may start the next milestone that does not depend on it")
+
+Gate evidence: M2 gate output is in session 7. M3 has not reached its gate.
+
+Work done:
+- Recorded the open M2 review. M3 does not depend on it: the PLX parser, type checker, runtime engine, audit log and
+  their tests need no benchmark case. M3 code may *read* dev-split policy cases to cross-check the runtime against
+  `qedra.bench.policy_ref`; it changes no case and no split.
+
+Decisions made: none.
+
+Open questions for the user (M2 checkpoint, still open):
+- D-055 (split alternation carried across strata, refining D-052; frozen split.json sha256 8aa55b82…): approve or not.
+  Until approved, the split stays as frozen and nothing depends on it before M5.
+- D-053 (Damn Vulnerable DeFi `withdrawal` excluded): approve or not.
+- Accept the M2 corpus as a whole (including the authored-case bias noted in session 7).
+
+Known issues: none new.
+
+Next session starts at: M3, the PLX grammar and parser for both Section 5.2 examples.
