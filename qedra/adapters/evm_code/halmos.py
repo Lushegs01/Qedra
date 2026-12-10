@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import IntEnum
 from pathlib import Path
@@ -218,6 +219,7 @@ def halmos_test(
     image: str = ANALYSER_IMAGE,
     timeout_s: float = 900.0,
     memory_mb: int = 4096,
+    extra_env: Mapping[str, str] | None = None,
 ) -> HalmosRun:
     """Stage ``project`` and run halmos in the sandbox (no network, read-only source)."""
     outdir = Path(tempfile.mkdtemp(prefix="qedra-halmos-"))
@@ -234,7 +236,7 @@ def halmos_test(
             command=tuple(cmd),
             source_dir=stage_source(project),
             output_dir=outdir,
-            env=HALMOS_SANDBOX_ENV,
+            env={**HALMOS_SANDBOX_ENV, **(extra_env or {})},
             memory_mb=memory_mb,
             tmpfs_mb=1024,
             timeout_s=timeout_s,

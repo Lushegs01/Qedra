@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -145,6 +146,8 @@ def forge_test(
     image: str = ANALYSER_IMAGE,
     timeout_s: float = 600.0,
     memory_mb: int = 4096,
+    extra_env: Mapping[str, str] | None = None,
+    match_contract: str | None = None,
 ) -> ForgeRun:
     """Stage ``project`` and run ``forge test --json`` in the sandbox (no network, read-only source)."""
     cmd = ["test", "--json", "--fuzz-seed", seed]
@@ -152,19 +155,25 @@ def forge_test(
         cmd += ["--match-path", match_path]
     if match_test:
         cmd += ["--match-test", match_test]
+    if match_contract:
+        cmd += ["--match-contract", match_contract]
     res = run(
         SandboxSpec(
             image=image,
             entrypoint="forge",
             command=tuple(cmd),
             source_dir=stage_source(project),
-            env=FOUNDRY_SANDBOX_ENV,
+            env={**FOUNDRY_SANDBOX_ENV, **(extra_env or {})},
             memory_mb=memory_mb,
             cpus=FORGE_MIN_CPUS,
-            tmpfs_mb=1024,
+            tmpfs_mb=2048,
             timeout_s=timeout_s,
         )
     )
     if res.timed_out:
         raise ForgeOutputError(f"forge timed out after {timeout_s}s")
-    return ForgeRun(outcomes=parse_forge_json(res.stdout), sandbox=res)
+    try:
+        outcomes = parse_forge_json(res.stdout)
+    except ForgeOutputError as e:
+        raise ForgeOutputError(f"{e} (exit {res.exit_code}; stderr: {res.stderr.strip()[-1500:]!r})") from e
+    return ForgeRun(outcomes=outcomes, sandbox=res)

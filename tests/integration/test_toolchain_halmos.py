@@ -129,3 +129,18 @@ def test_project_halmos_toml_is_ignored(tmp_path: Path) -> None:
     )
     assert "Counterexample" not in raw.stdout, raw.stdout[-1500:]
     assert "[PASS]" in raw.stdout, raw.stdout[-1500:]  # the hostile config produces a (bounded) PASS
+
+
+def test_makeaddr_is_symbolic_under_halmos() -> None:
+    """H-12 (M5): makeAddr/vm.addr results are unconstrained symbols, so Verify classifies accounts by type."""
+    o = halmos_test(PROJECT, HalmosConfig(), match_contract="H6").by_name("check_makeaddr_is_not_concrete")
+    assert o.exit is HalmosExit.COUNTEREXAMPLE
+
+
+def test_multi_path_setup_reports_no_outcome() -> None:
+    """H-13 (M5): a setUp that branches yields no outcome at all (never a PASS); the scan maps that to UNKNOWN."""
+    r = halmos_test(PROJECT, HalmosConfig(), match_contract="H7")
+    assert r.outcomes == ()
+    assert "Multiple paths were found in setUp()" in r.sandbox.stdout + r.sandbox.stderr
+    with pytest.raises(KeyError):
+        r.by_name("check_trivially_true")
