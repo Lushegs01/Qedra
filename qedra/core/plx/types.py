@@ -118,6 +118,7 @@ class CheckedPolicy:
     convert_targets: frozenset[str]
     money_literals: Mapping[tuple[int, int], Money] = field(compare=False)  # by span (line, column)
     referenced_fields: frozenset[str] = frozenset()  # call.* fields used (coverage report)
+    agg_currency: Mapping[tuple[int, int], str] = field(default_factory=dict, compare=False)
 
 
 # ---- checker -----------------------------------------------------------------------------------------------------
@@ -138,6 +139,7 @@ class _Checker:
         self.converts: set[str] = set()
         self.literals: dict[tuple[int, int], Money] = {}
         self.fields: set[str] = set()
+        self.agg_currency: dict[tuple[int, int], str] = {}
 
     def err(self, span: Span, msg: str) -> None:
         self.problems.append((span, msg))
@@ -390,6 +392,7 @@ class _Checker:
             if len(t.assets) != 1:
                 self.err(e.span, _mixed(t, f"{e.kind} over money"))
                 return None
+            (self.agg_currency[(e.span.line, e.span.column)],) = t.assets  # empty sum/max is zero of this asset
             return MoneyT(t.assets)  # an aggregate's currency no longer depends on a field
         if t in (INT, DURATION):
             return t
@@ -518,4 +521,5 @@ def check(policy: Policy, binding: Binding) -> CheckedPolicy:
         convert_targets=frozenset(c.converts),
         money_literals=c.literals,
         referenced_fields=frozenset(c.fields),
+        agg_currency=c.agg_currency,
     )

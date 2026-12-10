@@ -12,7 +12,7 @@ from qedra.core.models.action import (
     canonical_json,
     parse_json_exact,
 )
-from qedra.core.models.context import BeneficiaryRecord, Context, MissingFactError, UserFacts
+from qedra.core.models.context import BeneficiaryRecord, ChainFacts, Context, MissingFactError, UserFacts
 from qedra.core.models.evidence import (
     ActionSequenceCounterexample,
     FoundryTestCounterexample,
@@ -55,6 +55,7 @@ __all__ = [
     "Assumption",
     "BeneficiaryRecord",
     "BugRequirement",
+    "ChainFacts",
     "ChainTxTarget",
     "Context",
     "ContractFunctionTarget",

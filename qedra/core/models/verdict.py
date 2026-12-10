@@ -99,6 +99,8 @@ class SystemReason(StrEnum):
     UNKNOWN_FACT = "unknown_fact"
     APPROVAL_EXPIRED = "approval_expired"
     APPROVAL_REJECTED = "approval_rejected"
+    SCHEMA_VIOLATION = "schema_violation"
+    NO_POLICY = "no_policy"
 
 
 class Decision(BaseModel):
