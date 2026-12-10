@@ -41,7 +41,7 @@ from qedra.core.models.rule import RuleRef, SourceSpan
 from qedra.core.models.verdict import Decision, DecisionOutcome, SystemReason, UnknownReason
 from qedra.core.plx.ast import Rule, TargetKind
 from qedra.core.plx.types import CheckedPolicy
-from qedra.core.runtime.evaluator import CompiledPolicy, Evaluation
+from qedra.core.runtime.evaluator import CompiledPolicy, Evaluation, Window
 from qedra.core.runtime.record import (
     Rec,
     SchemaViolationError,
@@ -53,7 +53,7 @@ from qedra.core.runtime.record import (
     target_of,
     to_us,
 )
-from qedra.core.runtime.store import Status, Store
+from qedra.core.runtime.store import COUNTED, Status, Store
 
 log = logging.getLogger("qedra.guard")
 RETENTION_MARGIN = timedelta(hours=24)  # spec 5.4: keys kept for the longest window + 24h
@@ -178,13 +178,24 @@ def _closed(held: Decision, now: datetime, why: SystemReason, detail: str) -> De
     )
 
 
+PRUNE_SLACK_US = 3600 * 1_000_000  # the window cache keeps an extra hour, so slightly older "now"s need no reload
+US = 1_000_000
+
+
+@dataclass
+class _Cached:
+    window: Window
+    rev: int  # every row change up to this revision is reflected
+    horizon_us: int  # every counted action with t_us > horizon_us is present
+
+
 class GuardEngine:
     def __init__(self, store: Store, hold_ttl: timedelta = timedelta(hours=24)) -> None:
         self.store = store
         self.hold_ttl = hold_ttl
         self._policies: dict[tuple[TargetKind, str], CompiledPolicy] = {}
         self._lock = threading.Lock()
-        self._rec_cache: dict[str, dict[str, Any]] = {}
+        self._windows: dict[tuple[str, str], _Cached] = {}
 
     # ---- policies ---------------------------------------------------------------------------------------------
 
@@ -274,17 +285,33 @@ class GuardEngine:
 
     def _history(  # noqa: PLR0917
         self, conn: Connection, tenant: str, tool: str, now_us: int, cp: CheckedPolicy, exclude: str | None = None
-    ) -> list[Rec]:
+    ) -> Window:
+        """The counted prior actions an aggregate may need, from the per-(tenant, tool) window cache.
+
+        The cache is brought up to date inside the caller's write transaction by reading only rows whose revision is
+        newer than the last one seen (inserts, approvals, expiries; also those of other Guard instances on the same
+        database). Each aggregate still filters by its own window, so extra (older) actions never change a result.
+        """
         if cp.max_window_seconds == 0:
-            return []
-        rows = self.store.history(conn, tenant, tool, now_us - cp.max_window_seconds * 1_000_000, exclude)
-        out = []
-        for aid, t_us, raw in rows:
-            d = self._rec_cache.get(aid)
-            if d is None:
-                d = self._rec_cache[aid] = json.loads(raw)
-            out.append(decode_rec(d, t_us))
-        return out
+            return Window()
+        since = now_us - cp.max_window_seconds * US
+        key = (tenant, tool)
+        c = self._windows.get(key)
+        if c is None or since < c.horizon_us:  # first use, or asked further back than the cache holds: reload
+            rev = self.store.max_rev(conn, tenant, tool)
+            rows = self.store.history(conn, tenant, tool, since)
+            c = self._windows[key] = _Cached(Window(decode_rec(json.loads(raw), t) for _, t, raw in rows), rev, since)
+        else:
+            for aid, t_us, status, raw, rev in self.store.changes(conn, tenant, tool, c.rev):
+                if status in COUNTED and t_us > c.horizon_us:
+                    c.window.put(decode_rec(json.loads(raw), t_us))
+                else:
+                    c.window.drop(aid)
+                c.rev = rev
+            if since - c.horizon_us > 2 * PRUNE_SLACK_US:  # prune about once an hour of decision time
+                c.horizon_us = since - PRUNE_SLACK_US
+                c.window.prune(c.horizon_us)
+        return c.window.without(exclude) if exclude is not None else c.window
 
     def _insert(
         self,
@@ -506,7 +533,6 @@ class GuardEngine:
         elif status is Status.HELD:  # newly required roles, or an unknown fact: still held
             update["required_roles"] = json.dumps(sorted(d.required_roles | required))
         self.store.update_action(conn, action_id, **update)
-        self._rec_cache.pop(action_id, None)
         self._audit(
             conn,
             tenant,
@@ -554,5 +580,5 @@ class GuardEngine:
         cutoff = now - timedelta(seconds=longest) - RETENTION_MARGIN
         with self._lock, self.store.tx() as conn:
             n = self.store.purge(conn, to_us(cutoff))
-        self._rec_cache.clear()
+        self._windows.clear()
         return n

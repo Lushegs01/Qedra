@@ -30,9 +30,11 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    bindparam,
     create_engine,
     delete,
     event,
+    func,
     insert,
     select,
     update,
@@ -66,7 +68,12 @@ actions = Table(
     Column("expires_us", BigInteger, nullable=True),
     Column("policy_version", String(64), nullable=False),
     Column("decision", Text, nullable=False),  # latest Decision JSON
+    # rev: bumped on every insert and update. Writers are serialized (BEGIN IMMEDIATE), so revs increase in commit
+    # order and "rev > r" is exactly the set of rows changed since a reader last saw revision r (window cache).
+    Column("rev", BigInteger, nullable=False),
     Index("ix_guard_actions_window", "tenant", "tool", "status", "t_us"),
+    Index("ix_guard_actions_rev", "tenant", "tool", "rev"),
+    Index("ix_guard_actions_rev_all", "rev"),
 )
 
 audit = Table(
@@ -132,6 +139,21 @@ def make_engine(url: str = "sqlite:///:memory:") -> Engine:
     return eng
 
 
+# Hot-path statements, built once (bound parameters only): SQLAlchemy then skips per-call construction work.
+_BY_DEDUP = select(actions).where(actions.c.dedup_key == bindparam("key"))
+_NEXT_REV = select(func.coalesce(func.max(actions.c.rev), 0))
+_CHANGES = (
+    select(actions.c.id, actions.c.t_us, actions.c.status, actions.c.record, actions.c.rev)
+    .where(
+        actions.c.tenant == bindparam("tenant"), actions.c.tool == bindparam("tool"), actions.c.rev > bindparam("rev")
+    )
+    .order_by(actions.c.rev)
+)
+_AUDIT_HEAD = select(audit.c.seq, audit.c.hash).order_by(audit.c.seq.desc()).limit(1)
+_INSERT_ACTION = insert(actions)
+_INSERT_AUDIT = insert(audit)
+
+
 class Store:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
@@ -145,7 +167,7 @@ class Store:
 
     @staticmethod
     def by_dedup(conn: Connection, key: str) -> dict[str, Any] | None:
-        row = conn.execute(select(actions).where(actions.c.dedup_key == key)).mappings().first()
+        row = conn.execute(_BY_DEDUP, {"key": key}).mappings().first()
         return dict(row) if row else None
 
     @staticmethod
@@ -171,12 +193,27 @@ class Store:
         return [(r.id, r.t_us, r.record) for r in conn.execute(q) if r.id != exclude_id]
 
     @staticmethod
-    def insert_action(conn: Connection, **values: Any) -> None:
-        conn.execute(insert(actions).values(**values))
+    def _next_rev(conn: Connection) -> int:
+        return int(conn.execute(_NEXT_REV).scalar_one()) + 1
+
+    @classmethod
+    def insert_action(cls, conn: Connection, **values: Any) -> None:
+        conn.execute(_INSERT_ACTION, {**values, "rev": cls._next_rev(conn)})
+
+    @classmethod
+    def update_action(cls, conn: Connection, action_id: str, **values: Any) -> None:
+        conn.execute(update(actions).where(actions.c.id == action_id).values(**values, rev=cls._next_rev(conn)))
 
     @staticmethod
-    def update_action(conn: Connection, action_id: str, **values: Any) -> None:
-        conn.execute(update(actions).where(actions.c.id == action_id).values(**values))
+    def max_rev(conn: Connection, tenant: str, tool: str) -> int:
+        q = select(func.coalesce(func.max(actions.c.rev), 0)).where(actions.c.tenant == tenant, actions.c.tool == tool)
+        return int(conn.execute(q).scalar_one())
+
+    @staticmethod
+    def changes(conn: Connection, tenant: str, tool: str, after_rev: int) -> list[tuple[str, int, str, str, int]]:
+        """(id, t_us, status, record JSON, rev) of every row of this tenant and tool changed after ``after_rev``."""
+        rows = conn.execute(_CHANGES, {"tenant": tenant, "tool": tool, "rev": after_rev})
+        return [(r.id, r.t_us, r.status, r.record, r.rev) for r in rows]
 
     @staticmethod
     def held(conn: Connection, tenant: str) -> list[dict[str, Any]]:
@@ -193,13 +230,14 @@ class Store:
 
     @staticmethod
     def append_audit(conn: Connection, tenant: str, at_us: int, kind: str, payload: dict[str, Any]) -> str:
-        last = conn.execute(select(audit.c.seq, audit.c.hash).order_by(audit.c.seq.desc()).limit(1)).first()
+        last = conn.execute(_AUDIT_HEAD).first()
         seq, prev = (1, GENESIS) if last is None else (last.seq + 1, last.hash)
         body = canonical_json(payload)
         h = entry_hash(seq, at_us, tenant, kind, body, prev)
         conn.execute(
-            insert(audit).values(seq=seq, at_us=at_us, tenant=tenant, kind=kind, payload=body, prev_hash=prev, hash=h)
-        )
+            _INSERT_AUDIT, {"seq": seq, "at_us": at_us, "tenant": tenant, "kind": kind, "payload": body,
+                            "prev_hash": prev, "hash": h},
+        )  # fmt: skip
         return h
 
     def audit_entries(self) -> list[dict[str, Any]]:
