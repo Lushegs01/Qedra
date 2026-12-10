@@ -189,9 +189,16 @@ class Rule:
 
 @dataclass(frozen=True, slots=True)
 class Goal:
+    """``goal "<text>" [within N actions] [ensure <expr>]`` (spec 5.3; ``ensure`` is the machine form, D-067).
+
+    ``ensure`` must hold for every executed (allowed) action, read as ``call``, with ``prev`` ranging over the actions
+    executed before it. A goal without ``ensure`` is prose only: analysis reports it as not machine-checkable.
+    """
+
     text: str
     within: int  # action bound for loophole search (spec 5.3; default 10)
     span: Span
+    ensure: Expr | None = None
 
 
 class TargetKind(StrEnum):

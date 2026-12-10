@@ -76,7 +76,14 @@ def check_z3_version() -> None:
 
 
 def numeral(value: z3.ExprRef) -> Numeral:
-    """Convert a model value to an exact Python number; refuses symbols and irrational values (Z-2, Z-3)."""
+    """Convert a model value to an exact Python number; refuses symbols and irrational values (Z-2, Z-3).
+
+    Booleans read as 1 / 0.
+    """
+    if z3.is_true(value):
+        return 1
+    if z3.is_false(value):
+        return 0
     if z3.is_int_value(value):
         return int(value.as_long())
     if z3.is_bv_value(value):
@@ -100,6 +107,7 @@ class Query:
     def __init__(self) -> None:
         self.ctx = z3.Context()
         self._vars: dict[str, z3.ExprRef] = {}
+        self._watched: dict[str, z3.ExprRef] = {}
         self._assertions: list[z3.BoolRef] = []
 
     def int_var(self, name: str) -> z3.ArithRef:
@@ -107,6 +115,18 @@ class Query:
 
     def real_var(self, name: str) -> z3.ArithRef:
         return self._declare(name, z3.Real(name, self.ctx))
+
+    def bool_var(self, name: str) -> z3.BoolRef:
+        """A boolean; its model value is reported as 1 (true) or 0 (false)."""
+        return self._declare(name, z3.Bool(name, self.ctx))
+
+    def watch(self, name: str, term: z3.ExprRef) -> None:
+        """Report ``term``'s value in a SAT model under ``name`` (e.g. a decision, a converted amount)."""
+        if name in self._vars or name in self._watched:
+            raise ValueError(f"{name} already declared or watched")
+        if term.ctx != self.ctx:
+            raise ValueError("term belongs to another Z3 context")
+        self._watched[name] = term
 
     def bv_var(self, name: str, bits: int = 256) -> z3.BitVecRef:
         """An EVM word. Needed for ``unchecked``/assembly arithmetic, where wrap-around is the semantics (Z-8)."""
@@ -161,7 +181,7 @@ class Query:
             return unknown(_unknown_reason(raw), raw)
         m = s.model()
         try:
-            values = {n: numeral(m.eval(v, model_completion=True)) for n, v in self._vars.items()}
+            values = {n: numeral(m.eval(v, model_completion=True)) for n, v in {**self._vars, **self._watched}.items()}
         except NonRationalWitnessError as e:
             return unknown(UnknownReason.UNSUPPORTED_FEATURE, str(e))
         return SmtResult(SmtStatus.SAT, model=values, elapsed_s=time.perf_counter() - start, seed=seed, rlimit=rlimit)

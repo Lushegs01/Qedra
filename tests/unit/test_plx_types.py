@@ -159,3 +159,18 @@ def test_binding_validation() -> None:
         Binding(TargetKind.TOOL, "t", {
             "amount": FieldSpec(FieldKind.MONEY, assets=frozenset({"NGN", "USD"}), currency_field="cur"),
         })  # fmt: skip
+
+
+def test_goal_ensure_clauses_parse_and_type_check() -> None:
+    cp = _check(
+        'goal "daily cap" within 4 actions\n'
+        "  ensure (sum(prev.amount) over 24h where prev.to == call.to) + call.amount <= 10_000_000 NGN\n"
+        'goal "prose only"\n'
+        "allow when true"
+    )
+    g0, g1 = cp.policy.goals
+    assert (g0.within, g0.ensure is not None) == (4, True)
+    assert (g1.within, g1.ensure) == (10, None)  # spec 5.3 default bound; no ensure: analysed as UNKNOWN
+    assert cp.max_window_seconds >= 24 * 3600  # the goal's window keeps enough history
+    _rejects('goal "g" ensure call.amount\nallow when true', "bool")
+    _rejects('goal "g" ensure call.amount > 5 USD\nallow when true', "mixes NGN and USD")

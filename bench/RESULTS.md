@@ -43,6 +43,25 @@ contradiction witnesses) decided by the product runtime and by the M2 reference 
 115 agree, 0 expected divergences (D-060), 0 mismatches. A negative control (runtime policy with its deny rules
 removed) is detected.
 
+## Policy analysis (M4, 2026-12-10)
+
+`python -m qedra.bench.analysis_check` on the 20 dev-split policy cases (held-out not opened). Z3 5.5.0, default
+budget (rlimit 50,000,000 and 60 s per solver query; 300 s per goal or rule, 600 s per case).
+
+| Metric | Value |
+|---|---|
+| Loophole recall (seeded loopholes found) | **14/14 (100%)**, target ≥ 80% |
+| Reported loopholes replayed through the runtime | 14/14 |
+| Reported loopholes confirmed by the independent M2 reference evaluator | 14/14 |
+| Currency-conversion loopholes agreeing with the runtime to the minor unit | 4 |
+| Seeded contradictions classified as expected | 3/3 (2 shadowed within N = 8, 1 reported `sequence_bound`) |
+| Unexpected contradictions | 0 |
+| Longest case / whole split | 2.4 s / 5.8 s (all terminate within the 600 s case budget) |
+
+All 14 seeded loopholes are short (1 to 6 actions), so this recall says nothing yet about long sequences; the
+contradiction that needs 9 prior actions is correctly reported as `sequence_bound` rather than consistent. The
+per-case output is in PROGRESS.md session 10.
+
 ## Runs
 
 None yet. The first entry will be the M5 templates-only baseline on the dev split.

@@ -499,11 +499,31 @@ class _Compiler:
 class CompiledPolicy:
     checked: CheckedPolicy
     rules: tuple[tuple[Rule, Fn], ...]
+    goals: tuple[Fn | None, ...] = ()  # each goal's ``ensure``, compiled (None: prose-only goal)
 
     @classmethod
     def of(cls, cp: CheckedPolicy, *, optimise: bool = True) -> CompiledPolicy:
         c = _Compiler(cp, optimise=optimise)
-        return cls(cp, tuple((r, c.compile(r.when)) for r in cp.policy.rules))
+        goals = tuple(None if g.ensure is None else c.compile(g.ensure) for g in cp.policy.goals)
+        return cls(cp, tuple((r, c.compile(r.when)) for r in cp.policy.rules), goals)
+
+    def goal_holds(self, index: int, call: Rec, executed_before: Iterable[Rec], ctx: Context) -> bool | None:
+        """Does goal ``index``'s ``ensure`` hold for executed action ``call``? None: a fact was unknown.
+
+        ``prev`` ranges over ``executed_before``: the actions executed (allowed) before ``call`` (D-067). Used to
+        replay loophole witnesses through the runtime; engine errors propagate.
+        """
+        fn = self.goals[index]
+        if fn is None:
+            raise ValueError(f"goal {index} has no ensure clause")
+        f = Frame(call, Window(executed_before), ctx)
+        try:
+            v = fn(f)
+        except Unknown:
+            return None
+        if not isinstance(v, bool):  # pragma: no cover - the checker requires bool
+            raise TypeError(f"goal {index} produced {v!r}")
+        return v
 
     def evaluate(self, call: Rec, history: Window | Iterable[Rec], ctx: Context) -> Evaluation:
         """Every rule's outcome. Engine errors propagate to the caller (which denies)."""

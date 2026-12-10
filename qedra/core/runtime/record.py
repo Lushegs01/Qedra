@@ -115,6 +115,12 @@ def normalize(action: Action, binding: Binding, decided_at: datetime) -> Rec:  #
         if cur not in spec.assets:
             raise SchemaViolationError(f"{name}: currency {cur!r} is not one of {sorted(spec.assets)}")
         out[name] = _money(name, args[name], cur, spec.amount_format)
+    for name, spec in binding.fields.items():
+        v = out.get(name)
+        if spec.minimum is not None and v is not None:
+            n = v.minor if isinstance(v, M) else v
+            if n < spec.minimum:
+                raise SchemaViolationError(f"{name}: {n} is below the minimum {spec.minimum}")
     tx: dict[str, Any] = {}
     if isinstance(action.target, ChainTxTarget):
         tx = {"to": action.target.to or "", "from": action.target.from_, "value": M(action.target.value_wei, "ETH")}

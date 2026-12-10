@@ -41,8 +41,8 @@ DEFAULT_GOAL_BOUND = 10  # spec 5.3: "default 10 if omitted"
 _UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 KEYWORDS = frozenset(
     {
-        "policy", "for", "tool", "chain", "goal", "within", "actions", "action", "deny", "require_approval", "allow",
-        "when", "and", "or", "not", "in", "true", "false", "over", "where", "sum", "count", "max",
+        "policy", "for", "tool", "chain", "goal", "within", "actions", "ensure", "action", "deny", "require_approval",
+        "allow", "when", "and", "or", "not", "in", "true", "false", "over", "where", "sum", "count", "max",
         "allow_self_approval",
     }
 )  # fmt: skip
@@ -201,7 +201,8 @@ class _Parser:
             within = int(n.text.replace("_", ""))
             if not (self._accept("KW", "actions") or self._accept("KW", "action")):
                 raise self._err("expected 'actions'")
-        return Goal(text, within, start.span)
+        ensure = self.expr() if self._accept("KW", "ensure") else None
+        return Goal(text, within, start.span, ensure)
 
     def rule(self, index: int) -> Rule:
         start = self.tok

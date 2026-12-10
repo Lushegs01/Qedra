@@ -38,6 +38,7 @@ class FieldSpec:
     assets: frozenset[str] = frozenset()  # money only
     currency_field: str | None = None  # money only, required when len(assets) > 1
     amount_format: AmountFormat = AmountFormat.MINOR  # money only
+    minimum: int | None = None  # money (minor units) and int: smallest accepted value, e.g. a schema's minimum
 
     def __post_init__(self) -> None:
         if self.kind is FieldKind.MONEY:
@@ -49,6 +50,8 @@ class FieldSpec:
                 raise ValueError("a money field with several assets needs a currency_field")
         elif self.assets or self.currency_field is not None:
             raise ValueError("assets and currency_field apply to money fields only")
+        if self.minimum is not None and self.kind not in {FieldKind.MONEY, FieldKind.INT}:
+            raise ValueError("minimum applies to money and int fields only")
 
 
 @dataclass(frozen=True, slots=True)

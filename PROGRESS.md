@@ -670,3 +670,101 @@ Known issues:
 
 Next session starts at: M4 Z3 policy analysis, beginning with the PLX-to-Z3 encoding of single actions (consistency
 over one action), reusing `qedra/core/analysis/smt.py`.
+
+## Session 10 — 2026-12-10
+Milestone: M4 Z3 policy analysis — status: done
+(M2 checkpoint closed: the owner approved D-055, D-053, the corpus and D-060 on 2026-12-10.)
+
+Gate evidence:
+```
+$ uv run ruff check . && uv run ruff format --check . && uv run mypy qedra tests
+All checks passed!
+104 files already formatted
+Success: no issues found in 84 source files
+
+$ uv run pytest -q tests/unit/test_analysis_bench.py tests/unit/test_policy_analysis.py
+...............                                                          [100%]
+15 passed in 26.94s
+
+$ uv run python -m qedra.bench.analysis_check
+pol-clean-actor-daily-ngn                   1.1s  g0 no loophole within 10 actions (1.13s)
+pol-clean-hourly-count                      0.4s  g0 no loophole within 8 actions (0.38s)
+pol-clean-treasury-daily-usdc               0.2s  g0 no loophole within 6 actions (0.16s)
+pol-contra-kes-approval-dead                0.5s   | rule 1 shadowed ok
+pol-contra-onboarding-allow                 0.5s   | rule 1 shadowed ok
+pol-contra-velocity-9-long                  2.4s   | rule 1 unknown sequence_bound ok
+pol-fx-approval-ghs-only                    0.0s  g0 loophole: 1 action(s) break the goal (0.02s)
+pol-fx-ngn-only-total                       0.1s  g0 loophole: 2 action(s) break the goal (0.07s)
+pol-fx-per-call-cap-ngn-only                0.0s  g0 loophole: 1 action(s) break the goal (0.02s)
+pol-fx-treasury-usdt-uncounted              0.0s  g0 loophole: 1 action(s) break the goal (0.02s)
+pol-role-admin-skips-approval-kes           0.0s  g0 loophole: 1 action(s) break the goal (0.02s)
+pol-role-denylist-ghs                       0.0s  g0 loophole: 1 action(s) break the goal (0.01s)
+pol-role-finance-lead-self-exempt           0.0s  g0 loophole: 1 action(s) break the goal (0.02s)
+pol-split-across-agents-ngn                 0.1s  g0 loophole: 3 action(s) break the goal (0.06s)
+pol-split-approval-threshold-ghs            0.0s  g0 loophole: 2 action(s) break the goal (0.04s)
+pol-split-count-limit-zar                   0.1s  g0 loophole: 4 action(s) break the goal (0.11s)
+pol-split-treasury-outflow-usdc             0.1s  g0 loophole: 3 action(s) break the goal (0.06s)
+pol-window-beneficiary-count-usd            0.1s  g0 loophole: 3 action(s) break the goal (0.05s)
+pol-window-hour-vs-day-ngn                  0.1s  g0 loophole: 3 action(s) break the goal (0.08s)
+pol-window-velocity-count-ngn               0.2s  g0 loophole: 6 action(s) break the goal (0.17s)
+{
+  "cases": 20,
+  "loophole_recall": "14/14",
+  "loophole_recall_pct": 100.0,
+  "loopholes_reported": 14,
+  "loopholes_replayed": 14,
+  "loopholes_reference_confirms": 14,
+  "fx_round_trips": 4,
+  "contradictions_ok": "3/3",
+  "unexpected_contradictions": [],
+  "max_case_s": 2.4,
+  "total_s": 5.8,
+  "problems": []
+}
+
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run pytest -q
+371 passed in 172.46s (0:02:52)
+```
+Gate items, one by one:
+- Seeded contradictions within N = 8 found: 2/2 (`kes-approval-dead`, `onboarding-allow`, both shadowed with a
+  replayed witness); the one needing 9 priors (`velocity-9-long`) reported as UNKNOWN(`sequence_bound`), not consistent.
+- Every reported loophole replays through the runtime: 14/14, and the M2 reference evaluator independently confirms
+  each breaks its goal (14/14).
+- Currency-conversion loophole round-trips with identical minor-unit amounts: 4 FX loopholes, analyser and runtime
+  conversions equal (`conversions_match`), plus `test_currency_conversion_loophole_round_trips_to_the_minor_unit` (rate 1500.0037).
+- Termination: every dev policy within its budget (longest 2.4 s of 600 s).
+- Loophole recall: 14/14 = 100% (target ≥ 80%).
+
+Work done:
+- `qedra/core/analysis/encode.py`: Z3 encoding of a checked policy over k actions, mirroring the runtime (unknown/error
+  flags with left-to-right raises, short-circuit `and`/`or`, ALLOWED+HELD aggregates with the A-002/D-064 window,
+  stored conversions with A-001 rounding, symbolic beneficiary registry, outflow links, several policies per encoding).
+- `qedra/core/analysis/policy.py`: loophole search (bounded by the goal's `within`), rule consistency (shadowed,
+  unsatisfiable, sequence_bound, redundant, live), `nothing_allowed`, coverage gaps, diff between versions; every
+  witness decoded into `Action`s and replayed through `GuardEngine`.
+- PLX goals gained `ensure <expr>`; bindings gained `minimum`; the runtime evaluator can check goals (`goal_holds`).
+- `qedra/bench/analysis_check.py` + `tests/unit/test_analysis_bench.py` pin the gate; 15 analysis unit tests, among
+  them a 300-example differential test that the encoding predicts the runtime's decisions on concrete sequences.
+- docs/PLX.md section 7 (analysis semantics), bench/RESULTS.md M4 section.
+
+Decisions made:
+- D-067 goal `ensure`; bench translates case checks at load time (frozen files untouched).
+- D-068 binding `minimum`; bench amounts ≥ 1 minor unit.
+- D-069 outflow links for `balance_change` in analysis (stated as an assumption).
+- D-070 holds count for rules, goals see executed actions only, no approvals inside a sequence.
+- D-071 strings as integer codes, literals from 1,000,000.
+- D-072 ranged rates: current/low/high linear search, then one symbolic search before "no loophole".
+- D-073 one monotone query at N priors; relaxed aggregates separate unsatisfiable from sequence_bound.
+- D-074 shadowed rules reported only after runtime replay shows the rule firing.
+
+Open questions for the user: none.
+
+Known issues:
+- All 14 dev loopholes are 1 to 6 actions long; recall on long sequences is untested until the held-out run.
+- The differential test does not catch a mutation in the order of `where`-clause unknowns (a subtle raise-order case);
+  replay would still reject any wrong witness, so it cannot cause a false finding.
+- `nothing_allowed` and `diff` have no replay-based proof when they report "nothing" (both are bounded statements).
+- Carried from session 9: unfiltered tenant-wide sums p99 ≈ 5.3–5.6 ms at 5,000+ priors (M13).
+
+Next session starts at: M5 — EVM ingest (sandboxed Slither `ContractModel`), the template library and the Foundry/
+Halmos/Z3 checkers with complete `Scope` objects; then the templates-only baseline on the dev contract split.

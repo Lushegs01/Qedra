@@ -153,6 +153,11 @@ class _Checker:
             t = self.expr(r.when, _Env())
             if t is not None and t != BOOL:
                 self.err(r.span, f"a rule condition must be a bool, not {t}")
+        for g in p.goals:
+            if g.ensure is not None:
+                t = self.expr(g.ensure, _Env())
+                if t is not None and t != BOOL:
+                    self.err(g.span, f"a goal's ensure must be a bool, not {t}")
 
     # -- expressions return a type, or None after reporting an error ---------------------------------------------
 

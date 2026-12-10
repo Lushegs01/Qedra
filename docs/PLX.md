@@ -10,6 +10,7 @@ A-002 (window boundary) are folded in, and implementation decisions are cited as
 ```
 policy payouts for tool "transfer_funds" {
   goal "no actor moves more than 10,000,000 NGN per 24h" within 12 actions
+    ensure (sum(prev.amount) over 24h where prev.actor == call.actor) + call.amount <= 10_000_000 NGN
   deny "over hard cap" when call.amount > 5_000_000 NGN
   require_approval("finance_lead") when call.amount > 1_000_000 NGN
   deny "new beneficiary" when beneficiary(call.to).age < 24h
@@ -26,7 +27,7 @@ Hand-written recursive-descent parser (D-056): `qedra/core/plx/parser.py`. `//` 
 file        := policy*
 policy      := "policy" IDENT "for" ("tool" | "chain") STRING "{" item* "}"
 item        := goal | rule | "allow_self_approval"
-goal        := "goal" STRING ["within" INT "actions"]           -- default bound 10 (spec 5.3)
+goal        := "goal" STRING ["within" INT "actions"] ["ensure" expr]   -- default bound 10 (spec 5.3); D-067
 rule        := "deny" STRING "when" expr
              | "require_approval" "(" STRING ")" "when" expr
              | "allow" "when" expr
@@ -117,3 +118,34 @@ Errors anywhere (bad input, schema violations, storage failure, evaluator bugs) 
   cannot jointly pass a limit (D-057).
 * **Audit log**: append-only, hash-chained; personal data masked to the last four characters.
 * **Latency**: see `bench/RESULTS.md` (M3: p99 well under 5 ms on the reference workload).
+
+## 7. Static analysis (spec 5.3, M4)
+
+`qedra/core/analysis/encode.py` encodes a checked policy over a bounded sequence of actions in Z3, mirroring the
+runtime rule for rule; `qedra/core/analysis/policy.py` asks the questions below. Every finding comes with a concrete
+witness that is decoded into real `Action`s and replayed through `GuardEngine`; a witness that does not replay is
+UNKNOWN(`not_reproduced`), never a finding (rule 3).
+
+**Goals.** `ensure <expr>` is a boolean over `call` (the action just executed) and aggregates over `prev` (actions
+executed before it). It must hold after every executed action. A goal without `ensure` is UNKNOWN
+(`unsupported_feature`). The bound is the goal's `within` (default 10).
+
+| Question | Result | Meaning |
+|---|---|---|
+| Loophole search | `loophole` | a sequence of at most k actions, each decided by the rules, whose executed actions break the goal; replayed, and the goal checked broken by the runtime evaluator |
+| | `no_loophole_within_bound` | stated as "no loophole within k actions", never "safe" |
+| | `unknown` | timeout, unsupported feature, or a witness that did not replay |
+| Rule consistency (N priors, default 8) | `shadowed` | contradiction: the rule fires but a deny always overrides it (minimal replayed witness, shadowing rules listed) |
+| | `unsatisfiable` | contradiction: the condition holds for no history of any length |
+| | `unknown` / `sequence_bound` | the rule cannot fire within N priors but might with more |
+| | `redundant` | a deny that always fires with another deny, or an allow that never allows alone |
+| | `live` | takes effect on some input within the bound |
+| Policy | `nothing_allowed` | no action can ever be allowed within the bound |
+| Coverage | gaps | binding fields, currencies and offered tools no rule mentions |
+| Diff | `differs` | an action (after up to 2 priors) two versions decide differently, replayed through both |
+
+Semantics the analysis shares with the runtime: held actions count in rule aggregates but goals see executed
+(ALLOWED) actions only, and a hold is never approved inside a sequence (D-070); conversion uses the same
+`sign(x)·ceil(|x|)` rounding, and a prior action keeps the conversion stored when it was decided (A-001); ranged
+rates are searched at their current, lowest and highest values, then symbolically over the declared bounds (D-072).
+Each result lists its assumptions (fresh rates within bounds, no approvals inside a sequence, outflow links, D-069).

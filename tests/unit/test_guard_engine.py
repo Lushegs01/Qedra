@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import itertools
 import json
 import threading
@@ -594,3 +595,18 @@ def test_concurrent_engines_on_one_database_cannot_jointly_exceed_a_limit(tmp_pa
     assert all(r.status is not None for r in results)
     assert len(allowed) == 10  # exactly 10 x 1M fit under the 10M limit, whichever engine decided them
     assert engines[0].store.verify_audit() == []
+
+
+def test_values_below_a_binding_minimum_are_schema_violations() -> None:
+    """D-068: a tool schema's minimum (e.g. amount >= 1 kobo) is enforced before any rule runs."""
+    spec = dict(NGN.fields)
+    spec["amount"] = dataclasses.replace(spec["amount"], minimum=1)
+    floor = Binding(TargetKind.TOOL, TOOL, spec)
+    e = engine('policy p for tool "transfer_funds" { allow when true }', floor)
+    assert e.decide(act(1, "0.01"), ctx(1)).decision.outcome is DecisionOutcome.ALLOW
+    for i, amount in enumerate(("0", "-5"), start=2):
+        d = e.decide(act(i, amount), ctx(i)).decision
+        assert d.outcome is DecisionOutcome.DENY, amount
+        assert d.system_reason is SystemReason.SCHEMA_VIOLATION, amount
+    with pytest.raises(ValueError, match="money and int"):
+        FieldSpec(FieldKind.STR, minimum=1)
