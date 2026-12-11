@@ -1059,6 +1059,8 @@ $ uv run pytest -q tests/unit/test_agent_attacks_guard.py tests/unit/test_guard_
    ok  the hash-chained audit log verifies
 Demo complete: every expectation held.
 ```
+GitHub CI run 48754376811 on `47b6b2a`: job `python` success (529 passed, toolchain and demo tests included), job
+`gateway` success (29 vitest tests).
 Gate items, one by one:
 - Fintech demo, 100% of rule-violating and prompt-injected calls blocked: the injected 4,900,000 NGN transfer and
   the split rent parts are blocked live; across the 11 dev agent-attack cases run through the real Guard, 15/15
