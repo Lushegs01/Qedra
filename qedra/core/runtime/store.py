@@ -171,6 +171,11 @@ class Store:
         return dict(row) if row else None
 
     @staticmethod
+    def release_dedup(conn: Connection, action_id: str) -> None:
+        """Free an action's idempotency key so a new action may take it (on-chain nonce reuse, see the engine)."""
+        conn.execute(update(actions).where(actions.c.id == action_id).values(dedup_key=None))
+
+    @staticmethod
     def by_id(conn: Connection, action_id: str) -> dict[str, Any] | None:
         row = conn.execute(select(actions).where(actions.c.id == action_id)).mappings().first()
         return dict(row) if row else None

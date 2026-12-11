@@ -46,7 +46,15 @@ def target_of(action: Action) -> tuple[TargetKind, str]:
     raise SchemaViolationError(f"Guard does not decide {action.kind} actions")
 
 
-_CHAIN_NAMES = {1: "ethereum", 10: "optimism", 137: "polygon", 8453: "base", 42161: "arbitrum", 11155111: "sepolia"}
+_CHAIN_NAMES = {
+    1: "ethereum",
+    10: "optimism",
+    137: "polygon",
+    8453: "base",
+    42161: "arbitrum",
+    11155111: "sepolia",
+    31337: "anvil",
+}
 
 
 @dataclass(frozen=True, slots=True)

@@ -103,6 +103,8 @@ class SystemReason(StrEnum):
     NO_POLICY = "no_policy"
     CONTEXT_UNAVAILABLE = "context_unavailable"  # the caller's facts (user, beneficiaries, rates) could not be loaded
     INVALID_CALL = "invalid_call"  # the call could not even be represented as an Action (e.g. a float argument)
+    SIMULATION_FAILED = "simulation_failed"  # on-chain: the transaction could not be simulated faithfully (spec 7.2)
+    SIMULATION_REVERTED = "simulation_reverted"  # on-chain: the transaction reverts in simulation; never signed
 
 
 class Decision(BaseModel):

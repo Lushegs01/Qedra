@@ -208,3 +208,9 @@ mismatches, so the check can fail. This is the dev split only: the release gate 
 |---|---|---|---|---|---|---|---|
 | 2026-12-11 | M5 templates-only baseline | dev (20 contract cases) | `32c7297` | 30% / 0% | 0 | 1 / 6 / 13 | $0 |
 | 2026-12-11 | M6 code, templates only (no LLM; paid run not approved) | dev (20 contract cases) | `4a8a727` | 25% / 0% | 0 | 5 / 5 / 10 | $0 |
+
+## Guard on-chain simulation latency (M8, 2026-12-11)
+
+Fork simulation per check (anvil fork node reset to the pinned block, one-transaction block, trace, balances,
+invariants), treasury demo, local anvil chain and fork node, 50 checks: **p50 30.4 ms, p99 36.2 ms, max 36.2 ms**.
+Reported separately from the off-chain decision latency (spec 5.4); forking a remote network adds its RPC latency.

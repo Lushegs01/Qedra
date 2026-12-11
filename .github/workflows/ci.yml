@@ -24,6 +24,12 @@ jobs:
       - name: Build the TS gateway (the payout-agent demo test runs it end to end)
         working-directory: gateway
         run: npm ci && npm run build
+      - name: Install pinned Foundry on the runner (anvil for the on-chain Guard tests; same release and SHA-256 as the analyser image)
+        run: |
+          curl -sSfL -o /tmp/foundry.tgz "https://github.com/foundry-rs/foundry/releases/download/v1.10.1/foundry_v1.10.1_linux_amd64.tar.gz"
+          echo "577ba5548f74748c7e75bd324a98084b8812b1a34001b5c9527c832975ad06bc  /tmp/foundry.tgz" | sha256sum -c -
+          mkdir -p "$HOME/foundry/bin" && tar -xzf /tmp/foundry.tgz -C "$HOME/foundry/bin" && rm /tmp/foundry.tgz
+          echo "$HOME/foundry/bin" >> "$GITHUB_PATH"
       - name: Lint
         run: uv run ruff check . && uv run ruff format --check .
       - name: Type check

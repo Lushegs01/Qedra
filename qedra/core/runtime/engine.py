@@ -34,7 +34,7 @@ from typing import Any
 
 from sqlalchemy import Connection
 
-from qedra.core.models.action import Action, canonical_json
+from qedra.core.models.action import Action, ChainTxTarget, canonical_json
 from qedra.core.models.context import Context, UserFacts
 from qedra.core.models.evidence import RuleBlockEvidence
 from qedra.core.models.rule import RuleRef, SourceSpan
@@ -245,7 +245,8 @@ class GuardEngine:
         dkey = canonical_json(list(dedup)) if dedup else None
         args_hash = identity_hash(action)
         with self.store.tx() as conn:
-            if dkey is not None and (orig := self.store.by_dedup(conn, dkey)) is not None:
+            orig = self.store.by_dedup(conn, dkey) if dkey is not None else None
+            if orig is not None and not self._nonce_free(conn, action, rec, orig, args_hash):
                 return self._repeat(conn, action, ctx, rec, cp, orig, args_hash)
             history = self._history(conn, action.tenant, target, rec.t_us, cp)
             ev = policy.evaluate(rec, history, ctx)
@@ -285,6 +286,22 @@ class GuardEngine:
         self._insert(conn, action, rec, ctx, d, status=Status.DENIED, dkey=None, version=cp.version)
         self._audit(conn, action.tenant, args_hash, rec, cp, d, None, extra={"collides_with": orig["id"]})
         return GuardResult(d, Status.DENIED)
+
+    def _nonce_free(self, conn: Connection, action: Action, rec: Rec, orig: dict[str, Any], args_hash: str) -> bool:
+        """On-chain only: a nonce whose earlier transaction was never signed (denied, rejected, expired) is free.
+
+        The chain itself never consumed that nonce, so the agent must be able to propose a different transaction
+        with it. The earlier record keeps its decision and audit entry; only its claim on the key is released.
+        A nonce held by an ALLOWED or HELD transaction stays taken: a different transaction for it is a collision.
+        """
+        if not isinstance(action.target, ChainTxTarget) or orig["args_hash"] == args_hash:
+            return False
+        if orig["status"] not in {Status.DENIED.value, Status.REJECTED.value, Status.EXPIRED.value}:
+            return False
+        self.store.release_dedup(conn, orig["id"])
+        payload = {"action_id": action.id, "previous": orig["id"], "previous_status": orig["status"]}
+        self.store.append_audit(conn, action.tenant, rec.t_us, "nonce_reused", payload)
+        return True
 
     def _history(  # noqa: PLR0917
         self, conn: Connection, tenant: str, tool: str, now_us: int, cp: CheckedPolicy, exclude: str | None = None
@@ -345,6 +362,26 @@ class GuardEngine:
             expires_us=to_us(ctx.now + self.hold_ttl) if status is Status.HELD else None,
             policy_version=version,
             decision=d.model_dump_json(),
+        )
+
+    def has_prior(self, action: Action) -> bool:
+        """Whether ``decide`` would answer from an earlier action with the same key (a retry or a collision).
+
+        False when there is none, or (on-chain) when the earlier transaction was never signed and differs, so its
+        nonce is free and ``decide`` evaluates the new transaction afresh (see ``_nonce_free``).
+        """
+        dedup = action.dedup_key()
+        if not dedup:
+            return False
+        with self.store.tx() as conn:
+            orig = self.store.by_dedup(conn, canonical_json(list(dedup)))
+        if orig is None:
+            return False
+        freed = {Status.DENIED.value, Status.REJECTED.value, Status.EXPIRED.value}
+        return not (
+            isinstance(action.target, ChainTxTarget)
+            and orig["args_hash"] != identity_hash(action)
+            and orig["status"] in freed
         )
 
     def record_denial(self, action: Action, now: datetime, reason: SystemReason, detail: str) -> GuardResult:

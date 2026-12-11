@@ -62,6 +62,24 @@ the analyser under gVisor (`--runtime runsc`) or in a dedicated VM. This is a pl
 - **Network.** `qedra guard serve` and the mock bank bind to 127.0.0.1 by default; the gateway has no TLS of its
   own and must sit behind a TLS terminator if exposed. The mock bank has no authentication and is for demos only.
 
+## Guard for on-chain transactions (implemented, M8)
+
+- **Nothing is signed before an ALLOW.** `GuardedSigner` wraps the agent's wallet (any function that signs and
+  broadcasts). A DENY returns the reason and the simulated trace; a HOLD returns the action id; an approved hold is
+  re-simulated at the current head before it is signed. Only the exact transaction that was decided is signed.
+- **Simulation is local and isolated.** Each check resets a local anvil fork node to the pinned block and mines one
+  block holding only the proposed transaction, from the impersonated sender. The fork is never broadcast. The RPC
+  client never goes through an environment proxy, so no proxy sees proposed transactions.
+- **Fail closed.** A fork that is not at the pinned block (hash mismatch), a chain id or nonce mismatch, an
+  unreachable node or an undecodable answer deny the transaction (`simulation_failed`); a revert denies it
+  (`simulation_reverted`); an invariant that cannot be evaluated holds it. Decisions older than `max_block_lag`
+  blocks are not signed; a failed send is never retried automatically.
+- **No LLM on the decision path.** `qedra/adapters/evm_tx/` is in the import-graph check, and the treasury demo runs
+  with every LLM entry point replaced by a failing counter.
+- **Not covered** (spec 2A): ordering and MEV between the check and inclusion, compromised signer keys, and the
+  correctness of the registered invariants themselves. Forking a real network needs an archive RPC endpoint the
+  owner provides; the v0.1 demo uses only local nodes.
+
 ## Scope of guarantees
 
 See "What QEDRA does not cover" in `README.md`; it is part of the product definition.

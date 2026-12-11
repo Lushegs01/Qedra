@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.20.0",
     "fastapi>=0.167.0",
+    "pycryptodome>=4.7.0",
     "pydantic>=2.14.4",
     "sqlalchemy>=2.1.10",
     "typer>=0.29.3",

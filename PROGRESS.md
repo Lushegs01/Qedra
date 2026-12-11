@@ -1101,3 +1101,73 @@ Known issues:
 - A real LLM agent has not been run against the proxy (needs an API key or a local model).
 Next session starts at: M8 Guard on-chain: transaction decoding into an Action, fork simulation with anvil at pinned
 blocks, post-state rules, signer wrapper, and the LLM-free tests extended to `qedra/adapters/evm_tx/`.
+
+## Session 14 — 2026-12-11
+Milestone: M8 Guard on-chain (tx decoding, fork simulation at pinned blocks, post-state rules, signer wrapper) — status: done
+Gate evidence:
+- Treasury demo blocked from an invariant-breaking tx with trace shown; safe tx signs (`uv run python examples/treasury-agent/demo.py --latency 50`, exit 0):
+```
+== 1. unsafe swap: 90,000 USDC through the thin pool, no slippage limit ==
+BLOCKED: breaks solvency
+simulated on a fork of block 12 (0x98b90f0132b4fa34…) in 70 ms
+result: success, gas used 95488
+call trace:
+  CALL treasury-bot -> treasury swap
+    CALL treasury -> usdc approve
+    CALL treasury -> thin_pool swap
+      CALL thin_pool -> usdc transferFrom
+      CALL thin_pool -> usdt transfer
+      STATICCALL thin_pool -> usdc balanceOf
+      STATICCALL thin_pool -> usdt balanceOf
+token transfers:
+  usdc: treasury -> thin_pool  90000000000
+  usdt: thin_pool -> treasury  15485106823
+balance changes:
+  treasury: -90000.000000 USDC
+invariants (before -> after):
+  solvency: true -> FALSE
+
+== 2. safe swap: 50,000 USDC through the deep pool, min 49,000 USDT out ==
+SIGNED and mined: 0xe9dc0546b9602c7ce38f487d136091e3331cdbb641894ef62181a455187662f7; treasury solvent on chain: True
+
+== 3. the agent retries the same safe swap ==
+same hash returned, nothing re-sent: True (agent nonce 1)
+
+== 4. USDC approval to a contract that is not an allowed counterparty ==
+HELD: held for approval by cfo: approval required
+CFO approved; Guard re-simulated at block 13: allow
+signed after approval: 0x8740f4109f537d27a9e864609dd3d62e63c268b3f6321305dec941ac6958d45a
+
+fork simulation latency over 50 checks: {'n': 50, 'p50': 30.4, 'p99': 36.2, 'max': 36.2}
+
+all expectations: ok
+```
+- Simulation latency (reported separately from the 5 ms off-chain decision budget, spec 5.4): p50 30.4 ms, p99 36.2 ms, max 36.2 ms over 50 checks (local anvil chain and fork node, fork reset per check).
+- LLM-free invariant extended to `qedra/adapters/evm_tx/`: `DECISION_PATH` in `tests/unit/test_guard_llm_free.py` now includes it (import-graph closure), and `test_treasury_demo_every_expectation_holds_with_zero_llm_calls` runs the demo (allowed, denied and held decisions) with every LLM entry point replaced by a failing counter: zero calls.
+- `uv run ruff check . && uv run ruff format --check .` → `All checks passed!`, `160 files left unchanged`; `uv run mypy` → `Success: no issues found in 131 source files`.
+- Full suite (`QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run pytest -q`): `562 passed in 793.34s (0:13:13)`. After the final trace-naming change: on-chain + all unit tests `518 passed in 55.08s`.
+Work done:
+- `qedra/adapters/evm_tx/`: `rpc.py` (JSON-RPC, no proxy, every failure an `RpcError`), `abi.py` (Keccak selectors, static ABI encode/decode that refuses dirty words, revert reasons), `decode.py` (`ProposedTx` → `Action`, ERC20 decoding to typed money, PLX binding), `simulate.py` (anvil fork reset to the pinned block, hash/chain-id/nonce checks, one-tx block, call trace, Transfer events, balance diffs, invariants pre/post), `trace.py` (plain-text trace), `guard.py` (`ChainGuard`: decide with `ChainFacts`, fail closed, approvals re-simulate), `signer.py` (`GuardedSigner`).
+- Engine: on-chain nonce of a never-signed transaction is freed for the next proposal (D-115, audit `nonce_reused`); `has_prior`; new system reasons `simulation_failed`, `simulation_reverted`; chain 31337 named `anvil`.
+- `examples/treasury-agent/`: contracts, committed bytecode + sandboxed freshness test, `treasury.plx` (spec 5.2 example), demo, README.
+- Tests: `tests/unit/test_evm_tx_abi.py` (11), `tests/integration/test_chain_guard.py` (14: demo LLM-free, revert, drain rule, unevaluable invariant → hold, simulator down, wrong nonce, fork drift, nonce collision, freed nonce, stale decision, failed send, approval re-check + maker-checker, bytecode freshness).
+- CI: pinned Foundry v1.10.1 (SHA-256 checked) installed on the runner for anvil.
+- Docs: TOOLCHAIN_LIMITS F-13/F-14 (anvil), SECURITY.md on-chain section.
+Decisions made:
+- D-113 fork node reset per check, drift/nonce/chain checks, one-tx block.
+- D-114 simulation failure/revert → deny; unevaluable invariant → hold.
+- D-115 on-chain nonce reuse after a never-signed decision.
+- D-116 signer freshness (`max_block_lag`), exactly-once send, no automatic resend.
+- D-117 invariants are view functions; Verify harness reuse deferred.
+- D-118 decoded chain fields; `anvil` chain name.
+- D-119 pycryptodome for Keccak.
+- D-120 committed demo bytecode with freshness test; Foundry on the CI runner.
+Open questions for the user:
+- D-115 refines the spec 5.4 on-chain idempotency rule (a different transaction may reuse a nonce whose earlier transaction was never signed). Confirm or reject.
+Known issues:
+- Spec 7.3 "reusing Verify's property harnesses" as runtime invariants is not implemented (D-117).
+- A stale ALLOW that was never sent stays claimable but every later attempt beyond `max_block_lag` refuses; the operator has no "re-check" endpoint yet (M9 API).
+- No TypeScript/viem signer wrapper yet; Python only.
+- Forking a real network needs an archive RPC endpoint from the owner; untested beyond local anvil.
+- M6 still blocked (paid LLM run declined).
+Next session starts at: M9 — REST API with job queue, dashboard, reports (JSON/MD/HTML/SARIF), GitHub Action, `examples/DEMO.md`.

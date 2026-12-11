@@ -27,7 +27,7 @@ from tests.unit.test_guard_service import LEAD, NEW, OLD, naira
 from tests.unit.test_guard_service import env as env  # noqa: PLC0414 - re-export the fixture
 
 ROOT = Path(__file__).resolve().parents[2]
-DECISION_PATH = ("qedra/core/runtime", "qedra/core/plx", "qedra/adapters/payments")
+DECISION_PATH = ("qedra/core/runtime", "qedra/core/plx", "qedra/adapters/payments", "qedra/adapters/evm_tx")
 FORBIDDEN = "qedra.core.llm"
 
 
