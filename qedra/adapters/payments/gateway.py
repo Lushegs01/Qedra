@@ -77,6 +77,11 @@ class ToolBody(_Body):
     idempotency_key: str | None = Field(default=None, max_length=200)
 
 
+class ExecutedBody(_Body):
+    ok: bool
+    detail: str = Field(default="", max_length=200)
+
+
 def _digest(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
 
@@ -205,5 +210,21 @@ def create_app(  # noqa: PLR0915 - one closure per route keeps each route next t
             raise HTTPException(404, f"no executor registered for {tool}")
         result = _execute(c, action_id, tool, arguments)
         return JSONResponse({"action_id": action_id, "verdict": "allow", "result": result})
+
+    @app.post("/v1/held/{action_id}/claim")
+    def claim(action_id: str, authorization: str | None = Header(default=None)) -> JSONResponse:
+        """Like release, but the caller executes the call itself (the MCP proxy forwards it upstream)."""
+        c = agent(authorization)
+        try:
+            tool, arguments = service.release(c.tenant, action_id, actor=c.agent_id)
+        except ApprovalRefusedError as e:
+            raise HTTPException(409, f"claim refused: {e}") from e
+        return JSONResponse({"action_id": action_id, "verdict": "allow", "tool": tool, "arguments": arguments})
+
+    @app.post("/v1/actions/{action_id}/executed")
+    def executed(action_id: str, body: ExecutedBody, authorization: str | None = Header(default=None)) -> JSONResponse:
+        c = agent(authorization)
+        service.record_execution(c.tenant, action_id, ok=body.ok, detail=body.detail)
+        return JSONResponse({"recorded": True})
 
     return app

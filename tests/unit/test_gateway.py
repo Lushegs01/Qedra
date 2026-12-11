@@ -149,3 +149,20 @@ def test_float_amount_is_denied(gw: Any) -> None:
     r = c.post("/v1/tools/transfer_funds", json=body(1000.5), headers=h(AGENT))  # type: ignore[arg-type]
     assert r.status_code == 403
     assert bank.executed() == []
+
+
+def test_claim_hands_back_arguments_once_and_execution_is_reported(gw: Any) -> None:
+    c, svc, bank, clock = gw
+    r = c.post("/v1/check", json={"tool": "transfer_funds", **body(naira(2_000_000), ref="m")}, headers=h(AGENT))
+    aid = r.json()["action_id"]
+    assert r.status_code == 202
+    clock.now += timedelta(minutes=1)
+    assert c.post(f"/v1/held/{aid}/approve", headers=h(LEAD_T)).status_code == 200
+    cl = c.post(f"/v1/held/{aid}/claim", headers=h(AGENT))
+    assert cl.status_code == 200
+    assert cl.json()["arguments"] == {"amount": naira(2_000_000), "to": OLD, "reference": "m"}
+    assert c.post(f"/v1/held/{aid}/claim", headers=h(AGENT)).status_code == 409
+    assert bank.executed() == []  # claiming executes nothing: the proxy forwards the call itself
+    rep = c.post(f"/v1/actions/{aid}/executed", json={"ok": True}, headers=h(AGENT))
+    assert rep.status_code == 200
+    assert svc.engine.store.audit_entries()[-1]["payload"] == {"action_id": aid, "ok": True, "detail": ""}
