@@ -148,7 +148,7 @@ def run(spec: SandboxSpec) -> SandboxResult:
     finally:
         if spec.source_dir in _STAGED:
             _STAGED.discard(spec.source_dir)
-            shutil.rmtree(spec.source_dir.parent, ignore_errors=True)
+            remove_tree(spec.source_dir.parent)
 
 
 def _run(spec: SandboxSpec) -> SandboxResult:
@@ -181,6 +181,30 @@ def _assert_internal(net: ForkNetwork) -> None:
 
 # Staging copies made by stage_source; run() deletes each one once its container has finished.
 _STAGED: set[Path] = set()
+
+
+def remove_tree(path: Path) -> None:
+    """Delete a directory that sandbox runs wrote into.
+
+    Files the unprivileged sandbox user (65534) created are not deletable by a non-root host user, so when a plain
+    delete is refused the leftovers are removed by a throwaway root container that mounts only the parent folder,
+    with no network. Never raises: a failed cleanup must not change an analysis result.
+    """
+    try:
+        shutil.rmtree(path)
+        return
+    except FileNotFoundError:
+        return
+    except OSError:
+        pass
+    image = os.environ.get("QEDRA_ANALYSER_IMAGE", "qedra-analyser:dev")
+    subprocess.run(
+        ["docker", "run", "--rm", "--network", "none", "--user", "0", "--entrypoint", "rm",
+         "-v", f"{path.parent.resolve()}:/w", image, "-rf", f"/w/{path.name}"],
+        capture_output=True, check=False, timeout=120,
+    )  # fmt: skip
+    shutil.rmtree(path, ignore_errors=True)
+
 
 DEFAULT_STAGE_IGNORE = (".git", "out", "cache", "node_modules", "broadcast")
 

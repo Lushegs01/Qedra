@@ -15,7 +15,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import tempfile
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -24,7 +23,7 @@ from typing import Any
 
 from qedra.adapters.evm_code.foundry import ANALYSER_IMAGE, FORGE_MIN_CPUS, FOUNDRY_SANDBOX_ENV
 from qedra.adapters.evm_code.slither import ContractFacts
-from qedra.sandbox.docker import SandboxSpec, run, stage_source
+from qedra.sandbox.docker import SandboxSpec, remove_tree, run, stage_source
 
 TEST_FUNCTION = re.compile(r"^(test|invariant|check|prove|statefulFuzz)")  # Foundry, Halmos, Kontrol prefixes
 
@@ -165,7 +164,7 @@ def compile_project(
         )
     )
     if res.timed_out or res.exit_code != 0:
-        shutil.rmtree(out, ignore_errors=True)
+        remove_tree(out)
     if res.timed_out:
         raise IngestError(f"forge build timed out after {timeout_s}s")
     if res.exit_code != 0:
@@ -314,7 +313,7 @@ def ingest(project: Path, *, solc: str, image: str = ANALYSER_IMAGE, paths: Sequ
     try:
         return load_model(artifacts, solc, stderr)
     finally:
-        shutil.rmtree(artifacts.parent if artifacts.name == "artifacts" else artifacts, ignore_errors=True)
+        remove_tree(artifacts.parent if artifacts.name == "artifacts" else artifacts)
 
 
 def with_slither_facts(model: ContractModel, facts: Mapping[str, ContractFacts]) -> ContractModel:

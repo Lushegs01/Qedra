@@ -21,7 +21,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -31,7 +30,7 @@ from typing import Any
 
 from qedra.adapters.evm_code.foundry import ANALYSER_IMAGE, FOUNDRY_SANDBOX_ENV
 from qedra.core.models.scope import Assumption, Scope
-from qedra.sandbox.docker import SandboxResult, SandboxSpec, run, stage_source
+from qedra.sandbox.docker import SandboxResult, SandboxSpec, remove_tree, run, stage_source
 
 HALMOS_VERSION = "0.3.3"
 HALMOS_BIN = "/opt/halmos/bin/halmos"
@@ -261,7 +260,7 @@ def halmos_test(
     try:
         return _halmos_result(res, report, config, timeout_s)
     finally:
-        shutil.rmtree(outdir, ignore_errors=True)
+        remove_tree(outdir)
 
 
 def _halmos_result(res: SandboxResult, report: Path, config: HalmosConfig, timeout_s: float) -> HalmosRun:

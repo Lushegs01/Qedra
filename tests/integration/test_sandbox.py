@@ -175,3 +175,32 @@ def test_positive_control_unsandboxed_container_has_egress() -> None:
     if "CONNECTED" not in r.stdout:
         pytest.skip(f"host has no direct egress; network-block tests are structural only: {r.stdout.strip()}")
     assert "CONNECTED" in r.stdout
+
+
+def test_remove_tree_falls_back_to_a_root_container(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A non-root host user cannot delete files the sandbox user wrote; remove_tree must still clean them up."""
+    import shutil  # noqa: PLC0415
+
+    from qedra.sandbox import docker as dmod  # noqa: PLC0415
+
+    out = tmp_path / "out"
+    out.mkdir()
+    out.chmod(0o777)
+    r = run(SandboxSpec(image=IMAGE, command=("python", "-c", "import os; os.makedirs('/out/a/b'); "
+                                              "open('/out/a/b/f', 'w').write('x')"), output_dir=out))  # fmt: skip
+    assert r.exit_code == 0, r.stderr
+    assert (out / "a/b/f").exists()
+    real = shutil.rmtree
+    calls: list[str] = []
+
+    def refuse_first(path: object, *a: object, **k: object) -> None:
+        if not calls:
+            calls.append("refused")
+            raise PermissionError("simulated: owned by the sandbox user")
+        real(path, *a, **k)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(dmod.shutil, "rmtree", refuse_first)
+    monkeypatch.setenv("QEDRA_ANALYSER_IMAGE", IMAGE)
+    dmod.remove_tree(out)
+    assert calls == ["refused"]
+    assert not out.exists()

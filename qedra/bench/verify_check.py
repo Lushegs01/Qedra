@@ -49,6 +49,7 @@ from qedra.bench.split import select
 from qedra.core.llm.client import client_from_env
 from qedra.core.models.scope import BugRequirement, Scope
 from qedra.core.models.verdict import Outcome
+from qedra.sandbox.docker import remove_tree
 
 CASES = Path(__file__).resolve().parents[2] / "bench" / "cases" / "contracts"
 
@@ -185,6 +186,7 @@ def _scratch(root: Path) -> Iterator[None]:
         yield
     finally:
         tempfile.tempdir = saved
+        remove_tree(root)  # sandbox-written files a non-root user cannot delete directly
 
 
 def check_case(
@@ -195,7 +197,10 @@ def check_case(
     case = load_contract_case(case_dir)
     res = CaseResult(case.id, case.category, case.economic, case.origin)
     start = time.monotonic()
-    with tempfile.TemporaryDirectory(prefix=f"qedra-verify-{case.id}-") as tmp_s, _scratch(Path(tmp_s) / "t"):
+    with (
+        tempfile.TemporaryDirectory(prefix=f"qedra-verify-{case.id}-", ignore_cleanup_errors=True) as tmp_s,
+        _scratch(Path(tmp_s) / "t"),
+    ):
         try:
             scan, patched, exploit, test_path, test_name, solc = _projects(case, case_dir, Path(tmp_s))
             cfg = ScanConfig(solc=solc, **(cfg_kwargs or {}))

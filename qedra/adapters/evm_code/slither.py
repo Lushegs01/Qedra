@@ -22,14 +22,13 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from qedra.adapters.evm_code.foundry import ANALYSER_IMAGE, FOUNDRY_SANDBOX_ENV
-from qedra.sandbox.docker import SandboxResult, SandboxSpec, run, stage_source
+from qedra.sandbox.docker import SandboxResult, SandboxSpec, remove_tree, run, stage_source
 
 SLITHER_VERSION = "0.11.6"
 SOLC_SELECT_VERSION = "1.2.0"
@@ -336,7 +335,7 @@ def _report(res: SandboxResult, path: Path, what: str, timeout_s: float) -> str:
     try:
         return _read_report(res, path, what, timeout_s)
     finally:
-        shutil.rmtree(path.parent, ignore_errors=True)
+        remove_tree(path.parent)
 
 
 def _read_report(res: SandboxResult, path: Path, what: str, timeout_s: float) -> str:
