@@ -1,0 +1,48 @@
+{
+  "target_kind": "chain",
+  "target": "anvil",
+  "fields": {
+    "function": {
+      "kind": "str",
+      "required": true,
+      "pii": false,
+      "assets": [],
+      "currency_field": null,
+      "amount_format": "minor",
+      "minimum": null
+    },
+    "token": {
+      "kind": "str",
+      "required": true,
+      "pii": false,
+      "assets": [],
+      "currency_field": null,
+      "amount_format": "minor",
+      "minimum": null
+    },
+    "recipient": {
+      "kind": "str",
+      "required": false,
+      "pii": false,
+      "assets": [],
+      "currency_field": null,
+      "amount_format": "minor",
+      "minimum": null
+    },
+    "amount": {
+      "kind": "money",
+      "required": false,
+      "pii": false,
+      "assets": [
+        "USDC",
+        "USDT"
+      ],
+      "currency_field": "token",
+      "amount_format": "minor",
+      "minimum": null
+    }
+  },
+  "accounts": {
+    "treasury": "USDC"
+  }
+}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Annotated
 
@@ -18,8 +19,10 @@ from qedra.core.models.money import Money
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 guard = typer.Typer(no_args_is_help=True, help="Guard: pre-execution firewall for agents that move money.")
 mockbank = typer.Typer(no_args_is_help=True, help="The mock bank used by tests and demos (no real money).")
+policy = typer.Typer(no_args_is_help=True, help="Static analysis of PLX policies (Z3): consistency, loopholes.")
 app.add_typer(guard, name="guard")
 app.add_typer(mockbank, name="mock-bank")
+app.add_typer(policy, name="policy")
 
 
 @app.callback()
@@ -59,6 +62,210 @@ def mock_bank_serve(
         acct, name = b.split("=", 1)
         bank.register_beneficiary(acct, "000", name)
     uvicorn.run(create_bank_app(bank), host=host, port=port, log_level="warning")
+
+
+# ---- Verify ------------------------------------------------------------------------------------------------------
+
+
+@app.command()
+def scan(  # noqa: PLR0917 - one option per scan setting
+    path: Annotated[Path, typer.Argument(exists=True, file_okay=False, help="Foundry project")],
+    fixture: Annotated[str | None, typer.Option(help="Test contract whose setUp() deploys the system")] = None,
+    test_path: Annotated[list[str] | None, typer.Option(help="Only compile these files (and imports)")] = None,
+    out: Annotated[Path, typer.Option(help="Report directory")] = Path("qedra-report"),
+    invariant_runs: Annotated[int, typer.Option(help="Fuzzer runs per property")] = 512,
+    halmos_timeout: Annotated[float, typer.Option(help="Seconds per symbolic check")] = 600.0,
+    solc: Annotated[str | None, typer.Option(help="solc path inside the analyser image")] = None,
+    fix: Annotated[
+        Path | None, typer.Option(exists=True, help="A fix to re-check (fix.json: explanation, edits)")
+    ] = None,
+    fail_on_violated: Annotated[bool, typer.Option(help="Exit 1 when any property is VIOLATED")] = True,
+) -> None:
+    """Scan a Foundry project with the property templates (no LLM). Writes JSON, Markdown, HTML and SARIF."""
+    from qedra.adapters.evm_code.foundry import ANALYSER_IMAGE  # noqa: PLC0415 - keep `qedra --help` fast
+    from qedra.adapters.evm_code.project import DEFAULT_SOLC, SuppliedFix, scan_project  # noqa: PLC0415
+    from qedra.adapters.evm_code.scan import ScanConfig  # noqa: PLC0415
+    from qedra.report import verify as vr  # noqa: PLC0415
+
+    cfg = ScanConfig(solc=solc or DEFAULT_SOLC, image=ANALYSER_IMAGE, invariant_runs=invariant_runs,
+                     halmos_timeout_s=halmos_timeout)  # fmt: skip
+    reports = scan_project(path, cfg, fixture=fixture, paths=tuple(test_path or ()),
+                           fix=SuppliedFix.load(fix) if fix else None,
+                           progress=lambda m: typer.echo(f"qedra: {m}", err=True))  # fmt: skip
+    out.mkdir(parents=True, exist_ok=True)
+    root = Path.cwd()
+    prefix = _rel(path, root)
+    runs = []
+    for r in reports:
+        stem = out / r.fixture
+        stem.with_suffix(".json").write_text(r.to_json())
+        stem.with_suffix(".md").write_text(vr.to_markdown(r))
+        stem.with_suffix(".html").write_text(vr.to_html(r))
+        if r.poc_source:
+            (out / f"{r.fixture}.QedraPoc.t.sol").write_text(r.poc_source)
+        runs.append(vr.to_sarif(r, uri_prefix=prefix)["runs"][0])
+        typer.echo(vr.to_markdown(r))
+    doc = {"$schema": vr.SARIF_SCHEMA, "version": "2.1.0", "runs": runs}
+    (out / "qedra.sarif").write_text(json.dumps(doc, indent=2))
+    if fail_on_violated and any(p.outcome == "VIOLATED" for r in reports for p in r.properties):
+        raise typer.Exit(1)
+
+
+def _rel(path: Path, root: Path) -> str:
+    try:
+        rel = path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return ""
+    return "" if rel == "." else rel + "/"
+
+
+@app.command()
+def prove(
+    path: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
+    property_: Annotated[str, typer.Option("--property", help="The property, in English")],
+) -> None:
+    """Prove a property written in English (needs the LLM stage; not available in v0.1)."""
+    typer.echo(
+        "qedra prove: not available in this build. Turning an English property into a checkable harness is the LLM "
+        "proposer's job (spec 5.5), and the LLM stage has not been run or validated (M6 is blocked). Use "
+        "`qedra scan` for the template library.",
+        err=True,
+    )
+    raise typer.Exit(2)
+
+
+# ---- policies ----------------------------------------------------------------------------------------------------
+
+
+def _checked(file: Path, tools: Path | None, overlay: Path | None, binding: Path | None) -> object:
+    from qedra.adapters.payments.schema_import import import_mcp_tools, import_openapi, parse_overlay  # noqa: PLC0415
+    from qedra.core.plx.binding_file import load_binding  # noqa: PLC0415
+    from qedra.core.plx.parser import parse_one  # noqa: PLC0415
+    from qedra.core.plx.types import check  # noqa: PLC0415
+
+    pol = parse_one(file.read_text())
+    if binding is not None:
+        return check(pol, load_binding(binding))
+    if tools is None:
+        raise typer.BadParameter("give --tools (MCP or OpenAPI schema) or --binding (binding JSON)")
+    doc = json.loads(tools.read_text())
+    ov = parse_overlay(json.loads(overlay.read_text())) if overlay else None
+    reps = import_openapi(doc, ov) if "openapi" in doc else import_mcp_tools(doc, ov)
+    found = {r.tool: r.binding for r in reps}
+    if pol.target not in found:
+        raise typer.BadParameter(f"policy targets {pol.target!r}; the schema defines {sorted(found)}")
+    return check(pol, found[pol.target])
+
+
+def _policy_run(  # noqa: PLR0917
+    files: list[Path], manifest: Path | None, tools: Path | None, overlay: Path | None, binding: Path | None,
+    facts: Path | None, bound: int, out: Path | None, sarif_path: Path | None, loopholes: bool,
+) -> None:  # fmt: skip
+    from qedra.core.plx.types import CheckedPolicy  # noqa: PLC0415
+    from qedra.report import policy as pr  # noqa: PLC0415
+
+    jobs: list[tuple[Path, Path | None, Path | None, Path | None, Path | None]] = []
+    if manifest is not None:
+        base = manifest.parent
+        for e in json.loads(manifest.read_text())["policies"]:
+            opts = {k: (base / e[k] if e.get(k) else None) for k in ("tools", "overlay", "binding", "facts")}
+            jobs.append((base / e["file"], opts["tools"], opts["overlay"], opts["binding"], opts["facts"]))
+    jobs += [(f, tools, overlay, binding, facts) for f in files]
+    if not jobs:
+        raise typer.BadParameter("give policy files or --manifest")
+    root = Path.cwd()
+    reports = []
+    for f, t, o, b, fa in jobs:
+        cp = _checked(f, t, o, b)
+        assert isinstance(cp, CheckedPolicy)  # noqa: S101 - _checked returns one
+        an = pr.FactsFile.model_validate_json(fa.read_text()).facts() if fa else pr.FactsFile().facts()
+        rep = pr.analyse(cp, pr.relpath(f, root), an, n_max=bound, loopholes=loopholes)
+        reports.append(rep)
+        typer.echo(pr.to_markdown(rep))
+        if out is not None:
+            out.mkdir(parents=True, exist_ok=True)
+            (out / f"{f.stem}.policy.json").write_text(rep.to_json())
+            (out / f"{f.stem}.policy.md").write_text(pr.to_markdown(rep))
+    if sarif_path is not None:
+        sarif_path.write_text(json.dumps(pr.sarif([(r, r.file) for r in reports]), indent=2))
+    if any(r.problems for r in reports):
+        raise typer.Exit(1)
+
+
+_Files = Annotated[list[Path] | None, typer.Argument(help="PLX policy files")]
+_Manifest = Annotated[Path | None, typer.Option(exists=True, help="JSON list of policies with their schemas")]
+_Tools = Annotated[Path | None, typer.Option(exists=True, help="MCP tools or OpenAPI document")]
+_Overlay = Annotated[Path | None, typer.Option(exists=True, help="Money/PII overlay for the tool schema")]
+_Binding = Annotated[Path | None, typer.Option(exists=True, help="Binding JSON (chain policies)")]
+_Facts = Annotated[Path | None, typer.Option(exists=True, help="Rates and allowlists for the analysis")]
+_Bound = Annotated[int, typer.Option(help="Prior actions considered for consistency (spec 5.3 default 8)")]
+_Out = Annotated[Path | None, typer.Option(help="Directory for JSON and Markdown reports")]
+_Sarif = Annotated[Path | None, typer.Option("--sarif", help="Write SARIF 2.1.0 here")]
+
+
+@policy.command("check")
+def policy_check(  # noqa: PLR0917
+    files: _Files = None, manifest: _Manifest = None, tools: _Tools = None, overlay: _Overlay = None,
+    binding: _Binding = None, facts: _Facts = None, bound: _Bound = 8, out: _Out = None, sarif: _Sarif = None,
+) -> None:  # fmt: skip
+    """Consistency (contradictions, dead and redundant rules), coverage gaps, and loopholes against stated goals."""
+    _policy_run(files or [], manifest, tools, overlay, binding, facts, bound, out, sarif, loopholes=True)
+
+
+@policy.command("loopholes")
+def policy_loopholes(  # noqa: PLR0917
+    files: _Files = None, manifest: _Manifest = None, tools: _Tools = None, overlay: _Overlay = None,
+    binding: _Binding = None, facts: _Facts = None, bound: _Bound = 8, out: _Out = None, sarif: _Sarif = None,
+) -> None:  # fmt: skip
+    """Search for call sequences every rule allows that break a stated goal; each one is replayed through Guard."""
+    _policy_run(files or [], manifest, tools, overlay, binding, facts, bound, out, sarif, loopholes=True)
+
+
+@policy.command("draft")
+def policy_draft(
+    sop: Annotated[Path, typer.Option(exists=True)], tools: Annotated[Path, typer.Option(exists=True)]
+) -> None:
+    """Draft a PLX policy from an SOP document (LLM; milestone M11, not available in v0.1)."""
+    typer.echo("qedra policy draft: not available in this build (milestone M11; needs the LLM stage).", err=True)
+    raise typer.Exit(2)
+
+
+# ---- benchmark ---------------------------------------------------------------------------------------------------
+
+
+@app.command(context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
+def bench(
+    ctx: typer.Context,
+    suite: Annotated[str, typer.Argument(help="contracts | policies | analysis | agents | latency | reproduce")],
+) -> None:
+    """Run a benchmark harness on the dev split (extra arguments are passed through)."""
+    from qedra.bench import (  # noqa: PLC0415
+        agent_check,
+        analysis_check,
+        latency,
+        reproduce_all,
+        runtime_check,
+        verify_check,
+    )
+
+    args = list(ctx.args)
+    if suite == "contracts":
+        code = verify_check.main(args)
+    elif suite == "policies":
+        code = runtime_check.main()
+    elif suite == "analysis":
+        code = analysis_check.main()
+    elif suite == "agents":
+        code = agent_check.main()
+    elif suite == "latency":
+        sys.argv = ["qedra bench latency", *args]
+        latency.main()
+        code = 0
+    elif suite == "reproduce":
+        code = reproduce_all.main(args)
+    else:
+        raise typer.BadParameter(f"unknown suite {suite!r}")
+    raise typer.Exit(code)
 
 
 if __name__ == "__main__":

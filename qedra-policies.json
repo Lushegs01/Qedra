@@ -1,0 +1,7 @@
+{
+  "policies": [
+    {"file": "examples/payout-agent/naive.plx", "tools": "examples/payout-agent/tools.json", "overlay": "examples/payout-agent/overlay.json"},
+    {"file": "examples/payout-agent/fixed.plx", "tools": "examples/payout-agent/tools.json", "overlay": "examples/payout-agent/overlay.json"},
+    {"file": "examples/treasury-agent/treasury.plx", "binding": "examples/treasury-agent/binding.json", "facts": "examples/treasury-agent/facts.json"}
+  ]
+}
