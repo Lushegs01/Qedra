@@ -101,6 +101,8 @@ class SystemReason(StrEnum):
     APPROVAL_REJECTED = "approval_rejected"
     SCHEMA_VIOLATION = "schema_violation"
     NO_POLICY = "no_policy"
+    CONTEXT_UNAVAILABLE = "context_unavailable"  # the caller's facts (user, beneficiaries, rates) could not be loaded
+    INVALID_CALL = "invalid_call"  # the call could not even be represented as an Action (e.g. a float argument)
 
 
 class Decision(BaseModel):

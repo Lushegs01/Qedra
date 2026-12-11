@@ -344,6 +344,20 @@ class GuardEngine:
             decision=d.model_dump_json(),
         )
 
+    def record_denial(self, action: Action, now: datetime, reason: SystemReason, detail: str) -> GuardResult:
+        """Deny ``action`` without evaluating a policy (the caller could not supply what a decision needs).
+
+        Stored and audit-logged like any early deny, never counted in aggregates. Fails closed like ``decide``.
+        """
+        ctx = Context(now=now)
+        with self._lock:
+            try:
+                d = _system_deny(action.id, now, reason, detail)
+                return self._store_early_deny(action, ctx, d, target_of(action)[1])
+            except Exception:
+                log.exception("could not record the denial of action %s", action.id)
+                return self._engine_error(action, ctx)
+
     def _store_early_deny(self, action: Action, ctx: Context, d: Decision, target: str) -> GuardResult:
         """A DENY decided before evaluation (no policy, schema violation). Stored, audited, never counted."""
         rec = Rec(action.id, to_us(ctx.now), action.actor.id, target, {})
