@@ -121,8 +121,75 @@ Notes:
 - Two Halmos counterexamples (`qa-readonly-reentrancy`, `qa-uups-unauthorized-upgrade` no_free_lunch) did not
   replay concretely and are UNKNOWN(`not_reproduced`), as rule 3 requires.
 
+## Verify templates-only, M6 code (2026-12-11)
+
+`python -m qedra.bench.verify_check --split dev --jobs 2 --budget-s 2400 --halmos-timeout-s 600` on the same 20
+dev cases (held-out not opened), code at `4a8a727` plus the bench wiring of `a2bf5e9`. Templates only, no LLM,
+cost $0. Differs from the M5 run in two ways: the harness change D-101 (`makeAddr` gives a concrete address, so
+Halmos now runs on fixtures that call it; H-15), and a 600 s Halmos timeout per check instead of 300 s. Raw output:
+`bench/runs/m6-dev-templates-only.json` and `.log`.
+
+**The paid LLM run of M6 was not approved by the owner (2026-12-11), so no LLM recall exists yet.** This run is
+the templates-only reference that any later LLM run on this code is compared with.
+
+| Metric | M5 (`32c7297`) | M6 code, templates only |
+|---|---|---|
+| Recall, overall | 6/20 (30%) | **5/20 (25%)** |
+| Recall, economic | 0/7 | **0/7** |
+| Recall, public / authored | 1/8 / 5/12 | 1/8 / 4/12 |
+| Case outcomes P / V / U (D-089) | 1 / 6 / 13 | 5 / 5 / 10 |
+| Applicable property verdicts P / V / U | 3 / 7 / 20 | 8 / 6 / 16 |
+| UNKNOWN reasons (all properties) | out_of_scope 103, tool_error 19, timeout 3, unsupported 3, not_reproduced 2 | out_of_scope 103, tool_error 15, unsupported 4, timeout 3, not_reproduced 1 |
+| **False PROVEN** | **0** | **0** |
+| Scope gaps / PROVENs | 1 / 3 | **6 / 8** |
+| VIOLATED whose PoC the patch does not repair | 0 | 0 |
+| Median time per case / cost | 49 s / $0 | 297 s / $0 |
+
+What changed and why:
+- **Four economic or reentrancy cases moved from UNKNOWN to PROVEN** (`qa-governance-flash-vote`,
+  `qa-lending-donation-liquidation`, `qa-lending-spot-oracle`, `qa-readonly-reentrancy`): Halmos now completes on
+  them. Every one of these PROVENs is classified a **scope gap**, not a false PROVEN: each holds only for one or two
+  symbolic attacker transactions with `attacker_callbacks_make_no_calls`, and each known exploit needs an attacker
+  contract whose callback acts (flash-loan callback, reentrant call) or a longer sequence. The machine check of
+  section 11 did its job on all six.
+- **Scope-gap warning (section 11): 6 of 8 PROVENs (75%) are scope gaps, far above the 10% threshold.** The default
+  bounds (1–2 transactions, callbacks that make no calls) are too tight for the economic and reentrancy classes;
+  a PROVEN here says little about them. Raising them is a Halmos-cost question to settle before M12.
+- **One case lost: `qa-amm-k-invariant`.** The fuzzer found it at 512 runs in M5 and misses it now; at 8,192
+  runs it finds it again (checked by hand, not used for this table). Fuzzing is seeded, and D-101 changed the
+  accounts' addresses, so the sequence the fuzzer explores changed: the M5 find was partly seed luck. Fuzz
+  recall at 512 runs is therefore not stable to ±1 case.
+- Halmos `tool_error`s fell from 19 to 15. Three Damn Vulnerable DeFi fixtures (`dvd-free-rider`, `dvd-shards`,
+  `dvd-wallet-mining`) still fail under Halmos for reasons other than `makeAddr` (not yet diagnosed);
+  `dvd-puppet`'s setUp still fails (known issue).
+- 10 of 20 cases are UNKNOWN (50%); a held-out run like this would be INVALID under the 40% rule of section 11.
+
+| Case | Economic | Outcome | Found by | Other applicable properties | Seconds |
+|---|---|---|---|---|---|
+| dvd-abi-smuggling | no | UNKNOWN | - | no_free_lunch=UNKNOWN(unsupported_feature) | 977 |
+| dvd-backdoor | no | UNKNOWN | - | no_free_lunch=UNKNOWN(timeout), ownership_integrity=UNKNOWN(timeout) | 1230 |
+| dvd-compromised | yes | UNKNOWN | - | no_free_lunch=UNKNOWN(unsupported_feature), access_control_admin=UNKNOWN(unsupported_feature) | 1576 |
+| dvd-free-rider | yes | UNKNOWN | - | no_free_lunch=UNKNOWN(tool_error), amm_constant_product=UNKNOWN(tool_error) | 62 |
+| dvd-puppet | yes | UNKNOWN | - | - | 16 |
+| dvd-shards | yes | UNKNOWN | - | no_free_lunch=UNKNOWN(tool_error), ownership_integrity=UNKNOWN(tool_error) | 62 |
+| dvd-unstoppable | no | VIOLATED | erc3156_liveness | no_free_lunch=UNKNOWN(tool_error), ownership_integrity=UNKNOWN(tool_error), erc4626_depositor_protection=UNKNOWN(unsupported_feature) | 58 |
+| dvd-wallet-mining | no | UNKNOWN | - | no_free_lunch=UNKNOWN(tool_error), proxy_implementation_integrity=UNKNOWN(tool_error) | 47 |
+| qa-amm-k-invariant | no | UNKNOWN | - | no_free_lunch=UNKNOWN(timeout) | 436 |
+| qa-dos-refund-push | no | UNKNOWN | - | - | 7 |
+| qa-governance-flash-vote | yes | PROVEN | - | no_free_lunch=PROVEN [scope_gap] | 694 |
+| qa-lending-donation-liquidation | yes | PROVEN | - | no_free_lunch=PROVEN [scope_gap] | 768 |
+| qa-lending-spot-oracle | yes | PROVEN | - | no_free_lunch=PROVEN [scope_gap], ownership_integrity=PROVEN [unrelated] | 1680 |
+| qa-readonly-reentrancy | no | PROVEN | - | no_free_lunch=PROVEN [scope_gap] | 621 |
+| qa-reentrancy-withdraw | no | PROVEN | - | no_free_lunch=PROVEN [scope_gap] | 27 |
+| qa-signature-replay | no | UNKNOWN | - | no_free_lunch=UNKNOWN(not_reproduced) | 587 |
+| qa-tx-origin-auth | no | VIOLATED | no_free_lunch | ownership_integrity=PROVEN [unrelated] | 158 |
+| qa-unchecked-transfer-return | no | VIOLATED | no_free_lunch | - | 13 |
+| qa-unprotected-mint | no | VIOLATED | no_free_lunch | - | 14 |
+| qa-uups-unauthorized-upgrade | no | VIOLATED | ownership_integrity, proxy_implementation_integrity | no_free_lunch=PROVEN [scope_gap] | 655 |
+
 ## Runs
 
 | Date | Run | Split | Code | Recall (overall / economic) | False PROVEN | P / V / U (cases) | Cost |
 |---|---|---|---|---|---|---|---|
 | 2026-12-11 | M5 templates-only baseline | dev (20 contract cases) | `32c7297` | 30% / 0% | 0 | 1 / 6 / 13 | $0 |
+| 2026-12-11 | M6 code, templates only (no LLM; paid run not approved) | dev (20 contract cases) | `4a8a727` | 25% / 0% | 0 | 5 / 5 / 10 | $0 |

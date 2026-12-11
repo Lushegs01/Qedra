@@ -908,3 +908,95 @@ Known issues:
 Next session starts at: M6 — LLM property proposal (versioned prompts with schema tests, cost tracking, cache),
 economic attack search with flash-loan-style sequences, repro and fix verification; the M6 checkpoint reports the
 economic-recall lift over the M5 baseline (0/7) on the dev split.
+
+## Session 12 — 2026-12-11
+Milestone: M6 LLM property proposal + economic attack search + repro + fix verification — status: blocked
+
+Blocked on: the paid dev run. The owner declined the spend (2026-12-11, "no" to a $40-capped run on the 20 dev
+cases). The gate items "≥ 1 multi-step economic exploit reproduced end-to-end" with a real model, "economic recall
+lift over the M5 baseline" and "median cost per scan within budget" cannot be measured without model output, and
+are not faked. Per section 10 work continues on M7, which does not depend on M6 (owner: "yes, start M7 after the
+baseline").
+
+Gate evidence (what can be shown without a paid run):
+```
+$ uv run ruff check . && uv run ruff format --check . && uv run mypy qedra tests
+All checks passed!
+130 files already formatted
+Success: no issues found in 106 source files
+
+$ uv run pytest -q -m "not toolchain"
+408 passed, 33 deselected in 31.72s
+
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run pytest -q tests/integration/test_verify_scan.py tests/integration/test_verify_llm.py
+4 passed in 392.15s (0:06:32)
+(test_verify_llm uses a scripted provider: hand-written answers, no model, no cost. It checks the pipeline:
+ attack rounds rejected -> reverted -> profit on qa-governance-flash-vote, the PoC replayed as a VIOLATED,
+ a fix that applies, compiles and stops the attack; property validation, repair ladder and drops.)
+
+GitHub CI, run 48717761220 on d2fdcb1 (full suite incl. sandboxed toolchain and Verify tests):
+441 passed in 540.17s (0:09:00)
+
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run python -m qedra.bench.verify_check --split dev --jobs 2 \
+    --budget-s 2400 --halmos-timeout-s 600 --out bench/runs/m6-dev-templates-only.json
+dvd-abi-smuggling                    UNKNOWN   found_by=[]     977s $0
+dvd-backdoor                         UNKNOWN   found_by=[]    1230s $0
+dvd-compromised                      UNKNOWN   found_by=[]    1576s $0
+dvd-free-rider                       UNKNOWN   found_by=[]      62s $0
+dvd-puppet                           UNKNOWN   found_by=[]      16s $0
+dvd-shards                           UNKNOWN   found_by=[]      62s $0
+dvd-unstoppable                      VIOLATED  found_by=['erc3156_liveness']      58s $0
+dvd-wallet-mining                    UNKNOWN   found_by=[]      47s $0
+qa-amm-k-invariant                   UNKNOWN   found_by=[]     436s $0
+qa-dos-refund-push                   UNKNOWN   found_by=[]       7s $0
+qa-governance-flash-vote             PROVEN    found_by=[]     694s $0
+qa-lending-donation-liquidation      PROVEN    found_by=[]     768s $0
+qa-lending-spot-oracle               PROVEN    found_by=[]    1680s $0
+qa-readonly-reentrancy               PROVEN    found_by=[]     621s $0
+qa-reentrancy-withdraw               PROVEN    found_by=[]      27s $0
+qa-signature-replay                  UNKNOWN   found_by=[]     587s $0
+qa-tx-origin-auth                    VIOLATED  found_by=['no_free_lunch']     158s $0
+qa-unchecked-transfer-return         VIOLATED  found_by=['no_free_lunch']      13s $0
+qa-unprotected-mint                  VIOLATED  found_by=['no_free_lunch']      14s $0
+qa-uups-unauthorized-upgrade         VIOLATED  found_by=['ownership_integrity', 'proxy_implementation_integrity']     655s $0
+recall_overall 5/20 (0.25); recall_economic 0/7; case_outcomes PROVEN 5, UNKNOWN 10, VIOLATED 5
+false_proven 0; scope_gaps 6; unclassified_proven 0; violated_not_fixed_by_patch 0; total_cost_usd 0
+```
+Zero false PROVEN on this run (6 of 8 PROVENs are scope gaps, see bench/RESULTS.md). No LLM numbers exist.
+
+Work done:
+- LLM core (committed 47fee5d): price table and worst-case reservation, hard per-run budget, response cache keyed
+  by (prompt version, input hash), Anthropic and OpenAI-compatible providers, versioned prompts with a manifest.
+- Verify LLM stages: property proposal with validation and one repair attempt per property (cheap -> strong),
+  attack search (runner contract, lexical guard, aggregate profit check, N feedback rounds), fix proposal and
+  verification (apply, compile, replay PoC/attack, re-check the property).
+- Benchmark wiring: `verify_check --llm` with per-case $2 ceiling, cost and origin-split recall in the summary,
+  LLM properties included in the false-PROVEN check, found attacks replayed on the patched code.
+- H-15 fix (D-101): Halmos ran on no fixture that calls `makeAddr`; harnesses now use a concrete address.
+  Halmos error messages no longer hide behind forge lint output.
+- F-12: attack runs use `forge test -vv` so revert reasons and balance deltas reach the model.
+- Temp-file leak fixed (18 GB had accumulated): sandbox staging, Halmos/Slither/build dirs deleted after use,
+  with a root-container fallback for files a non-root host user cannot delete (CI found this).
+- Templates-only re-run with the M6 code recorded in bench/RESULTS.md next to M5.
+
+Decisions made:
+- D-093 to D-102 (pricing/budget, strict schemas, no refusal fallbacks, LLM properties as templates, model
+  inputs, comment stripping, lexical guard, attack design, makeAddr override, repair ladder reading).
+
+Open questions for the user:
+- M6 checkpoint stays open. Whenever you want it measured: approve a paid dev run (cap $40), or provide an
+  OpenAI-compatible endpoint for a local model (results would be reported as that model's).
+- Scope-gap rate is 75% of PROVENs on the dev split (warning threshold 10%): default Halmos bounds (1–2
+  transactions, callbacks make no calls) are too tight for economic cases. Raising them costs Halmos time;
+  to be settled before M12.
+
+Known issues:
+- `qa-amm-k-invariant`: found at 8,192 fuzz runs, missed at 512 and 2,048 (seed-dependent); fuzz recall is not
+  stable to ±1 case.
+- Halmos still fails on `dvd-free-rider`, `dvd-shards`, `dvd-wallet-mining` (cause other than makeAddr, not yet
+  diagnosed); `dvd-puppet` setUp failure still undiagnosed.
+- 50% of dev cases end UNKNOWN; a held-out run like this would be INVALID (> 40%).
+- Template library has 7 templates, not ~40 (D-076); direct-Z3 checker for pure functions not built (D-084).
+
+Next session starts at: M7 — tool-schema import (MCP tool definitions / OpenAPI to PLX field bindings), then the
+mock bank, the Python decorator, the HTTP gateway and the TypeScript MCP proxy.

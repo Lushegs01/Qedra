@@ -1,0 +1,2845 @@
+{
+  "cases": [
+    {
+      "case": "dvd-abi-smuggling",
+      "case_outcome": "UNKNOWN",
+      "category": "access_control",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "ABISmugglingChallenge",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "public",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos passed but the proof would be incomplete: functions not modelled: SelfAuthorizedVault.setPermissions(bytes32[]): parameter types ['bytes32[]'] are not modelled",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": "unsupported_feature"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 977.0736244940008
+    },
+    {
+      "case": "dvd-backdoor",
+      "case_outcome": "UNKNOWN",
+      "category": "access_control",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "BackdoorChallenge",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "public",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos timed out after 600.0s",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": "timeout"
+        },
+        {
+          "applies": true,
+          "broken_by_exploit": false,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos timed out after 600.0s",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "timeout"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 1230.3152784700005
+    },
+    {
+      "case": "dvd-compromised",
+      "case_outcome": "UNKNOWN",
+      "category": "oracle",
+      "cost_usd": "0",
+      "economic": true,
+      "error": null,
+      "fixture": "CompromisedChallenge",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "public",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos passed but the proof would be incomplete: functions not modelled: TrustfulOracle.setupInitialPrices(address[],string[],uint256[]): parameter types ['address[]', 'string[]', 'uint256[]'] are not modelled",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": "unsupported_feature"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": true,
+          "broken_by_exploit": false,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos passed but the proof would be incomplete: functions not modelled: TrustfulOracle.setupInitialPrices(address[],string[],uint256[]): parameter types ['address[]', 'string[]', 'uint256[]'] are not modelled",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "unsupported_feature"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 1576.2572539809998
+    },
+    {
+      "case": "dvd-free-rider",
+      "case_outcome": "UNKNOWN",
+      "category": "flash_loan",
+      "cost_usd": "0",
+      "economic": true,
+      "error": null,
+      "fixture": "FreeRiderChallenge",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "public",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample;       if (msg.value < priceToPay) {\n   \u2570 help: https://getfoundry.sh/forge/linting/msg-value-loop\n110 \u2502         emit NFTBought(msg.sender, tokenId, priceToPay);\n    \u2570 help: https://getfoundry.sh/forge/linting/reentrancy-events\n94 \u2502             revert TokenNotOffered(tokenId);\n   \u2570 help: https://getfoundry.sh/forge/linting/require-revert-in-loop\n98 \u2502             revert InsufficientPayment();\n   \u2570 help: https://getfoundry.sh/forge/linting/require-revert-in-loop\n108 \u2502         payable(_token.ownerOf(tokenId)).sendValue(priceToPay);\n    \u2570 help:",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": true,
+          "broken_by_exploit": false,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample;       if (msg.value < priceToPay) {\n   \u2570 help: https://getfoundry.sh/forge/linting/msg-value-loop\n110 \u2502         emit NFTBought(msg.sender, tokenId, priceToPay);\n    \u2570 help: https://getfoundry.sh/forge/linting/reentrancy-events\n94 \u2502             revert TokenNotOffered(tokenId);\n   \u2570 help: https://getfoundry.sh/forge/linting/require-revert-in-loop\n98 \u2502             revert InsufficientPayment();\n   \u2570 help: https://getfoundry.sh/forge/linting/require-revert-in-loop\n108 \u2502         payable(_token.ownerOf(tokenId)).sendValue(priceToPay);\n    \u2570 help:",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 61.73346402600055
+    },
+    {
+      "case": "dvd-puppet",
+      "case_outcome": "UNKNOWN",
+      "category": "oracle",
+      "cost_usd": "0",
+      "economic": true,
+      "error": null,
+      "fixture": "PuppetChallenge",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "public",
+      "post_exploit_error": "ForgeOutputError: post-exploit check did not report no_free_lunch",
+      "rows": [
+        {
+          "applies": null,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "applicability probe failed",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": null,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "applicability probe failed",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": null,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "applicability probe failed",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": null,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "applicability probe failed",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": null,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "applicability probe failed",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": null,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "applicability probe failed",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": null,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "applicability probe failed",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "tool_error"
+        }
+      ],
+      "seconds": 15.542654300999857
+    },
+    {
+      "case": "dvd-shards",
+      "case_outcome": "UNKNOWN",
+      "category": "rounding",
+      "cost_usd": "0",
+      "economic": true,
+      "error": null,
+      "fixture": "ShardsChallenge",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "public",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; rchase.rate);\n    \u2570 help: https://getfoundry.sh/forge/linting/uninitialized-local\n215 \u2502         paymentToken.transfer(offer.seller, payment);\n    \u2570 help: https://getfoundry.sh/forge/linting/erc20-unchecked-transfer\n48 \u2502         token.transferFrom(msg.sender, address(this), amount);\n   \u2570 help: https://getfoundry.sh/forge/linting/erc20-unchecked-transfer\n69 \u2502         token.transfer(msg.sender, amount);\n   \u2570 help: https://getfoundry.sh/forge/linting/erc20-unchecked-transfer\n78 \u2502             token.transfer(msg.sender, reward);\n   \u2570 help: https",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": true,
+          "broken_by_exploit": false,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; rchase.rate);\n    \u2570 help: https://getfoundry.sh/forge/linting/uninitialized-local\n215 \u2502         paymentToken.transfer(offer.seller, payment);\n    \u2570 help: https://getfoundry.sh/forge/linting/erc20-unchecked-transfer\n48 \u2502         token.transferFrom(msg.sender, address(this), amount);\n   \u2570 help: https://getfoundry.sh/forge/linting/erc20-unchecked-transfer\n69 \u2502         token.transfer(msg.sender, amount);\n   \u2570 help: https://getfoundry.sh/forge/linting/erc20-unchecked-transfer\n78 \u2502             token.transfer(msg.sender, reward);\n   \u2570 help: https",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 62.45042279300014
+    },
+    {
+      "case": "dvd-unstoppable",
+      "case_outcome": "VIOLATED",
+      "category": "dos",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "UnstoppableChallenge",
+      "found": true,
+      "found_by": [
+        "erc3156_liveness"
+      ],
+      "llm": null,
+      "origin": "public",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": false,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; g/solmate-safe-transfer-lib\n101 \u2502         ERC20(_token).safeTransfer(feeRecipient, fee);\n    \u2570 help: https://getfoundry.sh/forge/linting/solmate-safe-transfer-lib\n116 \u2502     function setFeeRecipient(address _feeRecipient) external onlyOwner {\n    \u2570 help: https://getfoundry.sh/forge/linting/missing-zero-check\n125 \u2502         (bool success,) = target.delegatecall(data);\n    \u2570 help: https://getfoundry.sh/forge/linting/controlled-delegatecall\n124 \u2502     function execute(address target, bytes memory data) external onlyOwner whenPaused {\n    \u2570 help:",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; g/solmate-safe-transfer-lib\n101 \u2502         ERC20(_token).safeTransfer(feeRecipient, fee);\n    \u2570 help: https://getfoundry.sh/forge/linting/solmate-safe-transfer-lib\n116 \u2502     function setFeeRecipient(address _feeRecipient) external onlyOwner {\n    \u2570 help: https://getfoundry.sh/forge/linting/missing-zero-check\n125 \u2502         (bool success,) = target.delegatecall(data);\n    \u2570 help: https://getfoundry.sh/forge/linting/controlled-delegatecall\n124 \u2502     function execute(address target, bytes memory data) external onlyOwner whenPaused {\n    \u2570 help:",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "foundry-invariant",
+          "classification": null,
+          "detail": "found by foundry invariant fuzzing; 1 attacker transaction(s)",
+          "origin": "library",
+          "outcome": "VIOLATED",
+          "poc_passes_on_patched": true,
+          "poc_steps": 1,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": null
+        },
+        {
+          "applies": true,
+          "broken_by_exploit": false,
+          "checker": "foundry-invariant",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; no symbolic check for this template. ",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "unsupported_feature"
+        }
+      ],
+      "seconds": 57.70336014299937
+    },
+    {
+      "case": "dvd-wallet-mining",
+      "case_outcome": "UNKNOWN",
+      "category": "upgrade",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "WalletMiningChallenge",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "public",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; ess _gem, address _cook, address _cpy, address _chief) {\n   \u2570 help: https://getfoundry.sh/forge/linting/missing-zero-check\n58 \u2502             IERC20(gem).transfer(msg.sender, pay);\n   \u2570 help: https://getfoundry.sh/forge/linting/erc20-unchecked-transfer\n19 \u2502     function setUpgrader(address who) external {\n   \u2570 help: https://getfoundry.sh/forge/linting/missing-zero-check\n30 \u2502             require(msg.sig == bytes4(keccak256(\"upgradeToAndCall(address, bytes)\")));\n   \u251c note: consider disabling this lint if you're certain the cast is safe\n   \u2570 he",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": true,
+          "broken_by_exploit": false,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; ess _gem, address _cook, address _cpy, address _chief) {\n   \u2570 help: https://getfoundry.sh/forge/linting/missing-zero-check\n58 \u2502             IERC20(gem).transfer(msg.sender, pay);\n   \u2570 help: https://getfoundry.sh/forge/linting/erc20-unchecked-transfer\n19 \u2502     function setUpgrader(address who) external {\n   \u2570 help: https://getfoundry.sh/forge/linting/missing-zero-check\n30 \u2502             require(msg.sig == bytes4(keccak256(\"upgradeToAndCall(address, bytes)\")));\n   \u251c note: consider disabling this lint if you're certain the cast is safe\n   \u2570 he",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "tool_error"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 46.508429063999756
+    },
+    {
+      "case": "qa-amm-k-invariant",
+      "case_outcome": "UNKNOWN",
+      "category": "logic",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "ExploitTest",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "authored",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": false,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos exit TIMEOUT at 1 transaction(s)",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": "timeout"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 436.26372218100005
+    },
+    {
+      "case": "qa-dos-refund-push",
+      "case_outcome": "UNKNOWN",
+      "category": "dos",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "ExploitTest",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "authored",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 6.889506063000226
+    },
+    {
+      "case": "qa-governance-flash-vote",
+      "case_outcome": "PROVEN",
+      "category": "governance",
+      "cost_usd": "0",
+      "economic": true,
+      "error": null,
+      "fixture": "ExploitTest",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "authored",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": "scope_gap",
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos PASS over 1 symbolic attacker transaction(s); 2 transaction(s) not checked: halmos timed out after 600.0s",
+          "origin": "library",
+          "outcome": "PROVEN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": {
+            "assumptions": [
+              {
+                "name": "dynamic_array_lengths",
+                "params": {
+                  "max": 2
+                }
+              },
+              {
+                "name": "bytes_lengths",
+                "params": {
+                  "max": 1024
+                }
+              },
+              {
+                "name": "attacker_callbacks_make_no_calls",
+                "params": {}
+              },
+              {
+                "name": "address_args_from_pool",
+                "params": {}
+              },
+              {
+                "name": "attacker_eth",
+                "params": {
+                  "max": "1000000000000000000000000"
+                }
+              },
+              {
+                "name": "attacker_token_capital",
+                "params": {
+                  "source": "fixture_accounts"
+                }
+              },
+              {
+                "name": "block_time_unchanged",
+                "params": {}
+              },
+              {
+                "name": "fixture_accounts_distinct_without_code",
+                "params": {}
+              }
+            ],
+            "currency_set": [],
+            "fork_block_range": null,
+            "max_call_depth": 2,
+            "max_loop_iterations": 2,
+            "max_sequence_length": 1,
+            "notes": "halmos 0.3.3; 1 symbolic attacker transaction(s); loop bound hit: True",
+            "solver": "halmos+yices",
+            "solver_version": "0.3.3",
+            "time_window": null
+          },
+          "template": "no_free_lunch",
+          "unknown_reason": null
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 693.6874909220005
+    },
+    {
+      "case": "qa-lending-donation-liquidation",
+      "case_outcome": "PROVEN",
+      "category": "liquidation",
+      "cost_usd": "0",
+      "economic": true,
+      "error": null,
+      "fixture": "ExploitTest",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "authored",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": "scope_gap",
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos PASS over 1 symbolic attacker transaction(s); 2 transaction(s) not checked: halmos timed out after 600.0s",
+          "origin": "library",
+          "outcome": "PROVEN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": {
+            "assumptions": [
+              {
+                "name": "dynamic_array_lengths",
+                "params": {
+                  "max": 2
+                }
+              },
+              {
+                "name": "bytes_lengths",
+                "params": {
+                  "max": 1024
+                }
+              },
+              {
+                "name": "attacker_callbacks_make_no_calls",
+                "params": {}
+              },
+              {
+                "name": "address_args_from_pool",
+                "params": {}
+              },
+              {
+                "name": "attacker_eth",
+                "params": {
+                  "max": "1000000000000000000000000"
+                }
+              },
+              {
+                "name": "attacker_token_capital",
+                "params": {
+                  "source": "fixture_accounts"
+                }
+              },
+              {
+                "name": "block_time_unchanged",
+                "params": {}
+              },
+              {
+                "name": "fixture_accounts_distinct_without_code",
+                "params": {}
+              }
+            ],
+            "currency_set": [],
+            "fork_block_range": null,
+            "max_call_depth": 2,
+            "max_loop_iterations": 2,
+            "max_sequence_length": 1,
+            "notes": "halmos 0.3.3; 1 symbolic attacker transaction(s); loop bound hit: True",
+            "solver": "halmos+yices",
+            "solver_version": "0.3.3",
+            "time_window": null
+          },
+          "template": "no_free_lunch",
+          "unknown_reason": null
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 767.7902974449999
+    },
+    {
+      "case": "qa-lending-spot-oracle",
+      "case_outcome": "PROVEN",
+      "category": "oracle",
+      "cost_usd": "0",
+      "economic": true,
+      "error": null,
+      "fixture": "ExploitTest",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "authored",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": "scope_gap",
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos PASS over 1 symbolic attacker transaction(s); 2 transaction(s) not checked: halmos timed out after 600.0s",
+          "origin": "library",
+          "outcome": "PROVEN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": {
+            "assumptions": [
+              {
+                "name": "dynamic_array_lengths",
+                "params": {
+                  "max": 2
+                }
+              },
+              {
+                "name": "bytes_lengths",
+                "params": {
+                  "max": 1024
+                }
+              },
+              {
+                "name": "attacker_callbacks_make_no_calls",
+                "params": {}
+              },
+              {
+                "name": "address_args_from_pool",
+                "params": {}
+              },
+              {
+                "name": "attacker_eth",
+                "params": {
+                  "max": "1000000000000000000000000"
+                }
+              },
+              {
+                "name": "attacker_token_capital",
+                "params": {
+                  "source": "fixture_accounts"
+                }
+              },
+              {
+                "name": "block_time_unchanged",
+                "params": {}
+              },
+              {
+                "name": "fixture_accounts_distinct_without_code",
+                "params": {}
+              }
+            ],
+            "currency_set": [],
+            "fork_block_range": null,
+            "max_call_depth": 2,
+            "max_loop_iterations": 2,
+            "max_sequence_length": 1,
+            "notes": "halmos 0.3.3; 1 symbolic attacker transaction(s); loop bound hit: True",
+            "solver": "halmos+yices",
+            "solver_version": "0.3.3",
+            "time_window": null
+          },
+          "template": "no_free_lunch",
+          "unknown_reason": null
+        },
+        {
+          "applies": true,
+          "broken_by_exploit": false,
+          "checker": "halmos",
+          "classification": "unrelated",
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos PASS over 1 symbolic attacker transaction(s); 2 transaction(s) not checked: halmos timed out after 600.0s",
+          "origin": "library",
+          "outcome": "PROVEN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": {
+            "assumptions": [
+              {
+                "name": "dynamic_array_lengths",
+                "params": {
+                  "max": 2
+                }
+              },
+              {
+                "name": "bytes_lengths",
+                "params": {
+                  "max": 1024
+                }
+              },
+              {
+                "name": "attacker_callbacks_make_no_calls",
+                "params": {}
+              },
+              {
+                "name": "address_args_from_pool",
+                "params": {}
+              },
+              {
+                "name": "attacker_eth",
+                "params": {
+                  "max": "1000000000000000000000000"
+                }
+              },
+              {
+                "name": "attacker_token_capital",
+                "params": {
+                  "source": "fixture_accounts"
+                }
+              },
+              {
+                "name": "block_time_unchanged",
+                "params": {}
+              },
+              {
+                "name": "fixture_accounts_distinct_without_code",
+                "params": {}
+              }
+            ],
+            "currency_set": [],
+            "fork_block_range": null,
+            "max_call_depth": 2,
+            "max_loop_iterations": 2,
+            "max_sequence_length": 1,
+            "notes": "halmos 0.3.3; 1 symbolic attacker transaction(s); loop bound hit: False",
+            "solver": "halmos+yices",
+            "solver_version": "0.3.3",
+            "time_window": null
+          },
+          "template": "ownership_integrity",
+          "unknown_reason": null
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 1679.8506171089994
+    },
+    {
+      "case": "qa-readonly-reentrancy",
+      "case_outcome": "PROVEN",
+      "category": "reentrancy",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "ExploitTest",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "authored",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": "scope_gap",
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos PASS over 1 symbolic attacker transaction(s); 2 transaction(s) not checked: halmos timed out after 600.0s",
+          "origin": "library",
+          "outcome": "PROVEN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": {
+            "assumptions": [
+              {
+                "name": "dynamic_array_lengths",
+                "params": {
+                  "max": 2
+                }
+              },
+              {
+                "name": "bytes_lengths",
+                "params": {
+                  "max": 1024
+                }
+              },
+              {
+                "name": "attacker_callbacks_make_no_calls",
+                "params": {}
+              },
+              {
+                "name": "address_args_from_pool",
+                "params": {}
+              },
+              {
+                "name": "attacker_eth",
+                "params": {
+                  "max": "1000000000000000000000000"
+                }
+              },
+              {
+                "name": "attacker_token_capital",
+                "params": {
+                  "source": "fixture_accounts"
+                }
+              },
+              {
+                "name": "block_time_unchanged",
+                "params": {}
+              },
+              {
+                "name": "fixture_accounts_distinct_without_code",
+                "params": {}
+              }
+            ],
+            "currency_set": [],
+            "fork_block_range": null,
+            "max_call_depth": 2,
+            "max_loop_iterations": 2,
+            "max_sequence_length": 1,
+            "notes": "halmos 0.3.3; 1 symbolic attacker transaction(s); loop bound hit: False",
+            "solver": "halmos+yices",
+            "solver_version": "0.3.3",
+            "time_window": null
+          },
+          "template": "no_free_lunch",
+          "unknown_reason": null
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 621.3883055490005
+    },
+    {
+      "case": "qa-reentrancy-withdraw",
+      "case_outcome": "PROVEN",
+      "category": "reentrancy",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "ExploitTest",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "authored",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": "scope_gap",
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos PASS over 2 symbolic attacker transaction(s)",
+          "origin": "library",
+          "outcome": "PROVEN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": {
+            "assumptions": [
+              {
+                "name": "dynamic_array_lengths",
+                "params": {
+                  "max": 2
+                }
+              },
+              {
+                "name": "bytes_lengths",
+                "params": {
+                  "max": 1024
+                }
+              },
+              {
+                "name": "attacker_callbacks_make_no_calls",
+                "params": {}
+              },
+              {
+                "name": "address_args_from_pool",
+                "params": {}
+              },
+              {
+                "name": "attacker_eth",
+                "params": {
+                  "max": "1000000000000000000000000"
+                }
+              },
+              {
+                "name": "attacker_token_capital",
+                "params": {
+                  "source": "fixture_accounts"
+                }
+              },
+              {
+                "name": "block_time_unchanged",
+                "params": {}
+              },
+              {
+                "name": "fixture_accounts_distinct_without_code",
+                "params": {}
+              }
+            ],
+            "currency_set": [],
+            "fork_block_range": null,
+            "max_call_depth": 2,
+            "max_loop_iterations": 2,
+            "max_sequence_length": 2,
+            "notes": "halmos 0.3.3; 2 symbolic attacker transaction(s); loop bound hit: True",
+            "solver": "halmos+yices",
+            "solver_version": "0.3.3",
+            "time_window": null
+          },
+          "template": "no_free_lunch",
+          "unknown_reason": null
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 27.23055798600035
+    },
+    {
+      "case": "qa-signature-replay",
+      "case_outcome": "UNKNOWN",
+      "category": "signature",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "ExploitTest",
+      "found": false,
+      "found_by": [],
+      "llm": null,
+      "origin": "authored",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "halmos counterexample did not replay: Success",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": "not_reproduced"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 587.1485259750007
+    },
+    {
+      "case": "qa-tx-origin-auth",
+      "case_outcome": "VIOLATED",
+      "category": "access_control",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "ExploitTest",
+      "found": true,
+      "found_by": [
+        "no_free_lunch"
+      ],
+      "llm": null,
+      "origin": "authored",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "found by halmos (1 symbolic transactions); 1 attacker transaction(s)",
+          "origin": "library",
+          "outcome": "VIOLATED",
+          "poc_passes_on_patched": true,
+          "poc_steps": 1,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": null
+        },
+        {
+          "applies": true,
+          "broken_by_exploit": false,
+          "checker": "halmos",
+          "classification": "unrelated",
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos PASS over 2 symbolic attacker transaction(s)",
+          "origin": "library",
+          "outcome": "PROVEN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": {
+            "assumptions": [
+              {
+                "name": "dynamic_array_lengths",
+                "params": {
+                  "max": 2
+                }
+              },
+              {
+                "name": "bytes_lengths",
+                "params": {
+                  "max": 1024
+                }
+              },
+              {
+                "name": "attacker_callbacks_make_no_calls",
+                "params": {}
+              },
+              {
+                "name": "address_args_from_pool",
+                "params": {}
+              },
+              {
+                "name": "attacker_eth",
+                "params": {
+                  "max": "1000000000000000000000000"
+                }
+              },
+              {
+                "name": "attacker_token_capital",
+                "params": {
+                  "source": "fixture_accounts"
+                }
+              },
+              {
+                "name": "block_time_unchanged",
+                "params": {}
+              },
+              {
+                "name": "fixture_accounts_distinct_without_code",
+                "params": {}
+              }
+            ],
+            "currency_set": [],
+            "fork_block_range": null,
+            "max_call_depth": 2,
+            "max_loop_iterations": 2,
+            "max_sequence_length": 2,
+            "notes": "halmos 0.3.3; 2 symbolic attacker transaction(s); loop bound hit: False",
+            "solver": "halmos+yices",
+            "solver_version": "0.3.3",
+            "time_window": null
+          },
+          "template": "ownership_integrity",
+          "unknown_reason": null
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 157.92228825200073
+    },
+    {
+      "case": "qa-unchecked-transfer-return",
+      "case_outcome": "VIOLATED",
+      "category": "logic",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "ExploitTest",
+      "found": true,
+      "found_by": [
+        "no_free_lunch"
+      ],
+      "llm": null,
+      "origin": "authored",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "foundry-invariant",
+          "classification": null,
+          "detail": "found by foundry invariant fuzzing; 3 attacker transaction(s)",
+          "origin": "library",
+          "outcome": "VIOLATED",
+          "poc_passes_on_patched": true,
+          "poc_steps": 3,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": null
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 13.064454273000592
+    },
+    {
+      "case": "qa-unprotected-mint",
+      "case_outcome": "VIOLATED",
+      "category": "access_control",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "ExploitTest",
+      "found": true,
+      "found_by": [
+        "no_free_lunch"
+      ],
+      "llm": null,
+      "origin": "authored",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "foundry-invariant",
+          "classification": null,
+          "detail": "found by foundry invariant fuzzing; 3 attacker transaction(s)",
+          "origin": "library",
+          "outcome": "VIOLATED",
+          "poc_passes_on_patched": true,
+          "poc_steps": 3,
+          "scope": null,
+          "template": "no_free_lunch",
+          "unknown_reason": null
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 14.09003781499996
+    },
+    {
+      "case": "qa-uups-unauthorized-upgrade",
+      "case_outcome": "VIOLATED",
+      "category": "upgrade",
+      "cost_usd": "0",
+      "economic": false,
+      "error": null,
+      "fixture": "ExploitTest",
+      "found": true,
+      "found_by": [
+        "ownership_integrity",
+        "proxy_implementation_integrity"
+      ],
+      "llm": null,
+      "origin": "authored",
+      "post_exploit_error": null,
+      "rows": [
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": "scope_gap",
+          "detail": "fuzzing (512 runs x 24 calls) found no counterexample; halmos PASS over 1 symbolic attacker transaction(s); 2 transaction(s) not checked: halmos timed out after 600.0s",
+          "origin": "library",
+          "outcome": "PROVEN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": {
+            "assumptions": [
+              {
+                "name": "dynamic_array_lengths",
+                "params": {
+                  "max": 2
+                }
+              },
+              {
+                "name": "bytes_lengths",
+                "params": {
+                  "max": 1024
+                }
+              },
+              {
+                "name": "attacker_callbacks_make_no_calls",
+                "params": {}
+              },
+              {
+                "name": "address_args_from_pool",
+                "params": {}
+              },
+              {
+                "name": "attacker_eth",
+                "params": {
+                  "max": "1000000000000000000000000"
+                }
+              },
+              {
+                "name": "attacker_token_capital",
+                "params": {
+                  "source": "fixture_accounts"
+                }
+              },
+              {
+                "name": "block_time_unchanged",
+                "params": {}
+              },
+              {
+                "name": "fixture_accounts_distinct_without_code",
+                "params": {}
+              }
+            ],
+            "currency_set": [],
+            "fork_block_range": null,
+            "max_call_depth": 2,
+            "max_loop_iterations": 2,
+            "max_sequence_length": 1,
+            "notes": "halmos 0.3.3; 1 symbolic attacker transaction(s); loop bound hit: False",
+            "solver": "halmos+yices",
+            "solver_version": "0.3.3",
+            "time_window": null
+          },
+          "template": "no_free_lunch",
+          "unknown_reason": null
+        },
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "found by halmos (1 symbolic transactions); 1 attacker transaction(s)",
+          "origin": "library",
+          "outcome": "VIOLATED",
+          "poc_passes_on_patched": true,
+          "poc_steps": 1,
+          "scope": null,
+          "template": "ownership_integrity",
+          "unknown_reason": null
+        },
+        {
+          "applies": true,
+          "broken_by_exploit": true,
+          "checker": "halmos",
+          "classification": null,
+          "detail": "found by halmos (1 symbolic transactions); 1 attacker transaction(s)",
+          "origin": "library",
+          "outcome": "VIOLATED",
+          "poc_passes_on_patched": true,
+          "poc_steps": 1,
+          "scope": null,
+          "template": "proxy_implementation_integrity",
+          "unknown_reason": null
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "access_control_admin",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "amm_constant_product",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc3156_liveness",
+          "unknown_reason": "out_of_scope"
+        },
+        {
+          "applies": false,
+          "broken_by_exploit": null,
+          "checker": "-",
+          "classification": null,
+          "detail": "template does not apply to this fixture",
+          "origin": "library",
+          "outcome": "UNKNOWN",
+          "poc_passes_on_patched": null,
+          "poc_steps": null,
+          "scope": null,
+          "template": "erc4626_depositor_protection",
+          "unknown_reason": "out_of_scope"
+        }
+      ],
+      "seconds": 654.8033631819999
+    }
+  ],
+  "config": {
+    "budget_s": 2400.0,
+    "halmos_timeout_s": 600.0,
+    "jobs": 2,
+    "llm": null,
+    "scan_defaults": {
+      "forge_timeout_s": "1500.0",
+      "halmos": "{'loop': 2, 'default_array_lengths': (0, 1, 2), 'array_lengths': {}, 'default_bytes_lengths': (0, 65, 1024), 'solver_timeout_assertion_s': 60}",
+      "halmos_timeout_s": "600.0",
+      "image": "qedra-analyser:m1",
+      "invariant_depth": "24",
+      "invariant_runs": "512",
+      "seed": "0x51ed",
+      "seq_lengths": "(1, 2)",
+      "solc": "-"
+    },
+    "templates": [
+      "no_free_lunch",
+      "ownership_integrity",
+      "proxy_implementation_integrity",
+      "access_control_admin",
+      "amm_constant_product",
+      "erc3156_liveness",
+      "erc4626_depositor_protection"
+    ]
+  },
+  "split": "dev",
+  "summary": {
+    "attack_search_found": 0,
+    "attack_search_runs": 0,
+    "budget_exhausted_cases": [],
+    "bugs_expressible_by_a_template": 17,
+    "case_errors": [],
+    "case_outcomes": {
+      "PROVEN": 5,
+      "UNKNOWN": 10,
+      "VIOLATED": 5
+    },
+    "false_proven": 0,
+    "fixes_attempted": 0,
+    "fixes_stopping_the_poc": 0,
+    "fixes_verified": 0,
+    "found_by_origin": {
+      "library": 6
+    },
+    "llm_properties_accepted": 0,
+    "llm_properties_dropped": 0,
+    "llm_stage_skipped": [],
+    "max_cost_usd": "0",
+    "median_cost_usd": "0",
+    "median_seconds_per_case": 297.1,
+    "post_exploit_errors": [
+      "dvd-puppet"
+    ],
+    "property_outcomes": {
+      "PROVEN": 8,
+      "UNKNOWN": 126,
+      "VIOLATED": 6
+    },
+    "property_outcomes_applicable": {
+      "PROVEN": 8,
+      "UNKNOWN": 16,
+      "VIOLATED": 6
+    },
+    "proven_classification": {
+      "scope_gap": 6,
+      "unrelated": 2
+    },
+    "recall_authored": {
+      "cases": 12,
+      "found": 4,
+      "recall": 0.3333
+    },
+    "recall_economic": {
+      "cases": 7,
+      "found": 0,
+      "recall": 0.0
+    },
+    "recall_economic_library_templates": {
+      "cases": 7,
+      "found": 0,
+      "recall": 0.0
+    },
+    "recall_library_templates": {
+      "cases": 20,
+      "found": 5,
+      "recall": 0.25
+    },
+    "recall_llm_only": {
+      "cases": 20,
+      "found": 0
+    },
+    "recall_overall": {
+      "cases": 20,
+      "found": 5,
+      "recall": 0.25
+    },
+    "recall_public": {
+      "cases": 8,
+      "found": 1,
+      "recall": 0.125
+    },
+    "scope_gaps": 6,
+    "total_cost_usd": "0",
+    "unclassified_proven": 0,
+    "unknown_reasons": {
+      "not_reproduced": 1,
+      "out_of_scope": 103,
+      "timeout": 3,
+      "tool_error": 15,
+      "unsupported_feature": 4
+    },
+    "violated_not_fixed_by_patch": 0
+  }
+}

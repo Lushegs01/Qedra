@@ -1,0 +1,107 @@
+dvd-abi-smuggling                    UNKNOWN   found_by=[]     977s $0
+dvd-backdoor                         UNKNOWN   found_by=[]    1230s $0
+dvd-compromised                      UNKNOWN   found_by=[]    1576s $0
+dvd-free-rider                       UNKNOWN   found_by=[]      62s $0
+dvd-puppet                           UNKNOWN   found_by=[]      16s $0
+dvd-shards                           UNKNOWN   found_by=[]      62s $0
+dvd-unstoppable                      VIOLATED  found_by=['erc3156_liveness']      58s $0
+dvd-wallet-mining                    UNKNOWN   found_by=[]      47s $0
+qa-amm-k-invariant                   UNKNOWN   found_by=[]     436s $0
+qa-dos-refund-push                   UNKNOWN   found_by=[]       7s $0
+qa-governance-flash-vote             PROVEN    found_by=[]     694s $0
+qa-lending-donation-liquidation      PROVEN    found_by=[]     768s $0
+qa-lending-spot-oracle               PROVEN    found_by=[]    1680s $0
+qa-readonly-reentrancy               PROVEN    found_by=[]     621s $0
+qa-reentrancy-withdraw               PROVEN    found_by=[]      27s $0
+qa-signature-replay                  UNKNOWN   found_by=[]     587s $0
+qa-tx-origin-auth                    VIOLATED  found_by=['no_free_lunch']     158s $0
+qa-unchecked-transfer-return         VIOLATED  found_by=['no_free_lunch']      13s $0
+qa-unprotected-mint                  VIOLATED  found_by=['no_free_lunch']      14s $0
+qa-uups-unauthorized-upgrade         VIOLATED  found_by=['ownership_integrity', 'proxy_implementation_integrity']     655s $0
+{
+  "recall_overall": {
+    "found": 5,
+    "cases": 20,
+    "recall": 0.25
+  },
+  "recall_economic": {
+    "found": 0,
+    "cases": 7,
+    "recall": 0.0
+  },
+  "recall_public": {
+    "found": 1,
+    "cases": 8,
+    "recall": 0.125
+  },
+  "recall_authored": {
+    "found": 4,
+    "cases": 12,
+    "recall": 0.3333
+  },
+  "case_outcomes": {
+    "UNKNOWN": 10,
+    "VIOLATED": 5,
+    "PROVEN": 5
+  },
+  "property_outcomes": {
+    "UNKNOWN": 126,
+    "VIOLATED": 6,
+    "PROVEN": 8
+  },
+  "property_outcomes_applicable": {
+    "UNKNOWN": 16,
+    "VIOLATED": 6,
+    "PROVEN": 8
+  },
+  "unknown_reasons": {
+    "unsupported_feature": 4,
+    "out_of_scope": 103,
+    "timeout": 3,
+    "tool_error": 15,
+    "not_reproduced": 1
+  },
+  "proven_classification": {
+    "scope_gap": 6,
+    "unrelated": 2
+  },
+  "false_proven": 0,
+  "scope_gaps": 6,
+  "unclassified_proven": 0,
+  "violated_not_fixed_by_patch": 0,
+  "bugs_expressible_by_a_template": 17,
+  "case_errors": [],
+  "post_exploit_errors": [
+    "dvd-puppet"
+  ],
+  "median_seconds_per_case": 297.1,
+  "recall_library_templates": {
+    "found": 5,
+    "cases": 20,
+    "recall": 0.25
+  },
+  "recall_economic_library_templates": {
+    "found": 0,
+    "cases": 7,
+    "recall": 0.0
+  },
+  "recall_llm_only": {
+    "found": 0,
+    "cases": 20
+  },
+  "found_by_origin": {
+    "library": 6
+  },
+  "total_cost_usd": "0",
+  "median_cost_usd": "0",
+  "max_cost_usd": "0",
+  "budget_exhausted_cases": [],
+  "llm_stage_skipped": [],
+  "llm_properties_accepted": 0,
+  "llm_properties_dropped": 0,
+  "attack_search_runs": 0,
+  "attack_search_found": 0,
+  "fixes_attempted": 0,
+  "fixes_stopping_the_poc": 0,
+  "fixes_verified": 0
+}
