@@ -93,3 +93,13 @@ def test_merge_keeps_one_run_per_tool_and_stays_valid(report: VerifyReport) -> N
     assert len(run["results"]) == 2 * len(a["runs"][0]["results"])
     assert len(run["tool"]["driver"]["rules"]) == len(a["runs"][0]["tool"]["driver"]["rules"])
     assert sarif_errors(doc) == []
+
+
+def test_donation_only_poc_is_anchored_at_the_vault_not_the_token(report: VerifyReport) -> None:
+    """The CI-target PoC on PR #2 was a single DemoToken.transfer (a donation); it must still point at the vault."""
+    finding = next(p for p in report.properties if p.outcome == "VIOLATED")
+    donation = finding.model_copy(update={"poc_steps": [s for s in finding.poc_steps if ".transfer(" in s.call]})
+    assert donation.poc_steps, "fixture PoC contains a token transfer"
+    r = report.model_copy(update={"properties": [donation if p.id == finding.id else p for p in report.properties]})
+    err = next(x for x in to_sarif(r)["runs"][0]["results"] if x["level"] == "error")
+    assert err["locations"][0]["physicalLocation"]["region"]["startLine"] == 59

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from qedra.cli import app
+from qedra.cli import _db_url, app
 from qedra.core.plx.binding_file import dump_binding, load_binding
 from qedra.report.policy import PolicyReport
 from qedra.report.sarif_schema import errors as sarif_errors
@@ -106,3 +106,8 @@ def test_llm_commands_refuse_instead_of_faking(argv: list[str]) -> None:
     r = runner.invoke(app, argv)
     assert r.exit_code == 2
     assert "not available" in r.output
+
+
+def test_api_database_accepts_a_path_or_a_url(tmp_path: Path) -> None:
+    assert _db_url("postgresql://h/db") == "postgresql://h/db"
+    assert _db_url(str(tmp_path / "a.db")) == f"sqlite:///{tmp_path / 'a.db'}"

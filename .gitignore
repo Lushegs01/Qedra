@@ -27,3 +27,7 @@ spikes/**/out/
 examples/vault-exploit/out/
 examples/vault-exploit/project/out/
 examples/vault-exploit/project/cache/
+
+# Next.js build output
+dashboard/.next/
+dashboard/next-env.d.ts

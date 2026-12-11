@@ -302,12 +302,19 @@ _TOKEN_CALLS = {"approve", "transfer", "transferFrom", "mint", "burn", "deal"}
 
 def _target(r: VerifyReport, p: PropertyEntry) -> Location | None:
     """Where a finding is anchored: the first system contract the PoC calls with something other than a plain token
-    move (the vault, not the token it holds). None: no PoC, or no such contract."""
+    move (the vault, not the token it holds). If the PoC only moves tokens (a donation), the first system contract
+    the PoC does not use as a token. None: no PoC, or no such contract."""
     by_name = {loc.contract: loc for loc in r.system if loc.contract}
+    tokens: set[str] = set()
     for s in p.poc_steps:
         m = re.match(r"^(?:[^:]*:)?(\w+)\.(\w+)\(", s.call)
-        if m and m.group(2) not in _TOKEN_CALLS and m.group(1) in by_name:
+        if not m or m.group(1) not in by_name:
+            continue
+        if m.group(2) not in _TOKEN_CALLS:
             return by_name[m.group(1)]
+        tokens.add(m.group(1))
+    if tokens:
+        return next((loc for loc in r.system if loc.contract and loc.contract not in tokens), None)
     return None
 
 

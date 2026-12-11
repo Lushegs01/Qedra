@@ -29,6 +29,11 @@ app.add_typer(api, name="api")
 app.add_typer(sarif_app, name="sarif")
 
 
+def _db_url(database: str) -> str:
+    """A SQLAlchemy URL as given, or a plain path turned into a SQLite URL."""
+    return database if "://" in database else f"sqlite:///{Path(database).resolve()}"
+
+
 @app.callback()
 def main() -> None:
     """QEDRA: can this action move money in a way it never should?"""
@@ -55,7 +60,7 @@ def guard_serve(
 @api.command("serve")
 def api_serve(
     root: Annotated[Path, typer.Option(exists=True, file_okay=False, help="Projects the API may scan live here")],
-    database: Annotated[str, typer.Option(help="SQLAlchemy URL for the job store")] = "sqlite:///qedra-api.db",
+    database: Annotated[str, typer.Option(help="Job store: SQLAlchemy URL or SQLite file path")] = "qedra-api.db",
     host: Annotated[str, typer.Option(help="Address to bind; keep it local unless behind TLS")] = "127.0.0.1",
     port: Annotated[int, typer.Option()] = 8790,
     workers: Annotated[int, typer.Option(help="Concurrent jobs (each scan runs sandboxed containers)")] = 1,
@@ -70,7 +75,7 @@ def api_serve(
     if not token:
         typer.echo("qedra api: set QEDRA_API_TOKEN", err=True)
         raise typer.Exit(2)
-    uvicorn.run(create_app(make_engine(database), token, root, workers=workers), host=host, port=port,
+    uvicorn.run(create_app(make_engine(_db_url(database)), token, root, workers=workers), host=host, port=port,
                 log_level="warning")  # fmt: skip
 
 
