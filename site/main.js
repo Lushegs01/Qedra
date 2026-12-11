@@ -501,6 +501,9 @@
   const form = $('#partner-form');
   const status = $('#form-status');
   const submit = $('.form__submit', form);
+  // Without JS the form stays disabled; with JS we validate it ourselves.
+  form.noValidate = true;
+  submit.disabled = false;
   const say = (kind, label, text) => {
     status.textContent = '';
     const v = document.createElement('span');

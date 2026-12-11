@@ -536,9 +536,13 @@ details[open] .plus::before { transform: translate(-50%, -50%) rotate(180deg); }
   .tile svg { width: 36px; height: 36px; }
 }
 @media (max-width: 900px) {
-  .nav__links { display: none; }
-  .nav__cta { margin-left: auto; }
-  .nav__toggle { display: block; order: 3; }
+  .js .nav__links { display: none; }
+  .js .nav__cta { margin-left: auto; }
+  .js .nav__toggle { display: block; order: 3; }
+  /* No JS: keep the section links, scrolling sideways inside the pill. */
+  html:not(.js) .nav__links { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  html:not(.js) .nav__links a { white-space: nowrap; }
+  html:not(.js) .nav__cta { display: none; }
 }
 @media (max-width: 640px) {
   .wrap { padding: 0 20px; }
@@ -574,3 +578,4 @@ details[open] .plus::before { transform: translate(-50%, -50%) rotate(180deg); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+.form__submit:disabled { opacity: .45; cursor: not-allowed; }

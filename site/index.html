@@ -341,7 +341,7 @@
     <p class="eyebrow reveal">Ready when you are</p>
     <h2 class="h2 cta__title" data-split>Your next payout should be checked before it runs.</h2>
     <p class="lede reveal">Qedra is pre-alpha. We're working with a small number of teams whose agents or contracts move money.</p>
-    <form class="form reveal" id="partner-form" data-email="" data-endpoint="" novalidate>
+    <form class="form reveal" id="partner-form" method="post" data-email="" data-endpoint="">
       <div class="field">
         <label for="f-email">Work email</label>
         <input id="f-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required>
@@ -355,7 +355,8 @@
           <option>More than one of these</option>
         </select>
       </div>
-      <button class="btn btn--solid form__submit" type="submit"><span>Apply as a design partner</span></button>
+      <button class="btn btn--solid form__submit" type="submit" disabled><span>Apply as a design partner</span></button>
+      <noscript><p class="form__status">Applications open soon. This form needs JavaScript.</p></noscript>
       <p class="form__status" id="form-status" role="status" aria-live="polite"></p>
     </form>
   </div>
