@@ -20,3 +20,7 @@ bench/fetched/
 spikes/**/lib/
 spikes/**/cache/
 spikes/**/out/
+
+# The treasury demo deploys committed bytecode, checked against a fresh sandboxed compile (D-120).
+!examples/treasury-agent/build/
+!examples/treasury-agent/build/contracts.json
