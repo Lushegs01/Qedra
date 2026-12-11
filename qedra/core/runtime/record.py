@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, NamedTuple
 
-from qedra.core.models.action import Action, ChainTxTarget, JsonValue, ToolTarget
+from qedra.core.models.action import Action, ChainTxTarget, JsonValue, ToolTarget, canonical_json
 from qedra.core.models.money import InexactAmountError, Money, MoneyError, asset
 from qedra.core.plx.ast import TargetKind
 from qedra.core.plx.binding import AmountFormat, Binding, FieldKind
@@ -105,6 +105,10 @@ def normalize(action: Action, binding: Binding, decided_at: datetime) -> Rec:  #
             if isinstance(raw, bool) or not isinstance(raw, int):
                 raise SchemaViolationError(f"{name}: expected an integer")
             out[name] = raw
+        elif spec.kind is FieldKind.JSON:
+            if not isinstance(raw, (dict, list)):
+                raise SchemaViolationError(f"{name}: expected an object or array")
+            out[name] = canonical_json(raw)
     for name, spec in binding.fields.items():
         if spec.kind is not FieldKind.MONEY or name not in args or args[name] is None:
             continue

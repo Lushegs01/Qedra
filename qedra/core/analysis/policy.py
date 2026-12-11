@@ -94,6 +94,8 @@ def _decode_args(enc: Encoding, m: Mapping[str, Any], i: int, b: Binding) -> dic
             args[name] = bool(raw)
         elif spec.kind is FieldKind.INT:
             args[name] = int(raw)
+        elif spec.kind is FieldKind.JSON:
+            args[name] = {}  # rules can never read it, so any value is a valid witness
     for name, spec in sorted(b.fields.items()):  # money last: its currency may be another field
         if spec.kind is not FieldKind.MONEY or name in absent:
             continue

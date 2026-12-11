@@ -23,6 +23,7 @@ class FieldKind(StrEnum):
     INT = "int"
     BOOL = "bool"
     MONEY = "money"
+    JSON = "json"  # an object or array imported from a tool schema: accepted and audit-logged, never usable in rules
 
 
 class AmountFormat(StrEnum):

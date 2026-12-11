@@ -289,6 +289,10 @@ class _Checker:
             known = ", ".join(sorted({*self.b.fields, "actor"}))
             self.err(e.span, f"{self.b.target!r} has no field {e.name!r} (fields: {known})")
             return None
+        if spec.kind is FieldKind.JSON:
+            self.err(e.span, f"{e.name!r} is a structured value (object or array) and cannot be used in rules; "
+                             "bind the part you need as its own field")  # fmt: skip
+            return None
         if root == "call":
             self.fields.add(e.name)
         if spec.kind is FieldKind.MONEY:
