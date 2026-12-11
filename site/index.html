@@ -46,7 +46,7 @@
 <header class="nav" id="nav">
   <nav class="nav__pill" aria-label="Main">
     <a class="nav__logo" href="#top" aria-label="Qedra home"><svg aria-hidden="true"><use href="#q"/></svg></a>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu"><span></span><span></span></button>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><span></span><span></span></button>
     <ul class="nav__links" id="nav-links">
       <li><a href="#guard">Guard</a></li>
       <li><a href="#products">Verify</a></li>
@@ -58,6 +58,27 @@
     <span class="nav__progress" aria-hidden="true"><span id="progress"></span></span>
   </nav>
 </header>
+
+<!-- Full-screen menu for tablet and phone -->
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" inert>
+  <div class="menu__bg"></div>
+  <svg class="menu__mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#q"/></svg>
+  <nav class="menu__inner" aria-label="Menu">
+    <p class="eyebrow">Menu</p>
+    <ol class="menu__links">
+      <li><a href="#guard" style="--i:0"><span class="menu__n">#001</span><span class="menu__t">Guard</span><svg class="menu__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#products" style="--i:1"><span class="menu__n">#002</span><span class="menu__t">Verify</span><svg class="menu__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#how" style="--i:2"><span class="menu__n">#003</span><span class="menu__t">How it decides</span><svg class="menu__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#policies" style="--i:3"><span class="menu__n">#004</span><span class="menu__t">Policies</span><svg class="menu__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#scope" style="--i:4"><span class="menu__n">#005</span><span class="menu__t">Scope</span><svg class="menu__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#faq" style="--i:5"><span class="menu__n">#006</span><span class="menu__t">FAQ</span><svg class="menu__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+    </ol>
+    <div class="menu__foot">
+      <a class="btn btn--solid" href="#partner"><span>Become a design partner</span></a>
+      <p class="menu__note">Pre-alpha · Not certified · Not open source</p>
+    </div>
+  </nav>
+</div>
 
 <main id="main">
 

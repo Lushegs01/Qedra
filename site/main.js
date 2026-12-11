@@ -101,15 +101,44 @@
   /* ---------- Nav: menu, scrolled state, hide on scroll down, progress, current section ---------- */
   const nav = $('#nav');
   const toggle = $('.nav__toggle', nav);
-  const links = $('#nav-links');
-  const setMenu = (open) => {
+  const menu = $('#menu');
+  const menuLinks = $$('a', menu);
+  const isOpen = () => menu.classList.contains('is-open');
+  const setMenu = (open, { focus = true } = {}) => {
+    if (open === isOpen()) return;
+    menu.classList.toggle('is-open', open);
+    menu.inert = !open;
+    root.classList.toggle('menu-open', open);
+    nav.classList.remove('is-hidden');
     toggle.setAttribute('aria-expanded', String(open));
     toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    links.classList.toggle('is-open', open);
+    if (open && focus) setTimeout(() => menuLinks[0].focus({ preventScroll: true }), motion ? 450 : 0);
+    if (!open && focus) toggle.focus({ preventScroll: true });
   };
-  toggle.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'));
-  links.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+  toggle.addEventListener('click', () => setMenu(!isOpen()));
+  // Close first, then scroll, so the page is unlocked before it moves.
+  menu.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    e.preventDefault();
+    setMenu(false, { focus: false });
+    const target = $(a.getAttribute('href'));
+    requestAnimationFrame(() => {
+      if (target) target.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'start' });
+      history.replaceState(null, '', a.getAttribute('href'));
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!isOpen()) return;
+    if (e.key === 'Escape') { setMenu(false); return; }
+    if (e.key !== 'Tab') return;
+    // Keep focus on the toggle and the menu while it is open
+    const items = [toggle, ...menuLinks];
+    const i = items.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
+    else if (!e.shiftKey && i === items.length - 1) { e.preventDefault(); items[0].focus(); }
+  });
+  matchMedia('(min-width: 901px)').addEventListener('change', (e) => { if (e.matches) setMenu(false, { focus: false }); });
 
   const progress = $('#progress');
   const navLinks = $$('.nav__links a');
@@ -151,7 +180,7 @@
   const onScroll = () => {
     const y = window.scrollY;
     nav.classList.toggle('is-scrolled', y > 40);
-    if (motion) nav.classList.toggle('is-hidden', y > 600 && y > lastY + 2 && !links.classList.contains('is-open'));
+    if (motion) nav.classList.toggle('is-hidden', y > 600 && y > lastY + 2 && !isOpen());
     if (y < lastY - 2 || y < 600) nav.classList.remove('is-hidden');
     lastY = y;
     const max = document.documentElement.scrollHeight - innerHeight;
@@ -160,6 +189,8 @@
     let current = null;
     sections.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.4) current = navLinks[i]; });
     navLinks.forEach((a) => a.classList.toggle('is-current', a === current));
+    const href = current ? current.getAttribute('href') : null;
+    menuLinks.forEach((a) => a.classList.toggle('is-current', a.getAttribute('href') === href));
   };
   onScroll();
   addEventListener('scroll', onScroll, { passive: true });
