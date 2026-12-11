@@ -17,13 +17,13 @@ inputs:
     description: Seconds per symbolic check.
     default: "300"
   policy-manifest:
-    description: JSON manifest of PLX policies with their tool schemas or bindings. Empty: no policy check.
+    description: "JSON manifest of PLX policies with their tool schemas or bindings. Empty means no policy check."
     default: ""
   upload-sarif:
     description: Upload SARIF to GitHub code scanning (private repositories may need GitHub Advanced Security).
     default: "true"
   comment:
-    description: Post the summary as a comment on the pull request (needs `pull-requests: write`).
+    description: "Post the summary as a comment on the pull request (needs `pull-requests: write`)."
     default: "true"
   fail-on-findings:
     description: Fail the job when a VIOLATED property, contradiction or loophole is found.
