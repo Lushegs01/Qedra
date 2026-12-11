@@ -1,0 +1,18 @@
+{
+  "tools": [
+    {
+      "name": "transfer_funds",
+      "description": "Send naira from the company's payout account to a registered beneficiary.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "amount_kobo": { "type": "integer", "minimum": 1, "description": "Amount in kobo (1 NGN = 100 kobo)" },
+          "to": { "type": "string", "description": "Beneficiary account number" },
+          "reference": { "type": "string", "description": "Unique payment reference (idempotency key)" },
+          "narration": { "type": "string" }
+        },
+        "required": ["amount_kobo", "to", "reference"]
+      }
+    }
+  ]
+}

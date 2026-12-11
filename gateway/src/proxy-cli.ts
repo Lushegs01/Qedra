@@ -7,10 +7,12 @@
  *     qedra-mcp-proxy -- node upstream-server.js
  *
  * The token comes only from the environment, never from arguments (they show up in process listings).
+ * The upstream server gets the MCP SDK's minimal default environment plus only the variables named in
+ * QEDRA_UPSTREAM_ENV (comma-separated); the proxy's own QEDRA_* variables are never passed on.
  */
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
 import { GuardClient } from "./client.js";
@@ -34,8 +36,14 @@ async function main(): Promise<void> {
     if (!tool || !field) fail(`bad QEDRA_IDEMPOTENCY_FIELDS entry ${JSON.stringify(pair)}`);
     idempotencyFields[tool] = field;
   }
+  const upstreamEnv: Record<string, string> = getDefaultEnvironment();
+  for (const name of (process.env["QEDRA_UPSTREAM_ENV"] ?? "").split(",").filter(Boolean)) {
+    if (name.startsWith("QEDRA_")) fail(`refusing to pass ${name} to the upstream server`);
+    const value = process.env[name];
+    if (value !== undefined) upstreamEnv[name] = value;
+  }
   const upstream = new Client({ name: "qedra-guard-proxy", version: "0.0.1" });
-  await upstream.connect(new StdioClientTransport({ command, args }));
+  await upstream.connect(new StdioClientTransport({ command, args, env: upstreamEnv }));
   const server = createGuardProxy({ guard: new GuardClient({ baseUrl, token }), upstream, idempotencyFields });
   await server.connect(new StdioServerTransport());
 }

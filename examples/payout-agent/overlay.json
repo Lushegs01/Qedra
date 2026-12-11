@@ -1,0 +1,18 @@
+{
+  "transfer_funds": {
+    "idempotency_field": "reference",
+    "fields": {
+      "amount_kobo": {
+        "money": {
+          "assets": [
+            "NGN"
+          ],
+          "format": "minor"
+        }
+      },
+      "to": {
+        "pii": true
+      }
+    }
+  }
+}

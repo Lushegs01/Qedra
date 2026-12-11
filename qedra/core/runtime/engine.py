@@ -212,6 +212,9 @@ class GuardEngine:
             self.store.append_audit(conn, "*", to_us(now), "policy_activated", payload)
             self._policies[(cp.binding.target_kind, cp.binding.target)] = compiled
 
+    def active_policies(self) -> list[CheckedPolicy]:
+        return [p.checked for p in self._policies.values()]
+
     def active(self, kind: TargetKind, target: str) -> CheckedPolicy | None:
         p = self._policies.get((kind, target))
         return p.checked if p else None

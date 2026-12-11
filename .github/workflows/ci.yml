@@ -18,6 +18,12 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install
         run: uv sync --locked
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Build the TS gateway (the payout-agent demo test runs it end to end)
+        working-directory: gateway
+        run: npm ci && npm run build
       - name: Lint
         run: uv run ruff check . && uv run ruff format --check .
       - name: Type check

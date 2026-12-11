@@ -1,0 +1,139 @@
+"""``qedra guard serve``: build a running gateway from one JSON config file.
+
+Config (paths relative to the config file)::
+
+    {
+      "database": "sqlite:///guard.db",            // default: in-memory
+      "tools": "tools.json",                       // MCP tools/list result or OpenAPI 3 document
+      "overlay": "overlay.json",                   // money, PII and idempotency facts the schema cannot state
+      "policies": ["payouts.plx"],
+      "beneficiaries": [{"id": "0123456789", "age_hours": 720, "verification_tier": 2, "country": "NG"}],
+      "principals": [
+        {"token_env": "QEDRA_AGENT_TOKEN", "role": "agent", "tenant": "demo", "agent_id": "payout-agent",
+         "user": {"id": "u-ops", "roles": ["ops"], "role": "ops"}},
+        {"token_env": "QEDRA_LEAD_TOKEN", "role": "approver", "tenant": "demo",
+         "approver": {"id": "u-lead", "roles": ["finance_lead"]}}
+      ]
+    }
+
+Tokens are never in the file: each principal names the environment variable that holds its token (rule 10). A
+missing variable, an unknown tool in a policy, or a policy that fails to type-check stops the server from starting.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Mapping
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI
+from pydantic import BaseModel, ConfigDict, Field
+
+from qedra.adapters.payments.gateway import Executor, Principal, Role, create_app
+from qedra.adapters.payments.guard import Caller, GuardService, static_context
+from qedra.adapters.payments.schema_import import import_mcp_tools, import_openapi, parse_overlay
+from qedra.core.models.context import BeneficiaryRecord, UserFacts
+from qedra.core.plx.ast import TargetKind
+from qedra.core.plx.parser import parse_one
+from qedra.core.plx.types import check
+from qedra.core.runtime.engine import GuardEngine
+from qedra.core.runtime.store import Store, make_engine
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class UserConf(_Strict):
+    id: str
+    roles: list[str] = []
+    role: str | None = None
+
+
+class PrincipalConf(_Strict):
+    token_env: str = Field(pattern=r"^[A-Z][A-Z0-9_]*$")
+    role: Role
+    tenant: str
+    agent_id: str | None = None
+    user: UserConf | None = None
+    approver: UserConf | None = None
+
+
+class BeneficiaryConf(_Strict):
+    id: str
+    age_hours: int = Field(ge=0)
+    verification_tier: int = Field(ge=0, default=0)
+    country: str = Field(pattern=r"^[A-Z]{2}$")
+
+
+class GuardConfig(_Strict):
+    database: str = "sqlite:///:memory:"
+    tools: str
+    overlay: str | None = None
+    policies: list[str] = Field(min_length=1)
+    beneficiaries: list[BeneficiaryConf] = []
+    principals: list[PrincipalConf] = Field(min_length=1)
+
+
+class ConfigError(ValueError):
+    pass
+
+
+def _user(u: UserConf) -> UserFacts:
+    return UserFacts(id=u.id, roles=frozenset(u.roles), role=u.role)
+
+
+def build(
+    config_path: Path, env: Mapping[str, str] | None = None, executors: Mapping[str, Executor] | None = None
+) -> tuple[FastAPI, GuardService]:
+    env = os.environ if env is None else env
+    base = config_path.parent
+    cfg = GuardConfig.model_validate_json(config_path.read_text())
+    tools_doc = json.loads((base / cfg.tools).read_text())
+    overlay = parse_overlay(json.loads((base / cfg.overlay).read_text())) if cfg.overlay else None
+    reports = import_openapi(tools_doc, overlay) if "openapi" in tools_doc else import_mcp_tools(tools_doc, overlay)
+    bindings = {r.tool: r.binding for r in reports}
+    now = datetime.now(UTC)
+    engine = GuardEngine(Store(make_engine(cfg.database)))
+    for rel in cfg.policies:
+        policy = parse_one((base / rel).read_text())
+        if policy.target_kind is not TargetKind.TOOL or policy.target not in bindings:
+            raise ConfigError(f"{rel}: policy targets {policy.target!r}, which is not an imported tool")
+        engine.activate(check(policy, bindings[policy.target]), now)
+    bens = {
+        b.id: BeneficiaryRecord(
+            id=b.id,
+            first_seen=now - timedelta(hours=b.age_hours),
+            verification_tier=b.verification_tier,
+            country=b.country,
+        )
+        for b in cfg.beneficiaries
+    }
+    idem = {r.tool: r.idempotency_field for r in reports if r.idempotency_field}
+    service = GuardService(engine, static_context(bens), idempotency_fields=idem)
+    tokens: dict[str, Principal] = {}
+    for p in cfg.principals:
+        token = env.get(p.token_env)
+        if not token:
+            raise ConfigError(f"environment variable {p.token_env} is not set")
+        if p.role is Role.AGENT:
+            if p.agent_id is None:
+                raise ConfigError("an agent principal needs agent_id")
+            caller = Caller(p.tenant, p.agent_id, _user(p.user) if p.user else None)
+            tokens[token] = Principal(Role.AGENT, caller=caller)
+        else:
+            if p.approver is None:
+                raise ConfigError("an approver principal needs approver")
+            tokens[token] = Principal(Role.APPROVER, approver=_user(p.approver), tenant=p.tenant)
+    return create_app(service, tokens, executors), service
+
+
+def describe(service: GuardService) -> dict[str, Any]:
+    """What is active, for the startup log (no tokens, no personal data)."""
+    return {
+        f"{cp.binding.target_kind.value}:{cp.binding.target}": {"policy": cp.policy.name, "version": cp.version}
+        for cp in service.engine.active_policies()
+    }

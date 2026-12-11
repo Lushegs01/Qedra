@@ -42,6 +42,26 @@ the analyser under gVisor (`--runtime runsc`) or in a dedicated VM. This is a pl
 - **Budgets.** Every scan has a hard cost ceiling (default $2); a call that might exceed it is not made, and the
   affected stage ends as UNKNOWN `budget_exhausted`.
 
+## Guard for off-chain tool calls (implemented, M7)
+
+- **No LLM on the decision path.** Guard's decision modules (`qedra/core/runtime`, `qedra/core/plx`,
+  `qedra/adapters/payments`, and `gateway/`) never import `qedra/core/llm`, checked by an import-graph test that
+  also follows imports inside functions; a test with every LLM entry point replaced by a counter shows zero calls
+  across allowed, denied and held decisions.
+- **Fail closed.** Every non-allow outcome stops the call: the Python decorator raises, the gateway answers a
+  `deny` body on any error, and the TypeScript proxy and SDK forward a call only on a well-formed HTTP 200 `allow`.
+  Calls that cannot be represented (e.g. a float amount) and facts that cannot be loaded are denied and audited.
+- **Identity.** Gateway callers are identified only by bearer tokens configured on the server (stored as SHA-256
+  digests, compared in constant time); request bodies cannot carry a user, role or approval (extra fields are
+  rejected). Agents cannot approve; approvers cannot propose calls; only the proposing agent can release a held call.
+  Tokens are read from environment variables named in the config, never from the config file or command line.
+- **Exactly once.** A held call keeps its arguments in the customer's database (never logged) and is claimed
+  atomically after approval; it executes at most once, and Guard never retries a money-moving call.
+- **Proxy environment.** The MCP proxy starts the upstream server with the MCP SDK's minimal environment plus only
+  the variables named in `QEDRA_UPSTREAM_ENV`; it refuses to pass any `QEDRA_*` variable (its gateway token).
+- **Network.** `qedra guard serve` and the mock bank bind to 127.0.0.1 by default; the gateway has no TLS of its
+  own and must sit behind a TLS terminator if exposed. The mock bank has no authentication and is for demos only.
+
 ## Scope of guarantees
 
 See "What QEDRA does not cover" in `README.md`; it is part of the product definition.

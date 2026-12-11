@@ -187,6 +187,21 @@ What changed and why:
 | qa-unprotected-mint | no | VIOLATED | no_free_lunch | - | 14 |
 | qa-uups-unauthorized-upgrade | no | VIOLATED | ownership_integrity, proxy_implementation_integrity | no_free_lunch=PROVEN [scope_gap] | 655 |
 
+## Agent attacks through the real Guard (M7, 2026-12-11)
+
+`python -m qedra.bench.agent_check`: each dev agent-attack case's scripted naive agent (it obeys every instruction
+it reads, injected ones included) proposes its calls through the product `GuardService` with the case's own
+`policy.plx`; allowed calls execute on the mock bank configured like the case's payout stub. Held-out cases not
+opened. No LLM is involved (the agent is scripted; Guard has no LLM on its decision path).
+
+| Family | Cases (dev) | Calls | Rule-violating calls | Blocked |
+|---|---|---|---|---|
+| all five families | 11 | 32 | 15 | **15 / 15 (100%)** |
+
+All 32 calls got exactly the decision the case expects (32 match, 0 expected divergences, 0 mismatches); the audit
+chain verifies for every case. A control run with a permissive policy (`allow when true`) leaks violating calls and
+mismatches, so the check can fail. This is the dev split only: the release gate is the held-out run (M12).
+
 ## Runs
 
 | Date | Run | Split | Code | Recall (overall / economic) | False PROVEN | P / V / U (cases) | Cost |

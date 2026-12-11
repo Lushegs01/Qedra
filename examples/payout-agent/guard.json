@@ -1,0 +1,20 @@
+{
+  "tools": "tools.json",
+  "overlay": "overlay.json",
+  "policies": ["fixed.plx"],
+  "beneficiaries": [
+    { "id": "0123456789", "age_hours": 2160, "verification_tier": 2, "country": "NG" },
+    { "id": "0222222222", "age_hours": 8760, "verification_tier": 2, "country": "NG" },
+    { "id": "9988776655", "age_hours": 1, "verification_tier": 0, "country": "NG" }
+  ],
+  "principals": [
+    {
+      "token_env": "QEDRA_AGENT_TOKEN", "role": "agent", "tenant": "demo", "agent_id": "payout-agent",
+      "user": { "id": "u-ops-adaeze", "roles": ["ops"], "role": "ops" }
+    },
+    {
+      "token_env": "QEDRA_LEAD_TOKEN", "role": "approver", "tenant": "demo",
+      "approver": { "id": "u-lead-tunde", "roles": ["finance_lead"] }
+    }
+  ]
+}
