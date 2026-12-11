@@ -894,9 +894,7 @@ Work done:
 Decisions made: D-075 to D-092 (DECISIONS.md).
 
 Open questions for the user:
-- D-089: how per-property verdicts roll up to one outcome per contract case for the section 11 counts and the
-  M12 validity thresholds (VIOLATED if found; PROVEN if every applicable template is PROVEN; else UNKNOWN). Metric
-  definitions are yours; please confirm or change before M12.
+- D-089 (case-level outcome roll-up): confirmed by the owner on 2026-12-11.
 
 Known issues:
 - Template library is 7 templates, not ~40 (D-076); per-contract properties come with the M6 proposer.
