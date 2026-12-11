@@ -1,0 +1,80 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+dvd-abi-smuggling                    UNKNOWN   found_by=[]      47s
+dvd-backdoor                         UNKNOWN   found_by=[]      64s
+dvd-compromised                      UNKNOWN   found_by=[]      47s
+dvd-free-rider                       UNKNOWN   found_by=[]      54s
+dvd-puppet                           UNKNOWN   found_by=[]      14s
+dvd-shards                           UNKNOWN   found_by=[]     662s
+dvd-unstoppable                      VIOLATED  found_by=['erc3156_liveness']      51s
+dvd-wallet-mining                    UNKNOWN   found_by=[]      47s
+qa-amm-k-invariant                   VIOLATED  found_by=['no_free_lunch']      14s
+qa-dos-refund-push                   UNKNOWN   found_by=[]       8s
+qa-governance-flash-vote             UNKNOWN   found_by=[]      18s
+qa-lending-donation-liquidation      UNKNOWN   found_by=[]     312s
+qa-lending-spot-oracle               UNKNOWN   found_by=[]     845s
+qa-readonly-reentrancy               UNKNOWN   found_by=[]      57s
+qa-reentrancy-withdraw               PROVEN    found_by=[]      46s
+qa-signature-replay                  UNKNOWN   found_by=[]     313s
+qa-tx-origin-auth                    VIOLATED  found_by=['no_free_lunch']     227s
+qa-unchecked-transfer-return         VIOLATED  found_by=['no_free_lunch']      14s
+qa-unprotected-mint                  VIOLATED  found_by=['no_free_lunch']      14s
+qa-uups-unauthorized-upgrade         VIOLATED  found_by=['ownership_integrity', 'proxy_implementation_integrity']      56s
+{
+  "recall_overall": {
+    "found": 6,
+    "cases": 20,
+    "recall": 0.3
+  },
+  "recall_economic": {
+    "found": 0,
+    "cases": 7,
+    "recall": 0.0
+  },
+  "recall_public": {
+    "found": 1,
+    "cases": 8,
+    "recall": 0.125
+  },
+  "recall_authored": {
+    "found": 5,
+    "cases": 12,
+    "recall": 0.4167
+  },
+  "case_outcomes": {
+    "UNKNOWN": 13,
+    "VIOLATED": 6,
+    "PROVEN": 1
+  },
+  "property_outcomes": {
+    "UNKNOWN": 130,
+    "VIOLATED": 7,
+    "PROVEN": 3
+  },
+  "property_outcomes_applicable": {
+    "UNKNOWN": 20,
+    "VIOLATED": 7,
+    "PROVEN": 3
+  },
+  "unknown_reasons": {
+    "tool_error": 19,
+    "out_of_scope": 103,
+    "unsupported_feature": 3,
+    "timeout": 3,
+    "not_reproduced": 2
+  },
+  "proven_classification": {
+    "unrelated": 2,
+    "scope_gap": 1
+  },
+  "false_proven": 0,
+  "scope_gaps": 1,
+  "unclassified_proven": 0,
+  "violated_not_fixed_by_patch": 0,
+  "bugs_expressible_by_a_template": 17,
+  "case_errors": [],
+  "post_exploit_errors": [
+    "dvd-puppet"
+  ],
+  "median_seconds_per_case": 49.0,
+  "total_cost_usd": "0"
+}

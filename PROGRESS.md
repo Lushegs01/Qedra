@@ -768,3 +768,145 @@ Known issues:
 
 Next session starts at: M5 — EVM ingest (sandboxed Slither `ContractModel`), the template library and the Foundry/
 Halmos/Z3 checkers with complete `Scope` objects; then the templates-only baseline on the dev contract split.
+
+## Session 11 — 2026-12-11
+Milestone: M5 EVM ingest + templates + checkers (templates-only baseline) — status: done
+
+Gate evidence:
+```
+$ uv run ruff check . && uv run ruff format --check . && uv run mypy
+All checks passed!
+111 files already formatted
+Success: no issues found in 91 source files
+
+$ uv run pytest -q tests/unit/test_verify_units.py tests/unit/test_halmos_parse.py tests/unit/test_toolchain_limits_doc.py
+25 passed in 1.08s
+
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run pytest -q tests/integration/test_verify_scan.py
+2 passed in 84.12s (0:01:24)
+
+GitHub CI, run 48706174954 on 32c7297 (full suite incl. sandboxed toolchain and Verify integration tests):
+390 passed in 117.81s (0:01:57)
+
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run python -m qedra.bench.verify_check --split dev --jobs 2 \
+    --budget-s 2400 --halmos-timeout-s 300 --out bench/runs/m5-dev-baseline.json
+dvd-abi-smuggling                    UNKNOWN   found_by=[]      47s
+dvd-backdoor                         UNKNOWN   found_by=[]      64s
+dvd-compromised                      UNKNOWN   found_by=[]      47s
+dvd-free-rider                       UNKNOWN   found_by=[]      54s
+dvd-puppet                           UNKNOWN   found_by=[]      14s
+dvd-shards                           UNKNOWN   found_by=[]     662s
+dvd-unstoppable                      VIOLATED  found_by=['erc3156_liveness']      51s
+dvd-wallet-mining                    UNKNOWN   found_by=[]      47s
+qa-amm-k-invariant                   VIOLATED  found_by=['no_free_lunch']      14s
+qa-dos-refund-push                   UNKNOWN   found_by=[]       8s
+qa-governance-flash-vote             UNKNOWN   found_by=[]      18s
+qa-lending-donation-liquidation      UNKNOWN   found_by=[]     312s
+qa-lending-spot-oracle               UNKNOWN   found_by=[]     845s
+qa-readonly-reentrancy               UNKNOWN   found_by=[]      57s
+qa-reentrancy-withdraw               PROVEN    found_by=[]      46s
+qa-signature-replay                  UNKNOWN   found_by=[]     313s
+qa-tx-origin-auth                    VIOLATED  found_by=['no_free_lunch']     227s
+qa-unchecked-transfer-return         VIOLATED  found_by=['no_free_lunch']      14s
+qa-unprotected-mint                  VIOLATED  found_by=['no_free_lunch']      14s
+qa-uups-unauthorized-upgrade         VIOLATED  found_by=['ownership_integrity', 'proxy_implementation_integrity']      56s
+{
+  "recall_overall": {
+    "found": 6,
+    "cases": 20,
+    "recall": 0.3
+  },
+  "recall_economic": {
+    "found": 0,
+    "cases": 7,
+    "recall": 0.0
+  },
+  "recall_public": {
+    "found": 1,
+    "cases": 8,
+    "recall": 0.125
+  },
+  "recall_authored": {
+    "found": 5,
+    "cases": 12,
+    "recall": 0.4167
+  },
+  "case_outcomes": {
+    "UNKNOWN": 13,
+    "VIOLATED": 6,
+    "PROVEN": 1
+  },
+  "property_outcomes": {
+    "UNKNOWN": 130,
+    "VIOLATED": 7,
+    "PROVEN": 3
+  },
+  "property_outcomes_applicable": {
+    "UNKNOWN": 20,
+    "VIOLATED": 7,
+    "PROVEN": 3
+  },
+  "unknown_reasons": {
+    "tool_error": 19,
+    "out_of_scope": 103,
+    "unsupported_feature": 3,
+    "timeout": 3,
+    "not_reproduced": 2
+  },
+  "proven_classification": {
+    "unrelated": 2,
+    "scope_gap": 1
+  },
+  "false_proven": 0,
+  "scope_gaps": 1,
+  "unclassified_proven": 0,
+  "violated_not_fixed_by_patch": 0,
+  "bugs_expressible_by_a_template": 17,
+  "case_errors": [],
+  "post_exploit_errors": [
+    "dvd-puppet"
+  ],
+  "median_seconds_per_case": 49.0,
+  "total_cost_usd": "0"
+}
+```
+Gate items:
+- ≥ 3 known bugs found with reproducing PoCs from templates alone: **6** (qa-amm-k-invariant, qa-tx-origin-auth,
+  qa-unchecked-transfer-return, qa-unprotected-mint, qa-uups-unauthorized-upgrade, dvd-unstoppable); every PoC
+  fails with its property on the vulnerable code and passes on the patched code.
+- Every PROVEN carries a complete machine-readable `Scope` (the `Verdict` model rejects a PROVEN without one); the
+  harness classified all 3 PROVENs without human input: 2 unrelated, 1 scope gap, **0 false PROVEN, 0 unclassified**.
+- Baseline recall on the dev split recorded in bench/RESULTS.md: **overall 6/20 (30%), economic 0/7 (0%)**.
+
+Work done:
+- Ingest (`qedra/adapters/evm_code/ingest.py`): sandboxed `forge build --ast` (optionally limited to given paths),
+  ContractModel from the compiler AST, fixture rewriting by byte offsets (tests removed, setUp virtual).
+- QedraBase.sol + 7 protocol-generic templates; harness generator for invariant fuzzing, Halmos checks and PoCs.
+- Scan pipeline (`scan.py`): fuzz, applicability, PoC replay, Halmos with typed Scope, Halmos PoC replay, combined
+  PoC re-run; a longer Halmos length that times out keeps the shorter bounded PROVEN (D-087).
+- Benchmark harness `qedra/bench/verify_check.py`: found = PoC repaired by the patch; post-exploit check +
+  `Scope.covers` classify every PROVEN (false PROVEN / scope gap / unrelated / unclassified).
+- Bugs found and fixed during the run: whole-project `--ast` build failure on DVD (F-10), dynamic test linking
+  corrupting fixture offsets (F-11), Halmos model names merged by truncated `variable_name` (H-14), non-standard
+  ERC3156 callback constant (D-092). Toolchain caveats H-12, H-13 (makeAddr symbolic, single-path setUp) added.
+- Tests: 14 unit tests (`test_verify_units.py`), 2 Halmos sample tests, 2 end-to-end Verify integration tests.
+
+Decisions made: D-075 to D-092 (DECISIONS.md).
+
+Open questions for the user:
+- D-089: how per-property verdicts roll up to one outcome per contract case for the section 11 counts and the
+  M12 validity thresholds (VIOLATED if found; PROVEN if every applicable template is PROVEN; else UNKNOWN). Metric
+  definitions are yours; please confirm or change before M12.
+
+Known issues:
+- Template library is 7 templates, not ~40 (D-076); per-contract properties come with the M6 proposer.
+- Direct-Z3 checker for pure functions deferred to M6 (D-084).
+- dvd-puppet: harness setUp fails for an undiagnosed reason; every property UNKNOWN(tool_error).
+- Halmos tool_error details show forge lint output instead of Halmos's error line.
+- Halmos 2-transaction checks often hit the 300 s limit (3 timeouts); attacker capital and address-pool
+  under-approximations are recorded as Scope assumptions that `Scope.covers` cannot test against ground truth
+  unless a case lists them in `breaks_assumptions`.
+
+Next session starts at: M6 — LLM property proposal (versioned prompts with schema tests, cost tracking, cache),
+economic attack search with flash-loan-style sequences, repro and fix verification; the M6 checkpoint reports the
+economic-recall lift over the M5 baseline (0/7) on the dev split.
