@@ -12,6 +12,7 @@ Claude Haiku 5.5) does triage and first repair attempts, and a repair escalates 
 from __future__ import annotations
 
 import json
+import os
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -177,3 +178,20 @@ class LLMClient:
         from qedra.core.llm.pricing import PRICES  # noqa: PLC0415
 
         return set(PRICES) | set(self.prices or {})
+
+
+def client_from_env(budget_usd: Decimal, *, provider: str | None = None, use_cache: bool = True) -> LLMClient:
+    """A client configured from the environment (Rule 10): ``QEDRA_LLM_PROVIDER`` is ``anthropic`` (default) or
+    ``openai-compatible`` (``QEDRA_LLM_BASE_URL``; a model missing from the price table is refused, D-093).
+    Keys are read by the provider from the environment, never passed around."""
+    from qedra.core.llm.providers import AnthropicProvider, OpenAICompatibleProvider  # noqa: PLC0415
+
+    kind = provider or os.environ.get("QEDRA_LLM_PROVIDER", "anthropic")
+    prov: Provider
+    if kind == "anthropic":
+        prov = AnthropicProvider()
+    elif kind == "openai-compatible":
+        prov = OpenAICompatibleProvider()
+    else:
+        raise ValueError(f"unknown QEDRA_LLM_PROVIDER {kind!r}")
+    return LLMClient(prov, Budget(budget_usd), cache=ResponseCache() if use_cache else None)

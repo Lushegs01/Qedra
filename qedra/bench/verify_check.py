@@ -29,18 +29,24 @@ from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from qedra.adapters.evm_code import attack as attack_mod
+from qedra.adapters.evm_code.attack import TEST_NAME as ATTACK_TEST
 from qedra.adapters.evm_code.foundry import ForgeOutputError, forge_test
 from qedra.adapters.evm_code.harness import POST_FILE, post_exploit_harness, prepare_workspace
 from qedra.adapters.evm_code.ingest import ContractDef, ContractModel, IngestError, fixture_source_for_harness, ingest
 from qedra.adapters.evm_code.scan import ScanConfig, ScanReport, _raw_results, replay_pocs, scan_fixture
+from qedra.adapters.evm_code.templates import Template
+from qedra.adapters.evm_code.verify import LLMSettings, scan_with_llm
 from qedra.bench.fetch import FETCHED, SOURCES, fetch
 from qedra.bench.reproduce import AUTHORED_FOUNDRY_TOML, SOLC_FOR, _apply
 from qedra.bench.schema import ContractCase, Corpus, load_contract_case
 from qedra.bench.split import select
+from qedra.core.llm.client import client_from_env
 from qedra.core.models.scope import BugRequirement, Scope
 from qedra.core.models.verdict import Outcome
 
@@ -60,6 +66,7 @@ class PropertyRow:
     poc_passes_on_patched: bool | None = None  # only for VIOLATED rows
     broken_by_exploit: bool | None = None  # post-exploit check; None: not applicable or could not run
     classification: str | None = None  # PROVEN rows: unrelated | false_proven | scope_gap | unclassified
+    origin: str = "library"  # library | llm (proposed property) | attack_search
 
 
 @dataclass
@@ -77,6 +84,7 @@ class CaseResult:
     error: str | None = None
     seconds: float = 0.0
     cost_usd: str = "0"
+    llm: dict[str, Any] | None = None  # the LLM stages' report (M6); None in a templates-only run
 
 
 # ---- projects --------------------------------------------------------------------------------------------------------
@@ -117,16 +125,21 @@ def _fixture(model: ContractModel, test_path: str, test_name: str) -> ContractDe
 def _patched_replay(
     report: ScanReport, patched: Path, test_path: str, test_name: str, cfg: ScanConfig
 ) -> dict[str, bool]:
-    """PoC test name -> passes on the patched project."""
+    """PoC test name -> passes on the patched project (a found attack: it no longer profits there)."""
     pocs = [r.poc for r in report.results if r.poc is not None and r.verdict.outcome is Outcome.VIOLATED]
-    if not pocs:
+    attacks = [r.attack_source for r in report.results
+               if r.attack_source is not None and r.verdict.outcome is Outcome.VIOLATED]  # fmt: skip
+    if not pocs and not attacks:
         return {}
     model = ingest(patched, solc=cfg.solc, image=cfg.image, paths=(test_path,))
     fx = _fixture(model, test_path, test_name)
     fs = fixture_source_for_harness(fx, (patched / fx.source).read_bytes())
     ws = prepare_workspace(patched, Path(tempfile.mkdtemp(prefix="qedra-patched-")) / "p", fx, fs, model.sources)
-    out = replay_pocs(ws, pocs, cfg)
-    return {name: r.passed for name, r in out.items()}
+    result = {name: r.passed for name, r in replay_pocs(ws, pocs, cfg).items()} if pocs else {}
+    for src in attacks:
+        outcome, _ = attack_mod.replay(ws.root, src, attack_mod.forge_runner(cfg.solc, cfg.image, cfg.forge_timeout_s))
+        result[ATTACK_TEST] = outcome in {"no_profit", "reverted"}
+    return result
 
 
 def _post_exploit(exploit: Path, test_path: str, test_name: str, cfg: ScanConfig) -> dict[str, bool | None]:
@@ -174,7 +187,10 @@ def _scratch(root: Path) -> Iterator[None]:
         tempfile.tempdir = saved
 
 
-def check_case(case_id: str, cfg_kwargs: dict[str, Any] | None = None, budget_s: float = 3600.0) -> CaseResult:
+def check_case(
+    case_id: str, cfg_kwargs: dict[str, Any] | None = None, budget_s: float = 3600.0, llm: dict[str, Any] | None = None
+) -> CaseResult:
+    """``llm``: None for templates only; else ``budget_usd``, ``propose``, ``attack``, ``attack_rounds``, ``fix``."""
     case_dir = CASES / case_id
     case = load_contract_case(case_dir)
     res = CaseResult(case.id, case.category, case.economic, case.origin)
@@ -186,7 +202,17 @@ def check_case(case_id: str, cfg_kwargs: dict[str, Any] | None = None, budget_s:
             model = ingest(scan, solc=solc, image=cfg.image, paths=(test_path,))
             fx = _fixture(model, test_path, test_name)
             res.fixture = fx.name
-            report = scan_fixture(scan, model, fx, cfg, budget_s=budget_s)
+            accepted: tuple[Template, ...] = ()
+            if llm is None:
+                report = scan_fixture(scan, model, fx, cfg, budget_s=budget_s)
+            else:
+                client = client_from_env(Decimal(str(llm["budget_usd"])))
+                settings = LLMSettings(propose=llm["propose"], attack=llm["attack"], attack_rounds=llm["attack_rounds"],
+                                       fix=llm["fix"], strip_comments=True)  # fmt: skip
+                report, stages = scan_with_llm(scan, model, fx, cfg, client, settings, budget_s=budget_s)
+                if stages is not None:
+                    res.llm = stages.to_json()
+                    accepted = tuple(stages.proposal.accepted) if stages.proposal else ()
             res.cost_usd = str(report.cost_usd)
             on_patched = _patched_replay(report, patched, test_path, test_name, cfg)
         except Exception as e:
@@ -195,7 +221,7 @@ def check_case(case_id: str, cfg_kwargs: dict[str, Any] | None = None, budget_s:
             return res
         broken: dict[str, bool | None] = {}
         try:
-            broken = _post_exploit(exploit, test_path, test_name, cfg)
+            broken = _post_exploit(exploit, test_path, test_name, replace(cfg, templates=cfg.templates + accepted))
         except Exception as e:
             res.post_exploit_error = f"{type(e).__name__}: {e}"[:2000]
     for r in report.results:
@@ -204,9 +230,10 @@ def check_case(case_id: str, cfg_kwargs: dict[str, Any] | None = None, budget_s:
         row = PropertyRow(r.template.id, r.applies, v.outcome.value, reason,
                           r.checker, v.detail[:600], scope=v.scope.model_dump(mode="json") if v.scope else None,
                           poc_steps=len(r.poc.steps) if r.poc else None,
-                          broken_by_exploit=broken.get(r.template.id))  # fmt: skip
-        if v.outcome is Outcome.VIOLATED and r.poc is not None:
-            row.poc_passes_on_patched = on_patched.get(r.poc.test_name, False)
+                          broken_by_exploit=broken.get(r.template.id), origin=r.template.origin)  # fmt: skip
+        if v.outcome is Outcome.VIOLATED and (r.poc is not None or r.attack_source is not None):
+            key = r.poc.test_name if r.poc is not None else ATTACK_TEST
+            row.poc_passes_on_patched = on_patched.get(key, False)
             if row.poc_passes_on_patched:
                 res.found_by.append(r.template.id)
         if v.outcome is Outcome.PROVEN:
@@ -255,6 +282,18 @@ def summarise(results: list[CaseResult]) -> dict[str, Any]:
 
     rows = [row for r in results for row in r.rows]
     classes = Counter(row.classification for row in rows if row.classification)
+    costs = [Decimal(r.cost_usd) for r in results]
+
+    def found_by(r: CaseResult, origins: set[str]) -> bool:
+        origin = {row.template: row.origin for row in r.rows}
+        return any(origin.get(t, "library") in origins for t in r.found_by)
+
+    def rate_by(xs: list[CaseResult], origins: set[str]) -> dict[str, Any]:
+        found = sum(found_by(r, origins) for r in xs)
+        return {"found": found, "cases": len(xs), "recall": round(found / len(xs), 4) if xs else None}
+
+    econ = [r for r in results if r.economic]
+    llm = [r.llm for r in results if r.llm]
     return {
         "recall_overall": rate(results),
         "recall_economic": rate([r for r in results if r.economic]),
@@ -273,7 +312,26 @@ def summarise(results: list[CaseResult]) -> dict[str, Any]:
         "case_errors": [r.case for r in results if r.error],
         "post_exploit_errors": [r.case for r in results if r.post_exploit_error],
         "median_seconds_per_case": round(statistics.median(r.seconds for r in results), 1) if results else None,
-        "total_cost_usd": "0",
+        # what each source of properties found on its own (a case can be found by several)
+        "recall_library_templates": rate_by(results, {"library"}),
+        "recall_economic_library_templates": rate_by(econ, {"library"}),
+        "recall_llm_only": {
+            "found": sum(found_by(r, {"llm", "attack_search"}) and not found_by(r, {"library"}) for r in results),
+            "cases": len(results),
+        },
+        "found_by_origin": dict(Counter(row.origin for r in results for row in r.rows if row.template in r.found_by)),
+        "total_cost_usd": str(sum(costs, Decimal(0))),
+        "median_cost_usd": str(statistics.median(costs)) if costs else "0",
+        "max_cost_usd": str(max(costs)) if costs else "0",
+        "budget_exhausted_cases": [r.case for r in results if r.llm and r.llm.get("budget_exhausted")],
+        "llm_stage_skipped": [r.case for r in results if r.llm and r.llm.get("skipped")],
+        "llm_properties_accepted": sum(len((x.get("proposal") or {}).get("accepted", [])) for x in llm),
+        "llm_properties_dropped": sum(len((x.get("proposal") or {}).get("dropped", [])) for x in llm),
+        "attack_search_runs": sum(1 for x in llm if x.get("attack")),
+        "attack_search_found": sum(1 for x in llm if (x.get("attack") or {}).get("found")),
+        "fixes_attempted": sum(len(x.get("fixes", [])) for x in llm),
+        "fixes_stopping_the_poc": sum(1 for x in llm for f in x.get("fixes", []) if f.get("poc_passes")),
+        "fixes_verified": sum(1 for x in llm for f in x.get("fixes", []) if f.get("verified")),
     }
 
 
@@ -285,7 +343,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--budget-s", type=float, default=3600.0)
     ap.add_argument("--halmos-timeout-s", type=float, default=600.0)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--llm", action="store_true", help="run the M6 LLM stages (spends money; needs a provider key)")
+    ap.add_argument("--llm-budget-usd", default="2", help="per-case ceiling (rule 13 default $2)")
+    ap.add_argument("--attack-rounds", type=int, default=3)
+    ap.add_argument("--no-propose", action="store_true")
+    ap.add_argument("--no-attack", action="store_true")
+    ap.add_argument("--no-fix", action="store_true")
     a = ap.parse_args(argv)
+    llm = None
+    if a.llm:
+        llm = {"budget_usd": a.llm_budget_usd, "propose": not a.no_propose, "attack": not a.no_attack,
+               "attack_rounds": a.attack_rounds, "fix": not a.no_fix}  # fmt: skip
     ids = list(select(Corpus.CONTRACTS, a.split))
     if a.cases:
         unknown = set(a.cases) - set(ids)
@@ -295,11 +363,11 @@ def main(argv: list[str] | None = None) -> int:
     results: list[CaseResult] = []
     with ProcessPoolExecutor(max_workers=a.jobs) as pool:
         kw = {"halmos_timeout_s": a.halmos_timeout_s}
-        for r in pool.map(check_case, ids, [kw] * len(ids), [a.budget_s] * len(ids)):
+        for r in pool.map(check_case, ids, [kw] * len(ids), [a.budget_s] * len(ids), [llm] * len(ids)):
             results.append(r)
-            print(f"{r.case:36} {r.case_outcome:9} found_by={r.found_by} {r.seconds:7.0f}s"
+            print(f"{r.case:36} {r.case_outcome:9} found_by={r.found_by} {r.seconds:7.0f}s ${r.cost_usd}"
                   f"{' ERROR ' + r.error[:120] if r.error else ''}", flush=True)  # fmt: skip
-    config = {"budget_s": a.budget_s, "halmos_timeout_s": a.halmos_timeout_s, "jobs": a.jobs,
+    config = {"budget_s": a.budget_s, "halmos_timeout_s": a.halmos_timeout_s, "jobs": a.jobs, "llm": llm,
               "scan_defaults": {k: str(v) for k, v in asdict(ScanConfig(solc="-")).items() if k != "templates"},
               "templates": [t.id for t in ScanConfig(solc="-").templates]}  # fmt: skip
     doc = {"split": a.split, "config": config, "summary": summarise(results), "cases": [asdict(r) for r in results]}
