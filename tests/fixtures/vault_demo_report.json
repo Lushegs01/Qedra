@@ -7,11 +7,13 @@
   "system": [
     {
       "path": "src/Vault.sol",
-      "line": 6
+      "line": 6,
+      "contract": "DemoToken"
     },
     {
       "path": "src/Vault.sol",
-      "line": 59
+      "line": 59,
+      "contract": "Vault"
     }
   ],
   "properties": [

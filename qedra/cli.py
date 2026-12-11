@@ -24,7 +24,9 @@ app.add_typer(guard, name="guard")
 app.add_typer(mockbank, name="mock-bank")
 api = typer.Typer(no_args_is_help=True, help="REST API: Verify scans and policy analysis as queued jobs.")
 app.add_typer(policy, name="policy")
+sarif_app = typer.Typer(no_args_is_help=True, help="Turn SARIF from scan/policy check into CI annotations.")
 app.add_typer(api, name="api")
+app.add_typer(sarif_app, name="sarif")
 
 
 @app.callback()
@@ -129,7 +131,9 @@ def scan(  # noqa: PLR0917 - one option per scan setting
             (out / f"{r.fixture}.QedraPoc.t.sol").write_text(r.poc_source)
         runs.append(vr.to_sarif(r, uri_prefix=prefix)["runs"][0])
         typer.echo(vr.to_markdown(r))
-    doc = {"$schema": vr.SARIF_SCHEMA, "version": "2.1.0", "runs": runs}
+    from qedra.report.annotate import merge  # noqa: PLC0415
+
+    doc = merge([{"runs": [r]} for r in runs])
     (out / "qedra.sarif").write_text(json.dumps(doc, indent=2))
     if fail_on_violated and any(p.outcome == "VIOLATED" for r in reports for p in r.properties):
         raise typer.Exit(1)
@@ -247,6 +251,41 @@ def policy_draft(
     """Draft a PLX policy from an SOP document (LLM; milestone M11, not available in v0.1)."""
     typer.echo("qedra policy draft: not available in this build (milestone M11; needs the LLM stage).", err=True)
     raise typer.Exit(2)
+
+
+@sarif_app.command("annotate")
+def sarif_annotate(files: Annotated[list[Path], typer.Argument(exists=True, dir_okay=False)]) -> None:
+    """Print GitHub workflow annotations (::error file=..,line=..::) for each finding."""
+    from qedra.report.annotate import workflow_commands  # noqa: PLC0415
+
+    for f in files:
+        for line in workflow_commands(json.loads(f.read_text())):
+            typer.echo(line)
+
+
+@sarif_app.command("merge")
+def sarif_merge(
+    out: Annotated[Path, typer.Option(help="Merged SARIF file")],
+    files: Annotated[list[Path], typer.Argument(exists=True, dir_okay=False)],
+) -> None:
+    """Merge SARIF files into one document with one run per tool (for a single code-scanning upload)."""
+    from qedra.report.annotate import merge  # noqa: PLC0415
+    from qedra.report.sarif_schema import errors  # noqa: PLC0415
+
+    doc = merge([json.loads(f.read_text()) for f in files])
+    problems = errors(doc)
+    if problems:
+        typer.echo(f"qedra sarif merge: invalid SARIF: {problems[:3]}", err=True)
+        raise typer.Exit(1)
+    out.write_text(json.dumps(doc, indent=2))
+
+
+@sarif_app.command("summary")
+def sarif_summary(files: Annotated[list[Path], typer.Argument(exists=True, dir_okay=False)]) -> None:
+    """Print a Markdown summary of the findings (for a PR comment or the job summary)."""
+    from qedra.report.annotate import summary  # noqa: PLC0415
+
+    typer.echo(summary([json.loads(f.read_text()) for f in files]))
 
 
 # ---- benchmark ---------------------------------------------------------------------------------------------------

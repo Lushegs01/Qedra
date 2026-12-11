@@ -66,6 +66,7 @@ class Location(BaseModel):
     model_config = ConfigDict(frozen=True)
     path: str
     line: int
+    contract: str = ""
 
 
 class VerifyReport(BaseModel):
@@ -136,7 +137,7 @@ def _system(project: Path, model: ContractModel) -> list[Location]:
                 if re.match(rf"^\s*(abstract\s+)?contract\s+{re.escape(c.name)}\b", text):
                     line = i
                     break
-        out.append(Location(path=c.source, line=line))
+        out.append(Location(path=c.source, line=line, contract=c.name))
     return out
 
 
@@ -296,6 +297,20 @@ scope or reason. QEDRA {e(r.qedra_version)}, {e(r.generated_at)}, {r.seconds} s,
 """
 
 
+_TOKEN_CALLS = {"approve", "transfer", "transferFrom", "mint", "burn", "deal"}
+
+
+def _target(r: VerifyReport, p: PropertyEntry) -> Location | None:
+    """Where a finding is anchored: the first system contract the PoC calls with something other than a plain token
+    move (the vault, not the token it holds). None: no PoC, or no such contract."""
+    by_name = {loc.contract: loc for loc in r.system if loc.contract}
+    for s in p.poc_steps:
+        m = re.match(r"^(?:[^:]*:)?(\w+)\.(\w+)\(", s.call)
+        if m and m.group(2) not in _TOKEN_CALLS and m.group(1) in by_name:
+            return by_name[m.group(1)]
+    return None
+
+
 # ---- SARIF 2.1.0 ------------------------------------------------------------------------------------------------
 
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
@@ -315,10 +330,13 @@ def to_sarif(r: VerifyReport, *, uri_prefix: str = "") -> dict[str, Any]:
         for p in r.properties
         if p.applies is not False
     ]
-    loc = r.system[0] if r.system else Location(path=r.fixture, line=1)
-    location = [
-        {"physicalLocation": {"artifactLocation": {"uri": uri_prefix + loc.path}, "region": {"startLine": loc.line}}}
-    ]
+    default = r.system[0] if r.system else Location(path=r.fixture, line=1)
+
+    def location(p: PropertyEntry) -> list[dict[str, Any]]:
+        loc = _target(r, p) or default
+        art = {"artifactLocation": {"uri": uri_prefix + loc.path}, "region": {"startLine": loc.line}}
+        return [{"physicalLocation": art}]
+
     results = []
     for i, p in enumerate(x for x in r.properties if x.applies is not False):
         steps = "; ".join(s.english for s in p.poc_steps)
@@ -334,7 +352,7 @@ def to_sarif(r: VerifyReport, *, uri_prefix: str = "") -> dict[str, Any]:
             "kind": kind,
             "level": level,
             "message": {"text": msg[:2000]},
-            "locations": location,
+            "locations": location(p),
             "properties": {"checker": p.checker, "scope": p.scope, "unknown_reason": p.unknown_reason},
         }
         if kind == "fail":

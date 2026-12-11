@@ -1,0 +1,131 @@
+name: QEDRA
+description: >-
+  Scan Foundry projects with QEDRA Verify (reproducing PoCs for VIOLATED properties) and analyse PLX policies
+  (contradictions and replayed loopholes). Posts annotations, a job summary and a PR comment; uploads SARIF.
+author: Qedra Inc
+
+inputs:
+  scan-projects:
+    description: >-
+      Foundry projects to scan, one per line, as `path` or `path:FixtureContract` (the test contract whose setUp()
+      deploys the system). Empty: no scan.
+    default: ""
+  invariant-runs:
+    description: Fuzzer runs per property.
+    default: "512"
+  halmos-timeout:
+    description: Seconds per symbolic check.
+    default: "300"
+  policy-manifest:
+    description: JSON manifest of PLX policies with their tool schemas or bindings. Empty: no policy check.
+    default: ""
+  upload-sarif:
+    description: Upload SARIF to GitHub code scanning (private repositories may need GitHub Advanced Security).
+    default: "true"
+  comment:
+    description: Post the summary as a comment on the pull request (needs `pull-requests: write`).
+    default: "true"
+  fail-on-findings:
+    description: Fail the job when a VIOLATED property, contradiction or loophole is found.
+    default: "true"
+
+outputs:
+  findings:
+    description: Number of findings (error-level results).
+    value: ${{ steps.summarise.outputs.findings }}
+
+runs:
+  using: composite
+  steps:
+    # Third-party actions pinned by commit SHA (DECISIONS.md D-009).
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+    - name: Install QEDRA
+      shell: bash
+      run: uv sync --locked --no-dev --project "$GITHUB_ACTION_PATH"
+
+    - name: Build the analyser image (pinned toolchain; checksums verified in the Dockerfile)
+      if: inputs.scan-projects != ''
+      shell: bash
+      run: docker build -q -f "$GITHUB_ACTION_PATH/docker/analyser.Dockerfile" -t qedra-analyser:action "$GITHUB_ACTION_PATH"
+
+    - name: Scan
+      if: inputs.scan-projects != ''
+      shell: bash
+      env:
+        QEDRA_ANALYSER_IMAGE: qedra-analyser:action
+        PROJECTS: ${{ inputs.scan-projects }}
+        RUNS: ${{ inputs.invariant-runs }}
+        HALMOS: ${{ inputs.halmos-timeout }}
+      run: |
+        set -euo pipefail
+        mkdir -p qedra-report/sarif
+        n=0
+        while IFS= read -r spec; do
+          spec="$(echo "$spec" | xargs)"; [ -z "$spec" ] && continue
+          n=$((n+1)); path="${spec%%:*}"; fixture=""
+          [ "$spec" != "$path" ] && fixture="--fixture=${spec#*:}"
+          uv run --no-sync --project "$GITHUB_ACTION_PATH" qedra scan "$path" $fixture --out "qedra-report/scan-$n" \
+            --invariant-runs "$RUNS" --halmos-timeout "$HALMOS" --no-fail-on-violated
+          cp "qedra-report/scan-$n/qedra.sarif" "qedra-report/sarif/scan-$n.sarif"
+        done <<< "$PROJECTS"
+
+    - name: Policy check
+      if: inputs.policy-manifest != ''
+      shell: bash
+      env:
+        MANIFEST: ${{ inputs.policy-manifest }}
+      run: |
+        set -uo pipefail
+        mkdir -p qedra-report/sarif qedra-report/policies
+        uv run --no-sync --project "$GITHUB_ACTION_PATH" qedra policy check --manifest "$MANIFEST" \
+          --out qedra-report/policies --sarif qedra-report/sarif/policies.sarif
+        code=$?
+        [ "$code" -le 1 ] || exit "$code"   # 1 = findings (reported below); anything else is an error
+
+    - name: Summarise
+      id: summarise
+      shell: bash
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+        files=(qedra-report/sarif/*.sarif)
+        if [ ${#files[@]} -eq 0 ]; then echo "findings=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+        q() { uv run --no-sync --project "$GITHUB_ACTION_PATH" qedra "$@"; }
+        q sarif merge --out qedra-report/qedra.sarif "${files[@]}"
+        q sarif annotate qedra-report/qedra.sarif
+        q sarif summary qedra-report/qedra.sarif > qedra-report/summary.md
+        cat qedra-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+        n=$(python3 -c "import json;d=json.load(open('qedra-report/qedra.sarif'));print(sum(r.get('level')=='error' for x in d['runs'] for r in x['results']))")
+        echo "findings=$n" >> "$GITHUB_OUTPUT"
+
+    - name: Comment on the pull request
+      if: inputs.comment == 'true' && github.event_name == 'pull_request' && hashFiles('qedra-report/summary.md') != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+      run: gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file qedra-report/summary.md
+
+    - name: Upload SARIF to code scanning
+      if: inputs.upload-sarif == 'true' && hashFiles('qedra-report/qedra.sarif') != ''
+      continue-on-error: true  # private repositories without GitHub Advanced Security reject the upload
+      uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      with:
+        sarif_file: qedra-report/qedra.sarif
+        category: qedra
+
+    - name: Keep the reports (JSON, Markdown, HTML, SARIF, PoCs)
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: qedra-report
+        path: qedra-report
+        if-no-files-found: ignore
+
+    - name: Fail on findings
+      if: inputs.fail-on-findings == 'true' && steps.summarise.outputs.findings != '0' && steps.summarise.outputs.findings != ''
+      shell: bash
+      run: |
+        echo "QEDRA found ${{ steps.summarise.outputs.findings }} finding(s); see the annotations and the summary."
+        exit 1

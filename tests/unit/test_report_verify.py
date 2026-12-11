@@ -62,3 +62,34 @@ def test_sarif_validator_rejects_a_broken_document() -> None:
 def test_english_strips_paths_and_magnitude_hints() -> None:
     s = _english("qAttacker", "src/V.sol:Vault.deposit(uint256,address)(14922 [1.492e4], 0xabc)")
     assert s == "the attacker calls Vault.deposit(14922, 0xabc)"
+
+
+def test_sarif_anchors_the_finding_at_the_attacked_vault_not_the_token(report: VerifyReport) -> None:
+    doc = to_sarif(report)
+    (err,) = [r for r in doc["runs"][0]["results"] if r["level"] == "error"]
+    assert err["locations"][0]["physicalLocation"]["region"]["startLine"] == 59  # `contract Vault {`
+
+
+def test_workflow_annotations_and_summary(report: VerifyReport) -> None:
+    from qedra.report.annotate import summary, workflow_commands  # noqa: PLC0415
+
+    doc = to_sarif(report, uri_prefix="examples/vault-exploit/project/")
+    cmds = workflow_commands(doc)
+    assert any(c.startswith("::error file=examples/vault-exploit/project/src/Vault.sol,line=59,") for c in cmds)
+    assert any(c.startswith("::notice ") for c in cmds)  # the UNKNOWN is shown, as a notice
+    assert all("\n" not in c for c in cmds)
+    md = summary([doc])
+    assert "**1 finding(s)**" in md
+    assert "erc4626_depositor_protection" in md
+    assert "UNKNOWN never means safe" in md
+
+
+def test_merge_keeps_one_run_per_tool_and_stays_valid(report: VerifyReport) -> None:
+    from qedra.report.annotate import merge  # noqa: PLC0415
+
+    a, b = to_sarif(report), to_sarif(report.model_copy(update={"fixture": "Other"}))
+    doc = merge([a, b])
+    (run,) = doc["runs"]
+    assert len(run["results"]) == 2 * len(a["runs"][0]["results"])
+    assert len(run["tool"]["driver"]["rules"]) == len(a["runs"][0]["tool"]["driver"]["rules"])
+    assert sarif_errors(doc) == []

@@ -1,0 +1,31 @@
+name: qedra
+
+# QEDRA checks this repository with its own GitHub Action (action.yml at the root): Verify scans the CI target
+# vault and the policy check analyses the production PLX policies. Findings fail the job and are posted to the PR.
+on:
+  pull_request:
+    paths:
+      - "examples/ci-target/**"
+      - "**/*.plx"
+      - "qedra-policies.json"
+      - "action.yml"
+      - ".github/workflows/qedra.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write  # the summary comment
+  security-events: write  # SARIF upload (needs GitHub Advanced Security on private repositories)
+
+jobs:
+  qedra:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./
+        with:
+          scan-projects: examples/ci-target:VaultFixture
+          invariant-runs: "8192" # D-122: 512 runs do not reach the share-inflation bug
+          halmos-timeout: "60"
+          policy-manifest: qedra-policies.json

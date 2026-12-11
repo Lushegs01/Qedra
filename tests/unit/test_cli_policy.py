@@ -75,10 +75,11 @@ def test_missing_allowlist_is_reported_as_missing_fact_not_hidden() -> None:
 
 
 def test_manifest_runs_every_listed_policy(tmp_path: Path) -> None:
+    """The repository's manifest (what CI checks): the production policies, which have no findings."""
     sarif = tmp_path / "all.sarif"
     code, out = _check("--manifest", str(ROOT / "qedra-policies.json"), "--sarif", str(sarif))
-    assert code == 1  # naive.plx has a loophole
-    assert out.count("# QEDRA policy analysis") == 3
+    assert code == 0, out
+    assert out.count("# QEDRA policy analysis") == 2
     assert sarif_errors(json.loads(sarif.read_text())) == []
 
 
