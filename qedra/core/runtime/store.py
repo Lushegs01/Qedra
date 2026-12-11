@@ -250,6 +250,13 @@ class Store:
             rows = conn.execute(select(audit).order_by(audit.c.seq)).mappings()
             return [{**dict(r), "payload": json.loads(r["payload"])} for r in rows]
 
+    def audit_since(self, tenant: str, after_seq: int = 0, limit: int = 200) -> list[dict[str, Any]]:
+        """Entries for ``tenant`` (and tenant-wide ``*`` entries such as policy activations) after ``after_seq``."""
+        q = (select(audit).where(audit.c.seq > after_seq, audit.c.tenant.in_([tenant, "*"]))
+             .order_by(audit.c.seq).limit(limit))  # fmt: skip
+        with self.engine.connect() as conn:
+            return [{**dict(r), "payload": json.loads(r["payload"])} for r in conn.execute(q).mappings()]
+
     def verify_audit(self, anchor: str | None = None) -> list[AuditProblem]:
         """Recompute the chain. ``anchor``: a head hash exported earlier; the chain must still contain it, which
         detects truncation (deleting the newest entries leaves a valid but shorter chain)."""

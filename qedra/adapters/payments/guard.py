@@ -149,6 +149,16 @@ class GuardService:
 
     # ---- approvals -------------------------------------------------------------------------------------------------
 
+    def audit(self, tenant: str, after_seq: int = 0, limit: int = 200) -> list[dict[str, Any]]:
+        """The tenant's audit entries (inputs already masked at write time), oldest first, for the decision feed."""
+        return self.engine.store.audit_since(tenant, after_seq, min(max(limit, 1), 1000))
+
+    def verify_audit(self) -> dict[str, Any]:
+        """Recompute the whole hash chain (tamper check). Problems name the sequence number only."""
+        problems = self.engine.store.verify_audit()
+        return {"ok": not problems, "head": self.engine.store.head(),
+                "problems": [{"seq": p.seq, "problem": p.problem} for p in problems]}  # fmt: skip
+
     def held(self, tenant: str) -> list[dict[str, Any]]:
         """Held calls awaiting approval, with masked inputs only (what an approvals inbox shows)."""
         with self.engine.store.tx() as conn:

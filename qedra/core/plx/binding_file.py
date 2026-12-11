@@ -39,7 +39,11 @@ class _BindingFile(BaseModel):
 
 
 def load_binding(path: Path) -> Binding:
-    raw = _BindingFile.model_validate_json(path.read_text())
+    return binding_from_dict(json.loads(path.read_text()))
+
+
+def binding_from_dict(doc: Any) -> Binding:
+    raw = _BindingFile.model_validate(doc)
     fields = {n: FieldSpec(f.kind, f.required, f.pii, frozenset(f.assets), f.currency_field, f.amount_format, f.minimum)
               for n, f in raw.fields.items()}  # fmt: skip
     return Binding(raw.target_kind, raw.target, fields, accounts=dict(raw.accounts))

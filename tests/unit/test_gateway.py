@@ -166,3 +166,32 @@ def test_claim_hands_back_arguments_once_and_execution_is_reported(gw: Any) -> N
     rep = c.post(f"/v1/actions/{aid}/executed", json={"ok": True}, headers=h(AGENT))
     assert rep.status_code == 200
     assert svc.engine.store.audit_entries()[-1]["payload"] == {"action_id": aid, "ok": True, "detail": ""}
+
+
+def test_audit_feed_is_approver_only_and_tenant_scoped(gw: Any) -> None:
+    c, _, _, _ = gw
+    c.post("/v1/tools/transfer_funds", json=body(naira(1_000)), headers=h(AGENT))
+    assert c.get("/v1/audit", headers=h(AGENT)).status_code == 403
+    entries = c.get("/v1/audit", headers=h(LEAD_T)).json()
+    decisions = [e for e in entries if e["kind"] == "decision"]
+    assert decisions
+    assert all(e["tenant"] in {"t1", "*"} for e in entries)
+    after = entries[-1]["seq"]
+    assert c.get(f"/v1/audit?after={after}", headers=h(LEAD_T)).json() == []
+
+
+def test_audit_verify_reports_an_intact_chain_then_tampering(gw: Any) -> None:
+    c, svc, _, _ = gw
+    c.post("/v1/tools/transfer_funds", json=body(naira(1_000)), headers=h(AGENT))
+    ok = c.get("/v1/audit/verify", headers=h(LEAD_T)).json()
+    assert ok["ok"] is True
+    assert ok["problems"] == []
+    from sqlalchemy import update  # noqa: PLC0415
+
+    from qedra.core.runtime.store import audit  # noqa: PLC0415
+
+    with svc.engine.store.engine.begin() as conn:
+        conn.execute(update(audit).where(audit.c.seq == 2).values(payload='{"tampered": true}'))
+    bad = c.get("/v1/audit/verify", headers=h(LEAD_T)).json()
+    assert bad["ok"] is False
+    assert any(p["seq"] == 2 for p in bad["problems"])

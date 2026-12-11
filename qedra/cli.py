@@ -22,7 +22,9 @@ mockbank = typer.Typer(no_args_is_help=True, help="The mock bank used by tests a
 policy = typer.Typer(no_args_is_help=True, help="Static analysis of PLX policies (Z3): consistency, loopholes.")
 app.add_typer(guard, name="guard")
 app.add_typer(mockbank, name="mock-bank")
+api = typer.Typer(no_args_is_help=True, help="REST API: Verify scans and policy analysis as queued jobs.")
 app.add_typer(policy, name="policy")
+app.add_typer(api, name="api")
 
 
 @app.callback()
@@ -46,6 +48,28 @@ def guard_serve(
     api, service = build(config)
     typer.echo(f"qedra guard: policies {json.dumps(describe(service))}", err=True)
     uvicorn.run(api, host=host, port=port, log_level="warning")
+
+
+@api.command("serve")
+def api_serve(
+    root: Annotated[Path, typer.Option(exists=True, file_okay=False, help="Projects the API may scan live here")],
+    database: Annotated[str, typer.Option(help="SQLAlchemy URL for the job store")] = "sqlite:///qedra-api.db",
+    host: Annotated[str, typer.Option(help="Address to bind; keep it local unless behind TLS")] = "127.0.0.1",
+    port: Annotated[int, typer.Option()] = 8790,
+    workers: Annotated[int, typer.Option(help="Concurrent jobs (each scan runs sandboxed containers)")] = 1,
+) -> None:
+    """Run the REST API. Needs QEDRA_API_TOKEN (>= 16 characters) in the environment."""
+    import os  # noqa: PLC0415
+
+    from qedra.api.app import create_app  # noqa: PLC0415
+    from qedra.core.runtime.store import make_engine  # noqa: PLC0415
+
+    token = os.environ.get("QEDRA_API_TOKEN", "")
+    if not token:
+        typer.echo("qedra api: set QEDRA_API_TOKEN", err=True)
+        raise typer.Exit(2)
+    uvicorn.run(create_app(make_engine(database), token, root, workers=workers), host=host, port=port,
+                log_level="warning")  # fmt: skip
 
 
 @mockbank.command("serve")
@@ -138,23 +162,18 @@ def prove(
 
 
 def _checked(file: Path, tools: Path | None, overlay: Path | None, binding: Path | None) -> object:
-    from qedra.adapters.payments.schema_import import import_mcp_tools, import_openapi, parse_overlay  # noqa: PLC0415
     from qedra.core.plx.binding_file import load_binding  # noqa: PLC0415
-    from qedra.core.plx.parser import parse_one  # noqa: PLC0415
-    from qedra.core.plx.types import check  # noqa: PLC0415
+    from qedra.report.policy import BindingNotFoundError, checked_policy  # noqa: PLC0415
 
-    pol = parse_one(file.read_text())
-    if binding is not None:
-        return check(pol, load_binding(binding))
-    if tools is None:
-        raise typer.BadParameter("give --tools (MCP or OpenAPI schema) or --binding (binding JSON)")
-    doc = json.loads(tools.read_text())
-    ov = parse_overlay(json.loads(overlay.read_text())) if overlay else None
-    reps = import_openapi(doc, ov) if "openapi" in doc else import_mcp_tools(doc, ov)
-    found = {r.tool: r.binding for r in reps}
-    if pol.target not in found:
-        raise typer.BadParameter(f"policy targets {pol.target!r}; the schema defines {sorted(found)}")
-    return check(pol, found[pol.target])
+    try:
+        return checked_policy(
+            file.read_text(),
+            tools=json.loads(tools.read_text()) if tools else None,
+            overlay=json.loads(overlay.read_text()) if overlay else None,
+            binding=load_binding(binding) if binding else None,
+        )
+    except BindingNotFoundError as e:
+        raise typer.BadParameter(str(e)) from e
 
 
 def _policy_run(  # noqa: PLR0917

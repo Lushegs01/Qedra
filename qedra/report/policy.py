@@ -27,7 +27,9 @@ from qedra.core.analysis.policy import (
     coverage,
     find_loophole,
 )
-from qedra.core.plx.types import CheckedPolicy
+from qedra.core.plx.binding import Binding
+from qedra.core.plx.parser import parse_one
+from qedra.core.plx.types import CheckedPolicy, check
 
 SCHEMA = "qedra.policy-report/1"
 
@@ -304,3 +306,27 @@ def relpath(p: Path, root: Path) -> str:
         return p.resolve().relative_to(root.resolve()).as_posix()
     except ValueError:
         return p.as_posix()
+
+
+class BindingNotFoundError(ValueError):
+    pass
+
+
+def checked_policy(
+    source: str, *, tools: Any = None, overlay: Any = None, binding: Binding | None = None
+) -> CheckedPolicy:
+    """Parse and type-check ``source`` against a binding: given directly, or imported from an MCP/OpenAPI document
+    (``tools``) with an optional money/PII ``overlay``. Raises PlxSyntaxError / PlxTypeError / BindingNotFoundError."""
+    from qedra.adapters.payments.schema_import import import_mcp_tools, import_openapi, parse_overlay  # noqa: PLC0415
+
+    pol = parse_one(source)
+    if binding is not None:
+        return check(pol, binding)
+    if tools is None:
+        raise BindingNotFoundError("give a tool schema (MCP tools or OpenAPI) or a binding")
+    ov = parse_overlay(overlay) if overlay else None
+    reps = import_openapi(tools, ov) if isinstance(tools, dict) and "openapi" in tools else import_mcp_tools(tools, ov)
+    found = {r.tool: r.binding for r in reps}
+    if pol.target not in found:
+        raise BindingNotFoundError(f"policy targets {pol.target!r}; the schema defines {sorted(found)}")
+    return check(pol, found[pol.target])

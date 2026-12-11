@@ -173,6 +173,18 @@ def create_app(  # noqa: PLR0915 - one closure per route keeps each route next t
         service.record_execution(c.tenant, action_id, ok=True)
         return out
 
+    @app.get("/v1/audit")
+    def audit(
+        after: int = 0, limit: int = 200, authorization: str | None = Header(default=None)
+    ) -> list[dict[str, Any]]:
+        p = principal(authorization, Role.APPROVER)
+        return service.audit(p.tenant, after, limit)
+
+    @app.get("/v1/audit/verify")
+    def audit_verify(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        principal(authorization, Role.APPROVER)
+        return service.verify_audit()
+
     @app.get("/v1/held")
     def held(authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
         p = principal(authorization, Role.APPROVER)
