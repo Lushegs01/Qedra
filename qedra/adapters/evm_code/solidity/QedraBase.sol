@@ -74,11 +74,21 @@ abstract contract QedraBase is Test {
     bytes32 internal constant IMPL_SLOT = 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc;
     uint256 internal constant ATTACKER_ETH = 1_000_000 ether;
 
+    /// H-12/H-13 workaround (D-101): Halmos returns a symbolic address from vm.addr, so a fixture that calls
+    /// makeAddr gets a multi-path setUp and no symbolic result at all. Every QEDRA harness (Foundry and Halmos alike)
+    /// uses this concrete, name-derived address instead, so both tools see the same accounts. No key is derived:
+    /// fixtures that sign with makeAddrAndKey are unaffected (and stay symbolic under Halmos).
+    function makeAddr(string memory name) internal virtual override returns (address addr) {
+        addr = address(uint160(uint256(keccak256(abi.encodePacked("qedra.makeAddr:", name)))));
+        vm.label(addr, name);
+    }
+
     bool internal qSymbolic; // Halmos mode: no snapshot-based probes, no token funding via stdstore
     bool internal qNoFunding; // benchmark post-exploit check: the fixture's own exploit runs, QEDRA's attackers stay idle
     address internal qAttacker;
     address internal qAttackerContract;
     address[] internal qAttackers;
+    address[] internal qExtraAttackers; // attack search: the runner contract (D-100), funded like any attacker
     address[] internal qProtocol; // fixture contracts: the system under analysis
     address[] internal qBystanders; // fixture accounts without code (deployer, users, ...)
     address[] internal qAssets; // address(0) = Ether, then every protocol contract that answers balanceOf
@@ -103,6 +113,7 @@ abstract contract QedraBase is Test {
         qAttackerContract = qSymbolic ? address(new QedraSymAttacker()) : address(new QedraAttacker());
         qAttackers.push(qAttacker);
         qAttackers.push(qAttackerContract);
+        for (uint256 i = 0; i < qExtraAttackers.length; i++) qAttackers.push(qExtraAttackers[i]);
         qAssets.push(address(0));
         if (qSymbolic) {
             address[] memory cs = _qedraFixtureContracts();
@@ -261,6 +272,45 @@ abstract contract QedraBase is Test {
             address a = acc[i].account;
             if (!_qIn(qAttackers, a) && !_qIn(qProtocol, a)) qAttackers.push(a);
         }
+    }
+
+    /// Attack search (D-100): contracts the attack created are attacker accounts (they held nothing at setUp).
+    function _qAddCreated(Vm.AccountAccess[] memory acc) internal {
+        for (uint256 i = 0; i < acc.length; i++) {
+            if (acc[i].kind != VmSafe.AccountAccessKind.Create) continue;
+            address a = acc[i].account;
+            if (!_qIn(qAttackers, a) && !_qIn(qProtocol, a) && !_qIn(qBystanders, a)) qAttackers.push(a);
+        }
+    }
+
+    /// attacker-profit: the attackers taken together do not end with more of some tracked asset and less of none
+    /// while a protocol contract or a bystander ends with less of some tracked asset. Moving funds between attacker
+    /// accounts is neutral, so an attack may use helper contracts freely.
+    function _qAttackersBreakEven() internal returns (bool) {
+        bool gained;
+        bool lost;
+        for (uint256 j = 0; j < qAssets.length; j++) {
+            uint256 now_;
+            uint256 init;
+            for (uint256 i = 0; i < qAttackers.length; i++) {
+                now_ += _qBal(qAttackers[i], qAssets[j]);
+                init += qInit[qAttackers[i]][qAssets[j]];
+            }
+            if (now_ > init) gained = true;
+            if (now_ < init) lost = true;
+            emit log_named_int(string.concat("qedra_attackers_delta:", vm.toString(qAssets[j])),
+                               int256(now_) - int256(init));
+        }
+        for (uint256 i = 0; i < qProtocol.length + qBystanders.length; i++) {
+            address x = i < qProtocol.length ? qProtocol[i] : qBystanders[i - qProtocol.length];
+            for (uint256 j = 0; j < qAssets.length; j++) {
+                int256 d = int256(_qBal(x, qAssets[j])) - int256(qInit[x][qAssets[j]]);
+                if (d != 0) {
+                    emit log_named_int(string.concat("qedra_delta:", vm.toString(x), ":", vm.toString(qAssets[j])), d);
+                }
+            }
+        }
+        return !(gained && !lost && _qSomeoneElseLost(address(0)));
     }
 
     function _qFreeLunchHolds(address[] memory outsiders) internal view returns (bool) {

@@ -72,9 +72,20 @@ def _head(ws: Workspace, extra_imports: Sequence[str] = ()) -> str:
     imports = [
         f'import {{{ws.fixture.name}}} from "{_import_path(ws)}";',
         'import {QedraBase, QedraSVM} from "./QedraBase.sol";',
+        *(['import {StdCheatsSafe} from "forge-std/StdCheats.sol";'] if "StdCheatsSafe" in ws.fixture.bases else []),
         *extra_imports,
     ]
     return f"{LICENSE_HEADER}pragma solidity {ws.pragma};\n\n" + "\n".join(imports) + "\n\n"
+
+
+def makeaddr_override(ws: Workspace) -> str:
+    """The explicit override QedraBase's makeAddr needs in a harness whose fixture also inherits forge-std (D-101)."""
+    if "StdCheatsSafe" not in ws.fixture.bases:
+        return ""
+    return (
+        "    function makeAddr(string memory name) internal override(StdCheatsSafe, QedraBase) returns (address) {\n"
+        "        return QedraBase.makeAddr(name);\n    }\n\n"
+    )
 
 
 def _accounts_fn(ws: Workspace, only: Sequence[str] | None = None) -> str:
@@ -101,11 +112,22 @@ def _typed_accounts_fns(ws: Workspace) -> str:
     return "\n".join(out)
 
 
-def _setup(ws: Workspace, *, symbolic: bool, fuzz_targets: bool) -> str:
+def _members(templates: Sequence[Template]) -> str:
+    """Harness members that proposed properties bring with them (D-096); empty for library templates."""
+    parts = [t.helpers.rstrip() + "\n" for t in templates if t.helpers]
+    return ("\n" + "\n".join(parts)) if parts else ""
+
+
+def _init(templates: Sequence[Template]) -> list[str]:
+    return [f"        {line.strip()}" for t in templates for line in t.init.splitlines() if line.strip()]
+
+
+def _setup(ws: Workspace, *, symbolic: bool, fuzz_targets: bool, templates: Sequence[Template] = ()) -> str:
     body = ["        super.setUp();"]
     if symbolic:
         body.insert(0, "        qSymbolic = true;")
     body.append("        _qedraInit();")
+    body += _init(templates)
     if fuzz_targets:
         body += [
             "        targetSender(qAttacker);",
@@ -130,8 +152,9 @@ def fuzz_harness(ws: Workspace, templates: Sequence[Template]) -> str:
             f"    function invariant_QEDRA_{t.id}() public {{\n"
             f'        assertTrue({t.predicate}, "QEDRA:{t.id}");\n    }}\n'
         )
-    src = _head(ws) + f"contract QedraHarness is {ws.fixture.name}, QedraBase {{\n"
-    src += _setup(ws, symbolic=False, fuzz_targets=True) + "\n" + _accounts_fn(ws) + "\n" + "\n".join(fns) + "}\n"
+    src = _head(ws) + f"contract QedraHarness is {ws.fixture.name}, QedraBase {{\n" + makeaddr_override(ws)
+    src += _setup(ws, symbolic=False, fuzz_targets=True, templates=templates) + "\n" + _accounts_fn(ws) + "\n"
+    src += "\n".join(fns) + _members(templates) + "}\n"
     return src
 
 
@@ -159,10 +182,10 @@ def post_exploit_harness(ws: Workspace, templates: Sequence[Template], exploit_t
             "        _qPostExploitOutsiders(vm.stopAndReturnStateDiff());\n"
             f'        assertTrue({t.predicate}, "QEDRA:{t.id}");\n    }}\n'
         )
-    body = ["        super.setUp();", "        qNoFunding = true;", "        _qedraInit();"]
-    src = _head(ws) + f"contract QedraPostExploit is {ws.fixture.name}, QedraBase {{\n"
+    body = ["        super.setUp();", "        qNoFunding = true;", "        _qedraInit();", *_init(templates)]
+    src = _head(ws) + f"contract QedraPostExploit is {ws.fixture.name}, QedraBase {{\n" + makeaddr_override(ws)
     src += "    function setUp() public override {\n" + "\n".join(body) + "\n    }\n\n"
-    src += _accounts_fn(ws) + "\n" + "\n".join(fns) + "}\n"
+    src += _accounts_fn(ws) + "\n" + "\n".join(fns) + _members(templates) + "}\n"
     return src
 
 
@@ -222,9 +245,10 @@ def poc_contract(ws: Workspace, pocs: Sequence[Poc], *, symbolic_accounts: Seque
         lines.append("    }")
         fns.append("\n".join(lines) + "\n")
     src = _head(ws, ['import {QedraAttacker} from "./QedraBase.sol";'])
-    src += f"contract QedraPoc is {ws.fixture.name}, QedraBase {{\n"
-    src += _setup(ws, symbolic=False, fuzz_targets=False) + "\n"
-    src += _accounts_fn(ws, symbolic_accounts) + "\n" + "\n".join(fns) + "}\n"
+    src += f"contract QedraPoc is {ws.fixture.name}, QedraBase {{\n" + makeaddr_override(ws)
+    used = list({p.template.id: p.template for p in pocs}.values())
+    src += _setup(ws, symbolic=False, fuzz_targets=False, templates=used) + "\n"
+    src += _accounts_fn(ws, symbolic_accounts) + "\n" + "\n".join(fns) + _members(used) + "}\n"
     return src
 
 
@@ -366,9 +390,10 @@ def sym_harness(ws: Workspace, plan: SymPlan, templates: Sequence[Template], seq
             fns.append(
                 f"    function check_QEDRA_{t.id}_seq{n}() public {{\n{steps}\n        assert({t.predicate});\n    }}\n"
             )
-    src = _head(ws) + f"contract QedraSymHarness is {ws.fixture.name}, QedraBase {{\n"
+    src = _head(ws) + f"contract QedraSymHarness is {ws.fixture.name}, QedraBase {{\n" + makeaddr_override(ws)
     src += '    QedraSVM internal constant SVM = QedraSVM(address(uint160(uint256(keccak256("svm cheat code")))));\n\n'
-    src += _setup(ws, symbolic=True, fuzz_targets=False) + "\n" + _accounts_fn(ws) + "\n" + "\n".join(fns) + "}\n"
+    src += _setup(ws, symbolic=True, fuzz_targets=False, templates=templates) + "\n" + _accounts_fn(ws) + "\n"
+    src += "\n".join(fns) + _members(templates) + "}\n"
     return src
 
 

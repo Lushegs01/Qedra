@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -332,6 +333,13 @@ def _outdir() -> Path:
 
 
 def _report(res: SandboxResult, path: Path, what: str, timeout_s: float) -> str:
+    try:
+        return _read_report(res, path, what, timeout_s)
+    finally:
+        shutil.rmtree(path.parent, ignore_errors=True)
+
+
+def _read_report(res: SandboxResult, path: Path, what: str, timeout_s: float) -> str:
     if res.timed_out:
         raise SlitherOutputError(f"{what} timed out after {timeout_s}s")
     if not path.exists():

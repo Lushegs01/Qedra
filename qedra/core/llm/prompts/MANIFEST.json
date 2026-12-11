@@ -1,1 +1,18 @@
-{}
+{
+  "attack_search": {
+    "sha256": "505332682e3e67e3168ee85418565b433b0d1a8a88321cbe614ae633dd12922e",
+    "version": 1
+  },
+  "propose_fix": {
+    "sha256": "addebb14c7d46b05981a9d364b193a6f42f79080c4156e50c3fb85b0a2d2c90d",
+    "version": 1
+  },
+  "propose_properties": {
+    "sha256": "188d7e5e19f136f888077fc167502690794701fdec3cec772d274dffbd43ad21",
+    "version": 1
+  },
+  "repair_properties": {
+    "sha256": "52ede5a7206e9dbab2ce422111bece692eff2d926e9b710a22353c55c72b62cb",
+    "version": 1
+  }
+}

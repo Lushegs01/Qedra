@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import tempfile
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -91,6 +92,9 @@ class ContractDef:
     state_vars: tuple[StateVar, ...]
     functions: tuple[FunctionDef, ...]
     facts: ContractFacts | None = None
+    # Top-level members in source order: (AST node type, name, span). Used to show a model the fixture's
+    # declarations and setUp without its other functions and modifiers (D-097).
+    members: tuple[tuple[str, str, Span], ...] = ()
 
     def fn(self, name: str) -> FunctionDef | None:
         return next((f for f in self.functions if f.name == name and f.kind == "function"), None)
@@ -160,6 +164,8 @@ def compile_project(
             timeout_s=timeout_s,
         )
     )
+    if res.timed_out or res.exit_code != 0:
+        shutil.rmtree(out, ignore_errors=True)
     if res.timed_out:
         raise IngestError(f"forge build timed out after {timeout_s}s")
     if res.exit_code != 0:
@@ -208,6 +214,14 @@ def _functions(cnode: Mapping[str, Any]) -> tuple[FunctionDef, ...]:
         out.append(FunctionDef(n.get("name", ""), n.get("kind", "function"), n.get("visibility", ""),
                                bool(n.get("virtual")), span, header_end))  # fmt: skip
     return tuple(out)
+
+
+def _members(cnode: Mapping[str, Any]) -> tuple[tuple[str, str, Span], ...]:
+    return tuple(
+        (str(n.get("nodeType")), str(n.get("name", "")), Span.parse(n["src"]))
+        for n in cnode.get("nodes", [])
+        if "src" in n
+    )
 
 
 def _state_vars(cnode: Mapping[str, Any]) -> tuple[StateVar, ...]:
@@ -265,6 +279,7 @@ def load_model(artifacts: Path, solc: str, warnings: str = "") -> ContractModel:
             abi=_abi(art.get("abi", []), art.get("methodIdentifiers", {})),
             state_vars=_state_vars(cnode),
             functions=_functions(cnode),
+            members=_members(cnode),
         )
     if not contracts:
         raise IngestError("the build produced no contract artefacts")
@@ -296,7 +311,10 @@ def ingest(project: Path, *, solc: str, image: str = ANALYSER_IMAGE, paths: Sequ
     if not (project / "foundry.toml").exists():
         raise IngestError("not a Foundry project (no foundry.toml); other frameworks are unsupported in v1")
     artifacts, stderr = compile_project(project, solc=solc, image=image, paths=paths)
-    return load_model(artifacts, solc, stderr)
+    try:
+        return load_model(artifacts, solc, stderr)
+    finally:
+        shutil.rmtree(artifacts.parent if artifacts.name == "artifacts" else artifacts, ignore_errors=True)
 
 
 def with_slither_facts(model: ContractModel, facts: Mapping[str, ContractFacts]) -> ContractModel:
@@ -307,7 +325,7 @@ def with_slither_facts(model: ContractModel, facts: Mapping[str, ContractFacts])
 def _with_facts(c: ContractDef, f: ContractFacts | None) -> ContractDef:
     if f is None or f.file != c.source:
         return c
-    return ContractDef(c.name, c.source, c.kind, c.abstract, c.bases, c.abi, c.state_vars, c.functions, f)
+    return ContractDef(c.name, c.source, c.kind, c.abstract, c.bases, c.abi, c.state_vars, c.functions, f, c.members)
 
 
 # ---- fixtures --------------------------------------------------------------------------------------------------------

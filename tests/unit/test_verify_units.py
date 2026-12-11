@@ -124,6 +124,25 @@ def test_post_exploit_harness_runs_the_exploit_then_asserts_each_property() -> N
     assert "this.test_exploit()" in post_exploit_harness(_ws(), TEMPLATES, "test_exploit", external=True)
 
 
+def test_every_harness_overrides_makeaddr_with_a_concrete_address() -> None:
+    """H-15 / D-101: Halmos makes vm.addr symbolic, so makeAddr in a fixture's setUp leaves Halmos with no result."""
+    from dataclasses import replace  # noqa: PLC0415
+
+    from qedra.adapters.evm_code.harness import SOLIDITY_DIR, makeaddr_override  # noqa: PLC0415
+
+    base = (SOLIDITY_DIR / "QedraBase.sol").read_text()
+    body = base.split("function makeAddr(string memory name)")[1].split("}")[0]
+    assert "keccak256" in body
+    assert "vm.addr" not in body
+    ws = _ws()
+    assert makeaddr_override(ws) == ""  # no forge-std cheats in the fixture's bases: nothing to resolve
+    fx = replace(ws.fixture, bases=("ExploitTest", "Test", "StdCheats", "StdCheatsSafe"))
+    ws2 = Workspace(ws.root, fx, ws.fixture_source, ws.pragma)
+    src = post_exploit_harness(ws2, TEMPLATES, "test_exploit", external=False)
+    assert "override(StdCheatsSafe, QedraBase)" in src
+    assert 'import {StdCheatsSafe} from "forge-std/StdCheats.sol";' in src
+
+
 # ---- Halmos model decoding ------------------------------------------------------------------------------------------
 
 

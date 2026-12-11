@@ -26,7 +26,9 @@ import sys
 import tempfile
 import time
 from collections import Counter
+from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -157,12 +159,27 @@ def _post_exploit(exploit: Path, test_path: str, test_name: str, cfg: ScanConfig
     return out
 
 
+@contextmanager
+def _scratch(root: Path) -> Iterator[None]:
+    """Route every ``tempfile`` directory made while checking one case under ``root`` (removed with the case).
+
+    Cases run one per worker process, so the process-wide ``tempfile.tempdir`` is safe to switch here.
+    """
+    root.mkdir(parents=True, exist_ok=True)
+    saved = tempfile.tempdir
+    tempfile.tempdir = str(root)
+    try:
+        yield
+    finally:
+        tempfile.tempdir = saved
+
+
 def check_case(case_id: str, cfg_kwargs: dict[str, Any] | None = None, budget_s: float = 3600.0) -> CaseResult:
     case_dir = CASES / case_id
     case = load_contract_case(case_dir)
     res = CaseResult(case.id, case.category, case.economic, case.origin)
     start = time.monotonic()
-    with tempfile.TemporaryDirectory(prefix=f"qedra-verify-{case.id}-") as tmp_s:
+    with tempfile.TemporaryDirectory(prefix=f"qedra-verify-{case.id}-") as tmp_s, _scratch(Path(tmp_s) / "t"):
         try:
             scan, patched, exploit, test_path, test_name, solc = _projects(case, case_dir, Path(tmp_s))
             cfg = ScanConfig(solc=solc, **(cfg_kwargs or {}))

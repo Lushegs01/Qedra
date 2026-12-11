@@ -31,6 +31,7 @@ from qedra.adapters.evm_code.halmos import (
     HalmosConfig,
     HalmosExit,
     HalmosOutputError,
+    _tool_message,
     halmos_test,
 )
 from qedra.adapters.evm_code.harness import (
@@ -78,6 +79,7 @@ class PropertyResult:
     checker: str  # "foundry-invariant" | "halmos" | "-"
     poc: Poc | None = None
     notes: tuple[str, ...] = ()
+    attack_source: str | None = None  # LLM attack search: the PoC test file (D-100)
 
 
 @dataclass(frozen=True)
@@ -87,7 +89,7 @@ class ScanReport:
     removed_tests: tuple[str, ...]
     excluded_from_symbolic: tuple[str, ...]
     seconds: float
-    cost_usd: Decimal = Decimal(0)  # templates only: no LLM
+    cost_usd: Decimal = Decimal(0)  # LLM spend of the scan (0 for templates only)
     workspace: Path | None = None  # the generated harnesses and the shipped PoC file (evidence) live here
 
 
@@ -270,7 +272,7 @@ def _halmos(
         try:
             o = run.by_name(name)
         except KeyError:
-            return stop(UnknownReason.TOOL_ERROR, n, f"halmos did not report {name}: {log[-800:]}")
+            return stop(UnknownReason.TOOL_ERROR, n, f"halmos did not report {name}: {_tool_message(log)[-800:]}")
         if o.exit is HalmosExit.PASS:
             last = ("pass", o, n, log, "")
             continue

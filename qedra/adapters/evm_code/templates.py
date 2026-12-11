@@ -24,6 +24,11 @@ class Template:
     applies: str  # Solidity bool expression: the template's shape is present in the fixture
     economic: bool
     symbolic: bool  # also checked with Halmos (predicates without snapshot cheatcodes or token funding)
+    # Proposed properties (D-096) bring their own harness members (state for snapshots, view functions) and setUp
+    # statements that take the snapshots after QEDRA's own initialisation. Library templates use QedraBase only.
+    helpers: str = ""
+    init: str = ""
+    origin: str = "library"  # library | llm
 
 
 TEMPLATES: tuple[Template, ...] = (

@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
 DOC = ROOT / "docs" / "TOOLCHAIN_LIMITS.md"
-ROW = re.compile(r"^\| ([FHSZ]-\d+b?) \|")
+ROW = re.compile(r"^\| ([FHSZV]-\d+b?) \|")
 # rows whose last column documents a non-test path (a later milestone, a design decision or a source reading)
 DEFERRED = re.compile(r"\bM\d+\b|n/a|harness check|image smoke run|every halmos integration test|by reading source")
 

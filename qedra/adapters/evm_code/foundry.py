@@ -82,6 +82,8 @@ class ForgeRun:
 class ForgeOutputError(RuntimeError):
     """forge produced no parseable JSON (compile error, crash, timeout). Callers map this to UNKNOWN(tool_error)."""
 
+    stderr: str = ""  # full compiler/forge output when available
+
 
 def _kind(raw: Any) -> tuple[ForgeKind, int | None]:
     if isinstance(raw, dict):
@@ -148,9 +150,15 @@ def forge_test(
     memory_mb: int = 4096,
     extra_env: Mapping[str, str] | None = None,
     match_contract: str | None = None,
+    with_logs: bool = False,
 ) -> ForgeRun:
-    """Stage ``project`` and run ``forge test --json`` in the sandbox (no network, read-only source)."""
+    """Stage ``project`` and run ``forge test --json`` in the sandbox (no network, read-only source).
+
+    ``with_logs``: add ``-vv`` so the JSON carries ``decoded_logs`` (forge leaves them out otherwise, F-12).
+    """
     cmd = ["test", "--json", "--fuzz-seed", seed]
+    if with_logs:
+        cmd.append("-vv")
     if match_path:
         cmd += ["--match-path", match_path]
     if match_test:
@@ -175,5 +183,7 @@ def forge_test(
     try:
         outcomes = parse_forge_json(res.stdout)
     except ForgeOutputError as e:
-        raise ForgeOutputError(f"{e} (exit {res.exit_code}; stderr: {res.stderr.strip()[-1500:]!r})") from e
+        err = ForgeOutputError(f"{e} (exit {res.exit_code}; stderr: {res.stderr.strip()[-1500:]!r})")
+        err.stderr = res.stderr + "\n" + res.stdout  # compiler diagnostics, for callers that attribute them
+        raise err from e
     return ForgeRun(outcomes=outcomes, sandbox=res)

@@ -139,7 +139,19 @@ def docker_available() -> bool:
 
 
 def run(spec: SandboxSpec) -> SandboxResult:
-    """Run ``spec`` in the sandbox. On timeout the container is killed and ``timed_out`` is True."""
+    """Run ``spec`` in the sandbox. On timeout the container is killed and ``timed_out`` is True.
+
+    A source directory made by :func:`stage_source` is deleted when the run ends, whatever its outcome.
+    """
+    try:
+        return _run(spec)
+    finally:
+        if spec.source_dir in _STAGED:
+            _STAGED.discard(spec.source_dir)
+            shutil.rmtree(spec.source_dir.parent, ignore_errors=True)
+
+
+def _run(spec: SandboxSpec) -> SandboxResult:
     if spec.network is not None:
         _assert_internal(spec.network)
     name = f"qedra-sbx-{uuid.uuid4().hex[:12]}"
@@ -167,6 +179,9 @@ def _assert_internal(net: ForkNetwork) -> None:
         raise SandboxError(f"network {net.name} is missing or not --internal; refusing to run")
 
 
+# Staging copies made by stage_source; run() deletes each one once its container has finished.
+_STAGED: set[Path] = set()
+
 DEFAULT_STAGE_IGNORE = (".git", "out", "cache", "node_modules", "broadcast")
 
 
@@ -189,6 +204,7 @@ def stage_source(src: Path, staging_root: Path | None = None, ignore: tuple[str,
             if pth.is_file():
                 mode = pth.stat().st_mode
                 pth.chmod(0o755 if mode & stat.S_IXUSR else 0o644)
+    _STAGED.add(dest)
     return dest
 
 

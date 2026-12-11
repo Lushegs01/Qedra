@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shutil
 import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -212,6 +214,17 @@ def halmos_scope(config: HalmosConfig, outcome: HalmosOutcome) -> Scope:
     )
 
 
+_LINT = re.compile(r"^(?:warning|note|help)\[[\w-]+\]:.*?(?=^\S|\Z)", re.MULTILINE | re.DOTALL)
+
+
+def _tool_message(text: str) -> str:
+    """The tail of Halmos's output without forge's lint notes, which otherwise hide the real error (M5 known issue)."""
+    lines = [
+        ln for ln in _LINT.sub("", text).splitlines() if ln.strip() and not ln.lstrip().startswith(("│", "╭", "|", "="))
+    ]
+    return "\n".join(lines)[-1500:]
+
+
 def halmos_test(
     project: Path,
     config: HalmosConfig,
@@ -245,8 +258,17 @@ def halmos_test(
         )
     )
     report = outdir / "halmos.json"
+    try:
+        return _halmos_result(res, report, config, timeout_s)
+    finally:
+        shutil.rmtree(outdir, ignore_errors=True)
+
+
+def _halmos_result(res: SandboxResult, report: Path, config: HalmosConfig, timeout_s: float) -> HalmosRun:
     if res.timed_out:
         raise HalmosOutputError(f"halmos timed out after {timeout_s}s")
     if not report.exists():
-        raise HalmosOutputError(f"halmos wrote no report (exit {res.exit_code}): {res.stderr[-500:]}")
+        raise HalmosOutputError(
+            f"halmos wrote no report (exit {res.exit_code}): {_tool_message(res.stdout + chr(10) + res.stderr)}"
+        )
     return HalmosRun(outcomes=parse_halmos_json(report.read_text()), config=config, sandbox=res)

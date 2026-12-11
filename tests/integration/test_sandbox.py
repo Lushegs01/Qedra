@@ -94,8 +94,16 @@ def test_source_is_read_only_and_runs_unprivileged(tmp_path: Path) -> None:
     assert "WROTE" not in r.stdout
     assert r.stdout.count("DENIED") == 3
     assert "TMP_OK" in r.stdout
-    assert (staged / "x.txt").read_text() == "original"
     assert (tmp_path / "x.txt").read_text() == "original"
+    assert not staged.exists()  # the staging copy is deleted once its run ends
+
+
+def test_staging_copy_is_deleted_even_when_the_run_fails(tmp_path: Path) -> None:
+    (tmp_path / "x.txt").write_text("x")
+    staged = stage_source(tmp_path)
+    r = run(SandboxSpec(image=IMAGE, command=("python", "-c", "raise SystemExit(3)"), source_dir=staged))
+    assert r.exit_code == 3
+    assert not staged.parent.exists()
 
 
 def test_stage_source_does_not_follow_symlinks(tmp_path: Path) -> None:
