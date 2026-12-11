@@ -6,6 +6,7 @@ import os
 import subprocess
 import textwrap
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -193,13 +194,13 @@ def test_remove_tree_falls_back_to_a_root_container(tmp_path: Path, monkeypatch:
     real = shutil.rmtree
     calls: list[str] = []
 
-    def refuse_first(path: object, *a: object, **k: object) -> None:
+    def refuse_first(path: Path, *a: Any, **k: Any) -> None:
         if not calls:
             calls.append("refused")
             raise PermissionError("simulated: owned by the sandbox user")
-        real(path, *a, **k)  # type: ignore[arg-type]
+        real(path, *a, **k)
 
-    monkeypatch.setattr(dmod.shutil, "rmtree", refuse_first)
+    monkeypatch.setattr("qedra.sandbox.docker.shutil.rmtree", refuse_first)
     monkeypatch.setenv("QEDRA_ANALYSER_IMAGE", IMAGE)
     dmod.remove_tree(out)
     assert calls == ["refused"]
