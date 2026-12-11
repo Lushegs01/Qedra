@@ -18,8 +18,85 @@ Every answer is one of three:
 
 The LLM proposes; the solver decides. No LLM is on Guard's runtime decision path.
 
-> **Status: pre-alpha (milestone M0 of the build plan).** Only the core data model, money semantics and the
-> analysis sandbox exist so far. Nothing here is ready to protect real funds. See `PROGRESS.md`.
+> **Status: v0.1 demo (milestones M0–M9), pre-alpha.** The three demos below run on a mock bank and local chains.
+> The LLM stage (M6) is built but has not been run on the benchmark, so every result shown comes from the template
+> library and deterministic rules. Nothing here is ready to protect real funds. See `PROGRESS.md` and
+> `bench/RESULTS.md` for measured numbers.
+
+## Quickstart
+
+Prerequisites: Python 3.12+ with [uv](https://docs.astral.sh/uv/), Docker, Node.js 22, and Foundry's `anvil`
+(v1.10.1; only for the treasury demo). From a clean clone:
+
+```bash
+git clone https://github.com/Lushegs01/Qedra.git qedra && cd qedra
+```
+
+```bash
+uv sync
+```
+
+```bash
+docker build -f docker/analyser.Dockerfile -t qedra-analyser:dev .
+```
+
+```bash
+cd gateway && npm ci && npm run build && cd ..
+```
+
+Then run the three demos (each checks its own expectations; exit code 0 means they all held). The scripted
+walkthrough is `examples/DEMO.md`.
+
+```bash
+uv run python examples/vault-exploit/demo.py
+```
+
+```bash
+uv run python examples/payout-agent/demo.py
+```
+
+```bash
+uv run python examples/treasury-agent/demo.py
+```
+
+### Command line
+
+```bash
+uv run qedra scan examples/vault-exploit/project --fixture VaultFixture --test-path test/VaultFixture.t.sol --invariant-runs 8192 --halmos-timeout 60 --out qedra-report
+```
+
+```bash
+uv run qedra policy check examples/payout-agent/naive.plx --tools examples/payout-agent/tools.json --overlay examples/payout-agent/overlay.json
+```
+
+Also: `qedra policy loopholes`, `qedra guard serve`, `qedra api serve`, `qedra bench <suite>`, `qedra sarif ...`.
+`qedra prove` and `qedra policy draft` need the LLM stage and say so instead of running.
+
+### API and dashboard
+
+```bash
+QEDRA_API_TOKEN=<at least 16 characters> uv run qedra api serve --root . --database qedra-api.db
+```
+
+The Guard gateway is `qedra guard serve -c <config.json>` (see `examples/payout-agent/guard.json`). The dashboard
+talks to both from its own server, so the tokens never reach the browser:
+
+```bash
+cd dashboard && npm ci && npm run build
+```
+
+```bash
+QEDRA_API_URL=http://127.0.0.1:8790 QEDRA_API_TOKEN=... QEDRA_GUARD_URL=http://127.0.0.1:8787 QEDRA_APPROVER_TOKEN=... npm start
+```
+
+The dashboard has no login in v0.1 and acts as the approver whose token it holds: it listens on 127.0.0.1 only.
+Do not expose it without your own authenticating proxy.
+
+### GitHub Action
+
+`action.yml` is a composite Action: it scans Foundry projects and checks PLX policies on pull requests, posts a
+summary comment, annotates the code, uploads SARIF to code scanning and fails the check on a reproduced finding.
+`.github/workflows/qedra.yml` is a working example.
 
 ## What QEDRA does not cover
 
@@ -48,7 +125,7 @@ Build sessions run in disposable containers. Everything that matters is pushed; 
 session stopped ("Next session starts at").
 
 ```bash
-git clone https://github.com/Lushegs01/Qedra.git && cd qedra && git config core.hooksPath scripts/hooks && uv sync
+git clone https://github.com/Lushegs01/Qedra.git qedra && cd qedra && git config core.hooksPath scripts/hooks && uv sync
 ```
 
 The `pre-push` hook refuses a push that would commit unvetted third-party benchmark code or `.env` files.
