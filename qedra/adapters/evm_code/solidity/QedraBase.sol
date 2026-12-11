@@ -49,14 +49,22 @@ contract QedraSymAttacker {
 }
 
 /// An honest ERC-3156 borrower: repays amount + fee and returns the success value.
+/// A well-behaved ERC3156 borrower: repays amount + fee. The callback's return value is configurable because some
+/// lenders expect a non-standard one (e.g. keccak256("IERC3156FlashBorrower.onFlashLoan") instead of EIP-3156's).
 contract QedraBorrower {
+    bytes32 internal immutable MAGIC;
+
+    constructor(bytes32 magic) {
+        MAGIC = magic;
+    }
+
     function onFlashLoan(address, address token, uint256 amount, uint256 fee, bytes calldata)
         external
         returns (bytes32)
     {
         (bool ok,) = token.call(abi.encodeWithSignature("approve(address,uint256)", msg.sender, amount + fee));
         require(ok, "qedra: approve failed");
-        return keccak256("ERC3156FlashBorrower.onFlashLoan");
+        return MAGIC;
     }
 }
 
@@ -322,13 +330,19 @@ abstract contract QedraBase is Test {
         return ok && r.length == 32 ? abi.decode(r, (uint256)) : 0;
     }
 
-    function _qFlashOk(address lender, address token) internal returns (bool success) {
+    /// Liveness probe: a borrower that repays in full can borrow 1 unit, answering with either callback value.
+    function _qFlashOk(address lender, address token) internal returns (bool) {
+        return _qFlashOkWith(lender, token, keccak256("ERC3156FlashBorrower.onFlashLoan"))
+            || _qFlashOkWith(lender, token, keccak256("IERC3156FlashBorrower.onFlashLoan"));
+    }
+
+    function _qFlashOkWith(address lender, address token, bytes32 magic) internal returns (bool success) {
         uint256 snap = vm.snapshotState();
         uint256 amount = 1;
         (bool okFee, bytes memory rf) =
             lender.staticcall(abi.encodeWithSignature("flashFee(address,uint256)", token, amount));
         uint256 fee = okFee && rf.length == 32 ? abi.decode(rf, (uint256)) : 0;
-        QedraBorrower b = new QedraBorrower();
+        QedraBorrower b = new QedraBorrower(magic);
         if (fee > 0) {
             try this.qedraDeal(token, address(b), fee) {} catch {}
         }

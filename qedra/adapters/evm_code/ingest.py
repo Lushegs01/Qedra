@@ -16,7 +16,7 @@ import json
 import os
 import re
 import tempfile
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -105,6 +105,7 @@ class ContractModel:
     contracts: Mapping[tuple[str, str], ContractDef]  # (source, name)
     solc: str
     warnings: tuple[str, ...] = ()
+    sources: frozenset[str] = frozenset()  # project-relative sources the build compiled (workspace pruning, D-091)
 
     def named(self, name: str, source: str | None = None) -> ContractDef:
         hits = [c for (s, n), c in self.contracts.items() if n == name and (source is None or s == source)]
@@ -130,18 +131,29 @@ def _outdir() -> Path:
 
 
 def compile_project(
-    project: Path, *, solc: str, image: str = ANALYSER_IMAGE, timeout_s: float = 900.0
+    project: Path, *, solc: str, image: str = ANALYSER_IMAGE, timeout_s: float = 900.0, paths: Sequence[str] = ()
 ) -> tuple[Path, str]:
-    """``forge build --ast`` in the sandbox. Returns the artefact directory and the compiler's stderr."""
+    """``forge build --ast [paths]`` in the sandbox. Returns the artefact directory and the compiler's stderr.
+
+    ``paths`` limits the build to those files and their imports (F-10: a whole-project ``--ast`` build can fail
+    on code the fixture never uses).
+    """
     out = _outdir()
     res = run(
         SandboxSpec(
             image=image,
             entrypoint="forge",
-            command=("build", "--ast"),
+            command=("build", "--ast", *paths),
             source_dir=stage_source(project),
             output_dir=out,
-            env={**FOUNDRY_SANDBOX_ENV, "FOUNDRY_OUT": "/out/artifacts", "FOUNDRY_SOLC": solc},
+            # F-11: dynamic test linking rewrites test sources before compiling, so AST offsets would not match
+            # the file on disk; off, whatever the project config says (as for Halmos, H-3)
+            env={
+                **FOUNDRY_SANDBOX_ENV,
+                "FOUNDRY_OUT": "/out/artifacts",
+                "FOUNDRY_SOLC": solc,
+                "FOUNDRY_DYNAMIC_TEST_LINKING": "false",
+            },
             memory_mb=6144,
             cpus=FORGE_MIN_CPUS,
             tmpfs_mb=2048,
@@ -238,6 +250,7 @@ def load_model(artifacts: Path, solc: str, warnings: str = "") -> ContractModel:
         seen_sources.add(source)
         pending.append((art, cnode, source))
     contracts: dict[tuple[str, str], ContractDef] = {}
+    compiled = _compiled_sources(artifacts)
     for art, cnode, source in pending:
         key = (source, cnode["name"])
         if key in contracts:
@@ -255,19 +268,40 @@ def load_model(artifacts: Path, solc: str, warnings: str = "") -> ContractModel:
         )
     if not contracts:
         raise IngestError("the build produced no contract artefacts")
-    return ContractModel(contracts, solc, tuple(w for w in warnings.splitlines() if w.startswith("Warning")))
+    return ContractModel(contracts, solc, tuple(w for w in warnings.splitlines() if w.startswith("Warning")), compiled)
 
 
-def ingest(project: Path, *, solc: str, image: str = ANALYSER_IMAGE) -> ContractModel:
+def _compiled_sources(artifacts: Path) -> frozenset[str]:
+    """Project-relative paths of every source the build compiled (from forge's build-info)."""
+    out: set[str] = set()
+    for bi in (artifacts / "build-info").glob("*.json"):
+        try:
+            doc = json.loads(bi.read_text())
+        except json.JSONDecodeError as e:
+            raise IngestError(f"unreadable build-info {bi.name}: {e}") from e
+        if doc.get("source_edits"):  # F-11: AST offsets would point into edited text, not the file on disk
+            raise IngestError("forge edited sources before compiling (dynamic test linking); AST offsets unusable")
+        paths = doc.get("source_id_to_path", {}).values()
+        for raw in paths:
+            rel = str(raw).removeprefix("/src/")
+            if not rel.startswith("/"):
+                out.add(rel)
+    if not out:
+        raise IngestError("the build recorded no project sources (build-info missing)")
+    return frozenset(out)
+
+
+def ingest(project: Path, *, solc: str, image: str = ANALYSER_IMAGE, paths: Sequence[str] = ()) -> ContractModel:
+    """Compile (optionally only ``paths`` and their imports) and build the model."""
     if not (project / "foundry.toml").exists():
         raise IngestError("not a Foundry project (no foundry.toml); other frameworks are unsupported in v1")
-    artifacts, stderr = compile_project(project, solc=solc, image=image)
+    artifacts, stderr = compile_project(project, solc=solc, image=image, paths=paths)
     return load_model(artifacts, solc, stderr)
 
 
 def with_slither_facts(model: ContractModel, facts: Mapping[str, ContractFacts]) -> ContractModel:
     out = {k: _with_facts(c, facts.get(c.name)) for k, c in model.contracts.items()}
-    return ContractModel(out, model.solc, model.warnings)
+    return ContractModel(out, model.solc, model.warnings, model.sources)
 
 
 def _with_facts(c: ContractDef, f: ContractFacts | None) -> ContractDef:

@@ -119,22 +119,22 @@ def _patched_replay(
     pocs = [r.poc for r in report.results if r.poc is not None and r.verdict.outcome is Outcome.VIOLATED]
     if not pocs:
         return {}
-    model = ingest(patched, solc=cfg.solc, image=cfg.image)
+    model = ingest(patched, solc=cfg.solc, image=cfg.image, paths=(test_path,))
     fx = _fixture(model, test_path, test_name)
     fs = fixture_source_for_harness(fx, (patched / fx.source).read_bytes())
-    ws = prepare_workspace(patched, Path(tempfile.mkdtemp(prefix="qedra-patched-")) / "p", fx, fs)
+    ws = prepare_workspace(patched, Path(tempfile.mkdtemp(prefix="qedra-patched-")) / "p", fx, fs, model.sources)
     out = replay_pocs(ws, pocs, cfg)
     return {name: r.passed for name, r in out.items()}
 
 
 def _post_exploit(exploit: Path, test_path: str, test_name: str, cfg: ScanConfig) -> dict[str, bool | None]:
     """Template id -> the known exploit breaks its property (None: template does not apply)."""
-    model = ingest(exploit, solc=cfg.solc, image=cfg.image)
+    model = ingest(exploit, solc=cfg.solc, image=cfg.image, paths=(test_path,))
     fx = _fixture(model, test_path, test_name)
     fn = fx.fn(test_name)
     assert fn is not None  # noqa: S101 - _fixture checked it
     fs = fixture_source_for_harness(fx, (exploit / fx.source).read_bytes(), keep=(test_name,))
-    ws = prepare_workspace(exploit, Path(tempfile.mkdtemp(prefix="qedra-post-")) / "p", fx, fs)
+    ws = prepare_workspace(exploit, Path(tempfile.mkdtemp(prefix="qedra-post-")) / "p", fx, fs, model.sources)
     (ws.root / POST_FILE).write_text(post_exploit_harness(ws, cfg.templates, test_name,
                                                           external=fn.visibility == "external"))  # fmt: skip
     run = forge_test(ws.root, match_contract="^QedraPostExploit$", image=cfg.image, timeout_s=cfg.forge_timeout_s,
@@ -166,7 +166,7 @@ def check_case(case_id: str, cfg_kwargs: dict[str, Any] | None = None, budget_s:
         try:
             scan, patched, exploit, test_path, test_name, solc = _projects(case, case_dir, Path(tmp_s))
             cfg = ScanConfig(solc=solc, **(cfg_kwargs or {}))
-            model = ingest(scan, solc=solc, image=cfg.image)
+            model = ingest(scan, solc=solc, image=cfg.image, paths=(test_path,))
             fx = _fixture(model, test_path, test_name)
             res.fixture = fx.name
             report = scan_fixture(scan, model, fx, cfg, budget_s=budget_s)

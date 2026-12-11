@@ -59,7 +59,7 @@ ATTACKER_ETH = 1_000_000 * 10**18  # QedraBase.ATTACKER_ETH
 @dataclass(frozen=True)
 class ScanConfig:
     solc: str
-    invariant_runs: int = 128
+    invariant_runs: int = 512
     invariant_depth: int = 24
     seed: str = "0x51ed"
     seq_lengths: tuple[int, ...] = (1, 2)
@@ -309,7 +309,7 @@ def scan_fixture(  # noqa: PLR0912, PLR0915 - one pass over the pipeline, kept i
         rs = tuple(PropertyResult(t, None, _unknown(t, UnknownReason.UNSUPPORTED_FEATURE, str(e)), "-")
                    for t in cfg.templates)  # fmt: skip
         return ScanReport(fixture.name, rs, (), (), time.monotonic() - start)
-    ws = prepare_workspace(project, Path(tempfile.mkdtemp(prefix="qedra-ws-")) / "p", fixture, fs)
+    ws = prepare_workspace(project, Path(tempfile.mkdtemp(prefix="qedra-ws-")) / "p", fixture, fs, model.sources)
     harness = ws.root / "test/qedra/QedraHarness.t.sol"
     harness.write_text(fuzz_harness(ws, cfg.templates))
 
@@ -390,8 +390,9 @@ def scan_fixture(  # noqa: PLR0912, PLR0915 - one pass over the pipeline, kept i
         took = time.monotonic() - t0
         if status == "counterexample":
             try:
-                steps = poc_from_model(plan, sym_values(payload.values), n)
-                reverts = sym_values(payload.values).get("cb_revert") == 1
+                values = sym_values(payload.values)
+                steps = poc_from_model(plan, values, n)
+                reverts = values.get("cb_revert") == 1
                 halmos_pocs[t.id] = (Poc(t, steps, f"halmos ({n} symbolic transactions)", reverts), payload, n, log)
             except ValueError as e:
                 bad = _unknown(

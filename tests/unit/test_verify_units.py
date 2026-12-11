@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from qedra.adapters.evm_code import scan as scan_mod
-from qedra.adapters.evm_code.halmos import HalmosConfig, HalmosExit, HalmosOutputError
+from qedra.adapters.evm_code.halmos import HalmosConfig, HalmosExit, HalmosOutputError, _model
 from qedra.adapters.evm_code.harness import (
     SymCall,
     SymPlan,
@@ -23,6 +24,7 @@ from qedra.adapters.evm_code.ingest import (
     IngestError,
     Span,
     StateVar,
+    _compiled_sources,
     fixture_source_for_harness,
 )
 from qedra.adapters.evm_code.scan import ScanConfig, halmos_scope
@@ -233,3 +235,35 @@ def test_case_outcome() -> None:
     assert outcome([_row(True, "PROVEN"), _row(True, "UNKNOWN")]) == "UNKNOWN"
     assert outcome([_row(False, "UNKNOWN")]) == "UNKNOWN"  # nothing applies: never counted as proven
     assert outcome([_row(True, "VIOLATED")]) == "UNKNOWN"  # violated, but the patch does not fix it
+
+
+def test_build_info_with_source_edits_is_rejected(tmp_path: Path) -> None:
+    """F-11: AST offsets from edited sources would corrupt the fixture rewrite; never use them."""
+    bi = tmp_path / "build-info"
+    bi.mkdir()
+    doc = {"id": "x", "source_id_to_path": {"0": "test/A.t.sol", "1": "/opt/deps/forge-std/src/Test.sol"},
+           "source_edits": {}}  # fmt: skip
+    (bi / "a.json").write_text(json.dumps(doc))
+    assert _compiled_sources(tmp_path) == frozenset({"test/A.t.sol"})
+    doc["source_edits"] = {"0": [{"start": 1, "end": 2, "len": 3}]}
+    (bi / "a.json").write_text(json.dumps(doc))
+    with pytest.raises(IngestError, match="edited sources"):
+        _compiled_sources(tmp_path)
+
+
+def test_sym_values_rejects_an_ambiguous_model() -> None:
+    """H-14: two symbols for one harness name with different values: no PoC is guessed."""
+    with pytest.raises(ValueError, match="ambiguous"):
+        sym_values({"halmos_s1_fn_uint256_aa_01": 1, "halmos_s1_fn_uint256_bb_02": 2})
+    assert sym_values({"halmos_s1_fn_uint256_aa_01": 1, "halmos_s1_fn_uint256_bb_02": 1}).get("s1_fn") == 1
+
+
+def test_halmos_models_are_keyed_by_full_name() -> None:
+    """H-14: halmos 0.3.3 sets variable_name to the text before the first underscore, merging s1_fn, s1_sender..."""
+    raw = {"is_valid": True, "model": {
+        "a": {"full_name": "halmos_s1_sender_uint256_1_01", "variable_name": "s1", "value": 0},
+        "b": {"full_name": "halmos_s1_fn_uint256_2_03", "variable_name": "s1", "value": 2},
+    }}  # fmt: skip
+    m = _model(raw)
+    assert m.values == {"halmos_s1_sender_uint256_1_01": 0, "halmos_s1_fn_uint256_2_03": 2}
+    assert sym_values(m.values).get("s1_fn") == 2

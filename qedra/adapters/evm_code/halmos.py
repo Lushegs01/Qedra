@@ -148,7 +148,9 @@ def _model(raw: Any) -> HalmosModel:
     for v in (raw.get("model") or {}).values():
         val = v.get("value")
         if isinstance(val, int) and not isinstance(val, bool):
-            vals[str(v.get("variable_name", v.get("full_name")))] = val
+            # full_name is unique; halmos 0.3.3's variable_name is only the text before the first "_" of the
+            # symbol's name (e.g. "s1" for s1_fn, s1_sender, ...), so keying by it silently merged values (H-14)
+            vals[str(v.get("full_name") or v.get("variable_name"))] = val
     return HalmosModel(is_valid=bool(raw.get("is_valid")), values=vals)
 
 

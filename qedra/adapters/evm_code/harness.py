@@ -34,11 +34,28 @@ class Workspace:
     pragma: str
 
 
-def prepare_workspace(project: Path, dest: Path, fixture: ContractDef, fixture_source: FixtureSource) -> Workspace:
-    """Copy ``project`` to ``dest``, replace the fixture file, add QedraBase. Build output is not copied."""
+def prepare_workspace(
+    project: Path,
+    dest: Path,
+    fixture: ContractDef,
+    fixture_source: FixtureSource,
+    keep_sources: frozenset[str] = frozenset(),
+) -> Workspace:
+    """Copy ``project`` to ``dest``, replace the fixture file, add QedraBase. Build output is not copied.
+
+    With ``keep_sources`` (the fixture's compiled import closure, ``ContractModel.sources``), every other ``.sol``
+    file is left out of the private copy, so whole-project builds by forge and Halmos compile only what the
+    fixture uses (D-091). The customer's tree is never modified.
+    """
     if dest.exists():
         raise FileExistsError(dest)
     shutil.copytree(project, dest, symlinks=True, ignore=shutil.ignore_patterns(".git", "out", "cache", "qedra"))
+    if keep_sources:
+        if fixture.source not in keep_sources:
+            raise IngestError(f"{fixture.source} is not among the compiled sources")
+        for f in dest.rglob("*.sol"):
+            if f.is_file() and f.relative_to(dest).as_posix() not in keep_sources:
+                f.unlink()
     (dest / fixture.source).write_text(fixture_source.text)
     gen = dest / GEN_DIR
     gen.mkdir(parents=True)
@@ -369,12 +386,20 @@ _HALMOS_VAR = re.compile(r"^(?:p_)?halmos_(?P<name>[A-Za-z0-9_]+?)_(?:uint256|bo
 
 
 def sym_values(model_values: dict[str, int]) -> SymValues:
-    """Map ``halmos_<name>_<type>_<uid>_<n>`` variables back to the names the harness chose."""
+    """Map ``halmos_<name>_<type>_<uid>_<n>`` variables back to the names the harness chose.
+
+    A model can carry several symbols for one name (one per explored path, H-14). If they disagree the model is
+    ambiguous and this raises ``ValueError``; the scan then reports UNKNOWN(not_reproduced), never a guess.
+    """
     out: dict[str, int] = {}
     for raw, v in model_values.items():
         m = _HALMOS_VAR.match(raw)
-        if m and m.group("name") not in out:
-            out[m.group("name")] = v
+        if not m:
+            continue
+        name = m.group("name")
+        if name in out and out[name] != v:
+            raise ValueError(f"ambiguous halmos model: {name} has values {out[name]} and {v}")
+        out[name] = v
     return SymValues(out)
 
 

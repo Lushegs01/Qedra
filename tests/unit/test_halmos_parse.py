@@ -29,7 +29,8 @@ def test_default_run_outcomes() -> None:
     infl = outs["check_second_deposit_mints_shares"]
     assert infl.exit is HalmosExit.COUNTEREXAMPLE
     assert infl.valid_models
-    assert infl.valid_models[0].values["d2"] == 1  # 1 wei deposit rounds to 0 shares
+    # keyed by halmos full_name (H-14), not by its truncated variable_name
+    assert infl.valid_models[0].values["p_d2_uint256_4e639e1_00"] == 1  # 1 wei deposit rounds to 0 shares
     assert outs["check_owner_survives_upgrade"].loop_bound_hit  # FAIL found despite the bound
     assert outs["check_delegate_to_symbolic_impl"].exit is HalmosExit.EXCEPTION  # H-6
     assert outs["check_distribute_conserves"].exit is HalmosExit.STUCK  # H-5 symbolic-size array
