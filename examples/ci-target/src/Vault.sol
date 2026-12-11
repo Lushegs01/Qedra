@@ -70,7 +70,7 @@ contract Vault {
     }
 
     function totalAssets() public view returns (uint256) {
-        return managedAssets;
+        return token.balanceOf(address(this)); // "simplification": count every token the vault holds
     }
 
     function convertToShares(uint256 assets) public view returns (uint256) {
