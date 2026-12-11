@@ -1172,3 +1172,99 @@ Known issues:
 - Forking a real network needs an archive RPC endpoint from the owner; untested beyond local anvil.
 - M6 still blocked (paid LLM run declined).
 Next session starts at: M9 — REST API with job queue, dashboard, reports (JSON/MD/HTML/SARIF), GitHub Action, `examples/DEMO.md`.
+
+## Session 15 — 2026-12-11
+Milestone: M9 API, dashboard, reports, GitHub Action, DEMO.md (v0.1) — status: done (⏸ v0.1 CHECKPOINT: waiting for owner review)
+Gate evidence:
+- **All three demos run from a clean clone via the README.** Fresh `git clone https://github.com/Lushegs01/Qedra.git` at `efafa64`, then the README quickstart step by step (`uv sync`; `docker build -f docker/analyser.Dockerfile -t qedra-analyser:dev .` with the proxy CA secret this environment needs; `cd gateway && npm ci && npm run build`; the three demos; the dashboard build). Script `scripts/clean-clone-gate.sh` (the run used this container's proxy CA via `QEDRA_EXTRA_CA`), log excerpts below. The demo exit codes are each script's own (output redirected, no pipe); the `uv sync` and gateway lines print the exit of the `tail` they were piped into, and both steps are proven by the demos that need them.
+```
+===== clone (11:45:37)
+efafa64 Add the three-demo walkthrough and a README quickstart
+===== uv sync (11:45:38)            exit=0
+===== docker build (11:45:39)       sha256:2fc9ec06b96f…  exit=0
+===== gateway build (11:46:37)      exit=0
+===== demo 1: vault-exploit (11:46:40)
+exit=0 in 187s
+   UNKNOWN  no_free_lunch  (timeout)
+   VIOLATED erc4626_depositor_protection
+   PoC test_QEDRA_erc4626_depositor_protection (fails while the bug is present):
+     1. the attacker calls DemoToken.approve(0x2e23…470b, 372536306337092371065458188526398918317523146785)
+     2. the attacker calls Vault.deposit(14922, 0x4e59…956C)
+     3. the attacker calls DemoToken.transfer(0x2e23…470b, 1000000000000000000000)
+2. Fix (supplied, fix/fix.json) re-checked on the fixed code
+   applied: True, compiles: True, PoC now passes: True
+   re-check of erc4626_depositor_protection: UNKNOWN (fuzzing (8192 runs x 24 calls) found no counterexample; no symbolic check for this template.)
+   fix PROVEN: False  -- verified by PoC and fuzzing only, not proven
+3. Reports … report.json (source of truth), report.md, report.html, report.sarif, QedraPoc.t.sol
+   SARIF 2.1.0 schema check: valid
+===== demo 2: payout-agent (11:49:47)
+exit=0 in 16s
+   ok  the finance lead approves INV-1042; Guard re-decides: allow
+   ok  the approved payment is executed
+   ok  executing it a second time is refused (exactly once)
+   ok  the bank paid exactly the allowed and approved calls
+   ok  the attacker's account received nothing
+   ok  the hash-chained audit log verifies
+Demo complete: every expectation held.
+===== demo 3: treasury-agent (11:50:03)
+exit=0 in 1s
+  solvency: true -> FALSE                       (unsafe swap blocked, nothing signed)
+SIGNED and mined: 0xe9dc05…; treasury solvent on chain: True
+same hash returned, nothing re-sent: True (agent nonce 1)
+HELD: held for approval by cfo … CFO approved; Guard re-simulated at block 13: allow
+all expectations: ok
+===== dashboard build (11:50:04)   # pass 2  # fail 0   exit=0
+===== done (11:50:19)
+```
+- **Vulnerable PR → the Action posts a finding.** Demo PR Lushegs01/Qedra#2 (branch `qedra-demo/vulnerable-vault`: one commit that prices vault shares from the live token balance again). Workflow `qedra`, run 48775861211 on `b41c52d`: conclusion `failure` (the intended result). PR comment by `github-actions[bot]`:
+```
+## QEDRA
+**1 finding(s)** that QEDRA reproduced or replayed:
+- **erc4626_depositor_protection** (QEDRA Verify) at `examples/ci-target/src/Vault.sol:58`: VIOLATED: After any attacker transactions, an honest deposit of one whole asset unit into any ERC-4626 vault, redeemed at once, returns at least 99% of it. PoC test_QEDRA_erc4626_depositor_protection: the attacker calls DemoToken.transfer(0x2e23…470b, 19688)
+1 UNKNOWN result(s): not proven, not safe. See the job artifacts for details.
+```
+  Check-run annotations: `failure examples/ci-target/src/Vault.sol:58 QEDRA Verify: erc4626_depositor_protection`, `notice examples/ci-target/src/Vault.sol:6 QEDRA Verify: no_free_lunch`. SARIF was uploaded to code scanning (GitHub's code-scanning bot confirmed set-up on the PR; this session's token cannot list alerts, HTTP 403). Line 58 is `contract Vault {`. The first working run (48773808091) anchored the finding at the token (line 6); fixed in D-134 with a regression test, then re-run. The run before that (48772903878) failed to load `action.yml` (two unquoted descriptions containing `: `); fixed and guarded by `tests/unit/test_workflow_yaml.py`. PR #2 closed after the check.
+- **SARIF validates:** every SARIF file the demo, the CLI and the Action write is checked against the official OASIS SARIF 2.1.0 schema (pinned commit and SHA-256, D-121): `SARIF 2.1.0 schema check: valid` above; unit tests `test_sarif_is_valid_and_marks_only_violations_as_errors`, `test_merge_keeps_one_run_per_tool_and_stays_valid`, and a negative test that a broken document is rejected.
+- **Dashboard driven in Chromium** against a live API (`qedra api serve`) and Guard gateway (`qedra guard serve -c examples/payout-agent/guard.json`), no console errors: overview shows both connected; decision feed shows allow / deny ("new beneficiary", account masked `****6789`) / hold; approvals inbox approved a held 1,500,000 NGN transfer and showed `Approved: verdict allow` (audit: `approval` then `re_decision ALLOW`); audit log `Chain intact. Head hash a07709ad…`; policy editor loaded `naive.plx`, live parse OK, analysis job returned `loophole` with the 2-action sequence and "Replayed through the runtime engine: every step was allowed"; a syntax error showed `3:1 expected an expression, found '}'`; a vault scan job rendered VIOLATED/UNKNOWN badges with tooltips and the PoC downloaded as `attachment; filename="QedraPoc.t.sol"` containing `function test_QEDRA_erc4626_depositor_protection()`. The proxy returned 404 for the agent-only `POST /api/guard/v1/check`.
+- GitHub CI on `main`: `efafa64` run 48776030255 success (jobs python, gateway, dashboard); `c5783a7` run 48775828201 success (python, gateway, dashboard).
+- Local: `uv run ruff check .` → `All checks passed!`; `uv run mypy` → `Success: no issues found in 145 source files`; non-toolchain suite `569 passed, 37 deselected`; toolchain tests `test_vault_demo` 3 passed, `test_api_scan` 1 passed.
+Work done:
+- Verify demo `examples/vault-exploit/` (vulnerable vault, fixture, supplied fix as search/replace edits, report in four formats, PoC file) and its README; fix verification split from fix proposal (`verify_fix`, `verify_supplied_fix`, `scan_project`).
+- Reports `qedra/report/`: Verify report model with JSON/Markdown/HTML/SARIF; policy analysis report with Markdown and SARIF; SARIF schema validation; workflow annotations, job summary and SARIF merge.
+- CLI: `scan`, `policy check|loopholes` (files or manifest), `bench <suite>`, `api serve`, `sarif annotate|summary|merge`; `prove` and `policy draft` exit 2 with "not available" (need the LLM stage).
+- REST API `qedra/api/`: durable job queue (interrupted jobs marked failed on restart), scans confined to a project root, policy parse (sync) and analysis (job), reports in every format, PoC download. Gateway: approver-only `/v1/audit` and `/v1/audit/verify`.
+- GitHub Action `action.yml` (composite) + `.github/workflows/qedra.yml` + `examples/ci-target/` + `qedra-policies.json`.
+- Dashboard `dashboard/` (Next.js + Tailwind): scans list and report (badges with scope tooltips, attack trace, fix status, PoC and report downloads), policy editor (live parse/type errors, example presets, analysis results with replayed loopholes, contradictions, coverage gaps), approvals inbox (shows the engine's re-decision), live decision feed, audit log (tamper check, JSON/CSV export, paging). Server-side allowlisting proxy; CI job.
+- `examples/DEMO.md` (three-minute walkthrough), README quickstart (status, prerequisites, setup, demos, CLI, API, dashboard, Action).
+- Spike `spikes/vault-proof.md`: why the vault fix is not PROVEN.
+- Fixes found while testing: Action YAML quoting; finding anchor for donation-only PoCs (D-134); `api serve --database` accepts a file path.
+Decisions made:
+- D-121 SARIF validated against the pinned official schema.
+- D-122 vault demo fuzzes with 8192 runs.
+- D-123 fix verification separate from fix proposal.
+- D-124 vault fix reported as verified by PoC and fuzzing, not PROVEN (below spec 12.1).
+- D-125 REST API separate from the Guard gateway, durable job table.
+- D-126 approver-only audit endpoints on the gateway.
+- D-127 `prove` and `policy draft` refuse instead of running.
+- D-128 Action reporting: annotations, summary, PR comment, SARIF upload.
+- D-129 `examples/ci-target/` is what the repository's own workflow scans.
+- D-130 chain policies analysed via a binding file plus optional facts; "Missing facts" warning.
+- D-131 dashboard stack and versions.
+- D-132 dashboard calls backends only server-side through an allowlisting proxy.
+- D-133 no dashboard login in v0.1; localhost only; single approver token.
+- D-134 finding anchor for donation-only PoCs.
+Open questions for the user:
+- v0.1 CHECKPOINT review: accept M9 and v0.1 (M0–M9), noting the shortfalls below.
+- Spec 12.1 asks the vault demo to PROVE the fix within stated bounds. It is verified by PoC replay and fuzzing only (D-124, spikes/vault-proof.md): Halmos times out on the vault's 256-bit multiply/divide. Accept this for v0.1, or should closing it be a condition before M10?
+- D-115 (on-chain nonce reuse after a never-signed decision) still awaits confirm or reject.
+- M6 remains blocked: the paid LLM run was declined, so v0.1 shows templates-only Verify results.
+- The M12 held-out aggregate budget is set at this checkpoint (spec section 11). The held-out split is 20 contracts, 21 policies, 11 agent-attack cases, about the size the suggested $150 assumes. No dev-split LLM run exists to estimate cost from, because M6's paid run was declined.
+- Before M10: `docs/PROVIDER_MEMO.md` (payment provider comparison) is next; you choose the two providers.
+Known issues:
+- Dashboard has no login (D-133): keep it on 127.0.0.1 or behind an authenticating proxy; per-user RBAC is M13.
+- The privacy auto-detection does not flag `to` (an account number) in imported tool schemas; the demo overlay marks it by hand (from M7).
+- Gateway: no bulk-approval endpoint yet (spec 5.4 bulk approval re-evaluating in order); no TLS of its own.
+- Postgres is untested (SQLite only).
+- This session's GitHub token cannot read code-scanning alerts (HTTP 403), so the SARIF upload is evidenced by the upload step and GitHub's set-up message, not by listing the alert.
+- M6 blocked; templates-only recall stands as in `bench/RESULTS.md`.
+Next session starts at: v0.1 CHECKPOINT. Wait for the owner's review. After approval: `docs/PROVIDER_MEMO.md` for M10 (no integration before the owner chooses), then M10 only once v0.1 is accepted.
