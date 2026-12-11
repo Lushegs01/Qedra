@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qedra: verification for money-moving code and AI agents</title>
+  <meta name="description" content="Qedra checks every payment an AI agent proposes against your rules before it runs, and proves properties of Solidity contracts before they ship. Proven, blocked with evidence, or held for a human.">
+  <meta property="og:title" content="Qedra: can this action move money in a way it never should?">
+  <meta property="og:description" content="A pre-execution firewall for money-moving AI agents, and proofs for Solidity contracts before deployment.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#07090C">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    document.documentElement.classList.add('js');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+  </script>
+</head>
+<body>
+
+<!-- Shared shapes: the Qedra mark and line icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="qface" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3E434A"/><stop offset=".42" stop-color="#1F2227"/><stop offset="1" stop-color="#111316"/></linearGradient>
+    <symbol id="q" viewBox="0 0 100 100"><path d="M0 0H100V91.5L62.25 53.75L53.75 62.25L91.5 100H0Z"/></symbol>
+    <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 10h18M7 15h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V17a2 2 0 0 0 2 2h14v-11H6.5A2.5 2.5 0 0 1 4 7.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16" cy="13.5" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-contract" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20V3.5ZM14 3.5V8h4M10 12l-1.5 1.75L10 15.5M14 12l1.5 1.75L14 15.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-agent" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 8V5M10 13h.01M14 13h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="4" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-approve" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 19.5c.6-3 3-4.5 6-4.5 1.4 0 2.6.3 3.6.9M15 17.5l2 2 4-4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chain" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-api" viewBox="0 0 24 24"><path d="M8 4.5c-2 0-2.5 1-2.5 2.5v2.5c0 1.2-.8 2.5-2 2.5 1.2 0 2 1.3 2 2.5V17c0 1.5.5 2.5 2.5 2.5M16 4.5c2 0 2.5 1 2.5 2.5v2.5c0 1.2.8 2.5 2 2.5-1.2 0-2 1.3-2 2.5V17c0 1.5-.5 2.5-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="grain" aria-hidden="true"></div>
+<div class="rails" aria-hidden="true"><span></span><span></span></div>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- NAV -->
+<header class="nav" id="nav">
+  <nav class="nav__pill" aria-label="Main">
+    <a class="nav__logo" href="#top" aria-label="Qedra home"><svg aria-hidden="true"><use href="#q"/></svg></a>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><span></span><span></span></button>
+    <ul class="nav__links" id="nav-links">
+      <li><a href="#guard">Guard</a></li>
+      <li><a href="#products">Verify</a></li>
+      <li><a href="#policies">Policies</a></li>
+      <li><a href="#scope">Scope</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <a class="nav__cta magnetic" href="#partner">Become a partner</a>
+    <span class="nav__progress" aria-hidden="true"><span id="progress"></span></span>
+  </nav>
+</header>
+
+<!-- Full-screen menu for tablet and phone -->
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" inert>
+  <div class="menu__bg"></div>
+  <svg class="menu__mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#q"/></svg>
+  <nav class="menu__inner" aria-label="Menu">
+    <p class="eyebrow">Menu</p>
+    <ol class="menu__links">
+      <li><a href="#guard" style="--i:0"><span class="menu__n">#001</span><span class="menu__t">Guard</span><svg class="menu__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#products" style="--i:1"><span class="menu__n">#002</span><span class="menu__t">Verify</span><svg class="menu__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#how" style="--i:2"><span class="menu__n">#003</span><span class="menu__t">How it decides</span><svg class="menu__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#policies" style="--i:3"><span class="menu__n">#004</span><span class="menu__t">Policies</span><svg class="menu__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#scope" style="--i:4"><span class="menu__n">#005</span><span class="menu__t">Scope</span><svg class="menu__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#faq" style="--i:5"><span class="menu__n">#006</span><span class="menu__t">FAQ</span><svg class="menu__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+    </ol>
+    <div class="menu__foot">
+      <a class="btn btn--solid" href="#partner"><span>Become a design partner</span></a>
+      <p class="menu__note">Pre-alpha · Not certified · Not open source</p>
+    </div>
+  </nav>
+</div>
+
+<main id="main">
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="hero__sky" aria-hidden="true">
+    <span class="cloud cloud--a"></span><span class="cloud cloud--b"></span><span class="cloud cloud--c"></span>
+    <span class="beam"></span>
+  </div>
+  <div class="hero__inner">
+    <div class="mark3d" id="mark-tilt" aria-hidden="true">
+      <div class="mark3d__body" id="mark3d">
+        <svg class="mark3d__face"><use href="#q"/></svg>
+        <div class="mark3d__sheen"></div>
+        <svg class="mark3d__scan" viewBox="0 0 100 100"><path d="M58 58 100 100" pathLength="1"/></svg>
+      </div>
+      <div class="mark3d__shadow"></div>
+    </div>
+    <p class="eyebrow eyebrow--light hero__eyebrow">Verification for money-moving AI</p>
+    <h1 class="hero__title" data-split>Can this action move money in a way it never should?</h1>
+    <div class="hero__actions">
+      <a class="btn btn--solid magnetic" href="#partner"><span>Become a design partner</span></a>
+      <a class="btn btn--bracket btn--glass" href="#how"><span>See how it decides</span></a>
+    </div>
+    <div class="ticker" aria-hidden="true">
+      <span class="ticker__dot"></span>
+      <span class="ticker__text" id="ticker-text">agent:payouts-v3 · transfer_funds · 6,200,000 NGN</span>
+      <span class="ticker__v v v--block" id="ticker-v">Blocked</span>
+    </div>
+  </div>
+  <div class="dunes" aria-hidden="true">
+    <svg class="dune" data-depth="0.08" viewBox="0 0 1440 360" preserveAspectRatio="none"><defs><linearGradient id="d1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C3036"/><stop offset="1" stop-color="#0A0C0F"/></linearGradient></defs><path d="M0 120C180 70 330 60 470 92S760 40 900 46s300 70 540 40V360H0Z" fill="url(#d1)"/><path d="M0 120C180 70 330 60 470 92S760 40 900 46s300 70 540 40" fill="none" stroke="rgba(255,255,255,.10)"/></svg>
+    <svg class="dune" data-depth="0.18" viewBox="0 0 1440 360" preserveAspectRatio="none"><defs><linearGradient id="d2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#181B20"/><stop offset="1" stop-color="#07090C"/></linearGradient></defs><path d="M0 190c160-40 300-60 500-20s330 60 520 10 300-40 420-20V360H0Z" fill="url(#d2)"/><path d="M0 190c160-40 300-60 500-20s330 60 520 10 300-40 420-20" fill="none" stroke="rgba(255,255,255,.06)"/></svg>
+    <svg class="dune" data-depth="0.3" viewBox="0 0 1440 360" preserveAspectRatio="none"><defs><linearGradient id="d3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1014"/><stop offset=".55" stop-color="#07090C"/></linearGradient></defs><path d="M0 270c240-50 480-46 700-14s480 22 740-26V360H0Z" fill="url(#d3)"/></svg>
+  </div>
+  <a class="scrollcue" href="#about" aria-label="Scroll to the next section"><span></span></a>
+</section>
+
+<!-- ABOUT + FACTS -->
+<section class="about section" id="about">
+  <div class="wrap">
+    <div class="about__grid">
+      <p class="eyebrow">About</p>
+      <div>
+        <p class="statement" data-scrub>Qedra stops money-moving mistakes <span class="dim">before they run: every agent payment checked against your rules, every contract property proven or broken with evidence.</span></p>
+        <p class="mono-copy reveal">One verification engine for the code that moves money and for the AI agents that move it. The LLM proposes. The solver decides.</p>
+      </div>
+    </div>
+    <dl class="facts">
+      <div class="fact reveal"><dt>LLMs on the<br>decision path</dt><dd><span class="fact__n" data-count="0">0</span></dd></div>
+      <div class="fact reveal"><dt>Possible<br>answers</dt><dd><span class="fact__n" data-count="3">3</span><span class="fact__u">only</span></dd></div>
+      <div class="fact reveal"><dt>Unknowns held<br>for a human</dt><dd><span class="fact__n" data-count="100">100</span><span class="fact__u">%</span></dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- THE OLD WAY -->
+<section class="oldway section" id="how">
+  <div class="wrap">
+    <header class="section__head">
+      <p class="eyebrow reveal">The old way</p>
+      <h2 class="h2" data-split>Good intentions shouldn't be your payment control.</h2>
+    </header>
+    <div class="oldway__grid">
+      <ol class="problems" id="problems">
+        <li class="reveal"><button type="button" class="problem is-active" data-caption="A request, not a rule"><span class="problem__n">#001</span><span class="problem__t">Prompts aren't policies</span><span class="problem__d">"Never send more than the limit" in a system prompt can be talked past.</span><span class="problem__bar"></span></button></li>
+        <li class="reveal"><button type="button" class="problem" data-caption="Covers one day's code"><span class="problem__n">#002</span><span class="problem__t">Audits are snapshots</span><span class="problem__d">A review covers the code on the day it was read. The next commit is on its own.</span><span class="problem__bar"></span></button></li>
+        <li class="reveal"><button type="button" class="problem" data-caption="Misses the unwritten case"><span class="problem__n">#003</span><span class="problem__t">Tests check what you thought of</span><span class="problem__d">The exploit that drains a vault is the sequence nobody wrote a test for.</span><span class="problem__bar"></span></button></li>
+        <li class="reveal"><button type="button" class="problem" data-caption="Arrives after the money"><span class="problem__n">#004</span><span class="problem__t">Logs arrive too late</span><span class="problem__d">Monitoring tells you what happened. Payments rarely come back.</span><span class="problem__bar"></span></button></li>
+      </ol>
+      <div class="gate reveal" id="gate" aria-hidden="true">
+        <div class="gate__dots"></div>
+        <div class="gate__disc">
+          <div class="gate__ring"></div>
+          <div class="gate__orbit"><span></span></div>
+          <div class="gate__row">
+            <span class="gate__node"><svg><use href="#i-agent"/></svg></span>
+            <span class="gate__wire"><i></i></span>
+            <span class="gate__core"><svg><use href="#q"/></svg></span>
+            <span class="gate__wire gate__wire--out"><i></i></span>
+            <span class="gate__node gate__node--bank"><svg><use href="#i-bank"/></svg></span>
+          </div>
+          <p class="gate__caption" id="gate-caption">A request, not a rule</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GUARD: ISOMETRIC -->
+<section class="guard section" id="guard">
+  <div class="wrap">
+    <header class="section__head">
+      <p class="eyebrow reveal">Meet Qedra Guard</p>
+      <h2 class="h2" data-split>One firewall between your agents and your money.</h2>
+      <p class="lede reveal">Guard sits in front of the bank APIs, payment APIs and on-chain signers your agents call. Each proposed action is checked against your rules before it runs.</p>
+    </header>
+    <div class="iso" id="iso" aria-hidden="true">
+      <div class="iso__plane" id="iso-plane">
+        <span class="tile tile--ghost"></span><span class="tile tile--ghost"></span><span class="tile tile--ghost"></span><span class="tile tile--ghost"></span><span class="tile tile--ghost"></span>
+        <span class="tile tile--ghost"></span><span class="tile"><svg><use href="#i-bank"/></svg></span><span class="tile"><svg><use href="#i-card"/></svg></span><span class="tile"><svg><use href="#i-wallet"/></svg></span><span class="tile tile--ghost"></span>
+        <span class="tile tile--ghost"></span><span class="tile"><svg><use href="#i-api"/></svg></span><span class="tile tile--core"><svg><use href="#q"/></svg></span><span class="tile"><svg><use href="#i-chain"/></svg></span><span class="tile tile--ghost"></span>
+        <span class="tile tile--ghost"></span><span class="tile"><svg><use href="#i-agent"/></svg></span><span class="tile"><svg><use href="#i-approve"/></svg></span><span class="tile"><svg><use href="#i-contract"/></svg></span><span class="tile tile--ghost"></span>
+        <span class="tile tile--ghost"></span><span class="tile tile--ghost"></span><span class="tile tile--ghost"></span><span class="tile tile--ghost"></span><span class="tile tile--ghost"></span>
+      </div>
+    </div>
+    <ul class="iso__legend reveal">
+      <li>Bank APIs</li><li>Payment APIs</li><li>Wallet signers</li><li>On-chain transactions</li><li>Agent tool calls</li><li>Human approvals</li><li>Solidity contracts</li>
+    </ul>
+  </div>
+</section>
+
+<!-- PRODUCTS 2x2 -->
+<section class="products section" id="products">
+  <div class="wrap">
+    <header class="section__head">
+      <p class="eyebrow reveal">One engine</p>
+      <h2 class="h2" data-split>Every money move gets an answer you can check.</h2>
+    </header>
+    <div class="quad" id="quad">
+      <article class="quad__cell reveal">
+        <div class="viz viz--log" id="log" aria-hidden="true"></div>
+        <h3>Qedra Guard</h3>
+        <p>Decides each payment an agent proposes before it runs. Deterministic, and fails closed.</p>
+      </article>
+      <article class="quad__cell reveal">
+        <div class="viz viz--verify" id="verify" aria-hidden="true">
+          <div class="pv"><span>P1 · shares ≤ deposits</span><span class="pv__v" data-v="ok">Proven</span></div>
+          <div class="pv pv--hot"><span>P2 · withdraw ≤ balance</span><span class="pv__v" data-v="block">Violated</span></div>
+          <div class="pv"><span>P3 · fee rounding</span><span class="pv__v" data-v="hold">Unknown</span></div>
+        </div>
+        <h3>Qedra Verify</h3>
+        <p>Proves properties of Solidity contracts within stated bounds, before deployment.</p>
+      </article>
+      <article class="quad__cell reveal">
+        <div class="viz viz--code">
+<pre data-type><code><b>deny</b> "over hard cap"
+  when call.amount &gt; 5_000_000 NGN
+<b>require_approval</b>("finance_lead")
+  when call.amount &gt; 1_000_000 NGN</code></pre>
+        </div>
+        <h3>PLX policies</h3>
+        <p>Write the rules once, in a small typed language. Currencies never mix; amounts are never floats.</p>
+      </article>
+      <article class="quad__cell reveal">
+        <div class="viz viz--code">
+<pre data-type><code><b>function</b> test_P2_counterexample() public {
+  vault.deposit{value: 1 ether}();
+  vault.withdraw(1 ether);
+  vault.withdraw(1 ether); <i>// fails</i>
+}</code></pre>
+        </div>
+        <h3>Evidence, not opinions</h3>
+        <p>Every block comes with the exact rule, or a Foundry test that reproduces the break.</p>
+      </article>
+      <span class="quad__bar" aria-hidden="true"></span>
+    </div>
+  </div>
+</section>
+
+<!-- POLICY TEMPLATES -->
+<section class="policies" id="policies">
+  <div class="panel cut-reveal">
+    <div class="panel__head">
+      <div>
+        <p class="eyebrow">Ready-to-run policies</p>
+        <h2 class="h2 h2--left" data-split>Start with the rules your money already needs.</h2>
+      </div>
+      <a class="btn btn--bracket btn--small" href="#partner"><span>Request a policy</span></a>
+    </div>
+    <div class="cards">
+      <article class="card reveal">
+        <svg class="card__ico" viewBox="0 0 60 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".8"><rect pathLength="1" x="6" y="6" width="28" height="28"/><rect pathLength="1" x="11" y="6" width="28" height="28"/><rect pathLength="1" x="16" y="6" width="28" height="28"/><rect pathLength="1" x="21" y="6" width="28" height="28"/><rect pathLength="1" x="26" y="6" width="28" height="28"/></g></svg>
+        <p class="card__n">#001</p><h3>Hard cap per payout</h3><p class="card__flow">Agent → amount check → deny</p>
+        <button class="btn btn--bracket btn--small card__btn" type="button" aria-expanded="false"><span>View policy</span></button>
+        <div class="card__code"><pre><code>deny "over hard cap"
+  when call.amount &gt; 5_000_000 NGN</code></pre></div>
+      </article>
+      <article class="card reveal">
+        <svg class="card__ico" viewBox="0 0 60 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".8"><circle pathLength="1" cx="20" cy="20" r="16"/><circle pathLength="1" cx="24" cy="20" r="13"/><circle pathLength="1" cx="28" cy="20" r="10"/><circle pathLength="1" cx="32" cy="20" r="7"/><circle pathLength="1" cx="36" cy="20" r="4"/></g></svg>
+        <p class="card__n">#002</p><h3>Daily limit per actor</h3><p class="card__flow">History → 24h sum → deny</p>
+        <button class="btn btn--bracket btn--small card__btn" type="button" aria-expanded="false"><span>View policy</span></button>
+        <div class="card__code"><pre><code>deny "daily limit"
+  when (sum(prev.amount) over 24h
+        where prev.actor == call.actor)
+       + call.amount &gt; 10_000_000 NGN</code></pre></div>
+      </article>
+      <article class="card reveal">
+        <svg class="card__ico" viewBox="0 0 60 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".8"><path pathLength="1" d="M6 34 30 6l24 28Z"/><path pathLength="1" d="M12 34 30 13l18 21Z"/><path pathLength="1" d="M18 34 30 20l12 14Z"/><path pathLength="1" d="M24 34l6-7 6 7Z"/></g></svg>
+        <p class="card__n">#003</p><h3>New beneficiary cool-off</h3><p class="card__flow">Recipient → age check → deny</p>
+        <button class="btn btn--bracket btn--small card__btn" type="button" aria-expanded="false"><span>View policy</span></button>
+        <div class="card__code"><pre><code>deny "new beneficiary"
+  when beneficiary(call.to).age &lt; 24h</code></pre></div>
+      </article>
+      <article class="card reveal">
+        <svg class="card__ico" viewBox="0 0 60 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".8"><ellipse pathLength="1" cx="30" cy="20" rx="24" ry="14"/><ellipse pathLength="1" cx="30" cy="20" rx="19" ry="11"/><ellipse pathLength="1" cx="30" cy="20" rx="14" ry="8"/><ellipse pathLength="1" cx="30" cy="20" rx="9" ry="5"/></g></svg>
+        <p class="card__n">#004</p><h3>Approval above a threshold</h3><p class="card__flow">Amount → hold → finance lead</p>
+        <button class="btn btn--bracket btn--small card__btn" type="button" aria-expanded="false"><span>View policy</span></button>
+        <div class="card__code"><pre><code>require_approval("finance_lead")
+  when call.amount &gt; 1_000_000 NGN</code></pre></div>
+      </article>
+      <article class="card reveal">
+        <svg class="card__ico" viewBox="0 0 60 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".8"><path pathLength="1" d="M30 4 46 13v14L30 36 14 27V13Z"/><path pathLength="1" d="M30 9 42 16v9l-12 7-12-7v-9Z"/><path pathLength="1" d="M30 14l8 4.5v4L30 27l-8-4.5v-4Z"/></g></svg>
+        <p class="card__n">#005</p><h3>Allowlisted counterparties</h3><p class="card__flow">Recipient → allowlist → allow</p>
+        <button class="btn btn--bracket btn--small card__btn" type="button" aria-expanded="false"><span>View policy</span></button>
+        <div class="card__code"><pre><code>deny "unknown counterparty"
+  when call.to not in allowlist("vendors")</code></pre></div>
+      </article>
+      <article class="card reveal">
+        <svg class="card__ico" viewBox="0 0 60 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".8"><path pathLength="1" d="M6 20h48"/><path pathLength="1" d="M6 14h48" opacity=".6"/><path pathLength="1" d="M6 26h48" opacity=".6"/><path pathLength="1" d="M6 8h48" opacity=".3"/><path pathLength="1" d="M6 32h48" opacity=".3"/><circle pathLength="1" cx="30" cy="20" r="5"/></g></svg>
+        <p class="card__n">#006</p><h3>Role-based allow</h3><p class="card__flow">Caller → role → allow</p>
+        <button class="btn btn--bracket btn--small card__btn" type="button" aria-expanded="false"><span>View policy</span></button>
+        <div class="card__code"><pre><code>allow when user.role in ["ops", "finance_lead"]</code></pre></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- SCOPE -->
+<section class="scope section" id="scope">
+  <div class="wrap">
+    <header class="section__head">
+      <p class="eyebrow reveal">Scope, in writing</p>
+      <h2 class="h2" data-split>What Qedra won't protect you from.</h2>
+      <p class="lede reveal">A guarantee is only as good as its edges. Here are ours.</p>
+    </header>
+    <ul class="limits">
+      <li class="reveal"><span class="limits__n">#001</span><h3>Wrong rules or properties</h3><p>If a rule says the wrong thing, Qedra enforces the wrong thing faithfully.</p></li>
+      <li class="reveal"><span class="limits__n">#002</span><h3>Behaviour past stated bounds</h3><p>Call depth, loops and sequence length beyond what each PROVEN states.</p></li>
+      <li class="reveal"><span class="limits__n">#003</span><h3>Compromised keys or infrastructure</h3><p>Signers, admin accounts, or the host running Guard itself.</p></li>
+      <li class="reveal"><span class="limits__n">#004</span><h3>Untrusted external data</h3><p>Oracles, price feeds and provider responses, unless a rule checks them.</p></li>
+      <li class="reveal"><span class="limits__n">#005</span><h3>Ordering, MEV and bridges</h3><p>Transaction ordering, cross-chain messages and governance attacks, unless modelled.</p></li>
+      <li class="reveal"><span class="limits__n">#006</span><h3>Social engineering of approvers</h3><p>A held action that a person approves is executed.</p></li>
+    </ul>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq" id="faq">
+  <div class="panel panel--split cut-reveal">
+    <div>
+      <p class="eyebrow">FAQ</p>
+      <h2 class="h2 h2--left" data-split>Straight answers.</h2>
+      <a class="btn btn--bracket btn--small" href="#partner"><span>Ask us anything</span></a>
+    </div>
+    <div class="faq__list">
+      <details open><summary>Is an AI model deciding whether my payment goes through?<span class="plus" aria-hidden="true"></span></summary><div class="faq__a"><p>No. Language models may help draft rules or propose properties, but Guard's runtime decision is deterministic rule evaluation. There is no LLM on that path.</p></div></details>
+      <details><summary>What happens when Qedra isn't sure?<span class="plus" aria-hidden="true"></span></summary><div class="faq__a"><p>It says so. Verify reports UNKNOWN with the reason, and Guard holds the action for a named approver. Neither is ever shown as safe.</p></div></details>
+      <details><summary>Does PROVEN mean my contract is secure?<span class="plus" aria-hidden="true"></span></summary><div class="faq__a"><p>It means that property holds within the bounds and assumptions printed next to it. Properties nobody wrote down aren't checked.</p></div></details>
+      <details><summary>Can I use it in production today?<span class="plus" aria-hidden="true"></span></summary><div class="faq__a"><p>Not yet. Qedra is pre-alpha and not ready to protect real funds. Design partners start on non-production workflows.</p></div></details>
+      <details><summary>Is Qedra certified for compliance?<span class="plus" aria-hidden="true"></span></summary><div class="faq__a"><p>No, and we won't show a badge until it is. Our compliance notes say exactly what has and hasn't been done.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta" id="partner">
+  <svg class="cta__mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#q"/><path class="cta__cut" d="M58 58 100 100" pathLength="1"/></svg>
+  <div class="wrap cta__inner">
+    <p class="eyebrow reveal">Ready when you are</p>
+    <h2 class="h2 cta__title" data-split>Your next payout should be checked before it runs.</h2>
+    <p class="lede reveal">Qedra is pre-alpha. We're working with a small number of teams whose agents or contracts move money.</p>
+    <form class="form reveal" id="partner-form" method="post" data-email="" data-endpoint="">
+      <div class="field">
+        <label for="f-email">Work email</label>
+        <input id="f-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required>
+      </div>
+      <div class="field">
+        <label for="f-what">What moves money for you?</label>
+        <select id="f-what" name="what">
+          <option>AI agents calling bank or payment APIs</option>
+          <option>AI agents signing on-chain transactions</option>
+          <option>Solidity contracts before deployment</option>
+          <option>More than one of these</option>
+        </select>
+      </div>
+      <button class="btn btn--solid form__submit" type="submit" disabled><span>Apply as a design partner</span></button>
+      <noscript><p class="form__status">Applications open soon. This form needs JavaScript.</p></noscript>
+      <p class="form__status" id="form-status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__grid">
+    <div class="footer__brand">
+      <a class="footer__logo" href="#top"><svg aria-hidden="true"><use href="#q"/></svg><span>Qedra</span></a>
+      <p>Verification for money-moving code and the AI agents that move money.</p>
+    </div>
+    <nav class="footer__cols" aria-label="Footer">
+      <div><p class="tag">Product</p><a href="#guard">Guard</a><a href="#products">Verify</a><a href="#policies">Policies</a></div>
+      <div><p class="tag">Trust</p><a href="#how">How it decides</a><a href="#scope">Scope</a><a href="#faq">FAQ</a></div>
+      <div><p class="tag">Company</p><a href="#partner">Design partners</a><a href="#partner">Contact</a></div>
+    </nav>
+  </div>
+  <div class="footer__word" aria-hidden="true">QEDRA</div>
+  <div class="wrap footer__base">
+    <p>Pre-alpha. Not certified. Not open source.</p>
+    <p>© <span id="year">2026</span> Qedra</p>
+  </div>
+</footer>
+
+<script src="main.js" defer></script>
+</body>
+</html>

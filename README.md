@@ -77,4 +77,4 @@ docker build -f docker/analyser.Dockerfile -t qedra-analyser:dev .
 ## Repository map
 
 See `PLAN.md` for the milestone plan, `PROGRESS.md` for gate evidence, `DECISIONS.md` for design choices and
-`SECURITY.md` for the sandbox and data-handling model.
+`SECURITY.md` for the sandbox and data-handling model. The public landing page is a static site in `site/`.
