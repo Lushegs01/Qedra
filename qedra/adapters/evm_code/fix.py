@@ -95,11 +95,25 @@ def propose_and_verify(
     except LLMError as e:
         rep.error = f"{e.kind}: {e.detail}"
         return rep
-    rep.explanation = prop.explanation
+    return verify_fix(project, prop.edits, prop.explanation, finding=finding, allowed=allowed, recheck=recheck)
+
+
+def verify_fix(
+    project: Path,
+    edits: list[Edit],
+    explanation: str,
+    *,
+    finding: str,
+    allowed: set[str],
+    recheck: Callable[[Path], tuple[bool, bool, str, str]],
+) -> FixReport:
+    """Apply ``edits`` to a copy of ``project`` and re-check it. Used for LLM proposals and for fixes a person supplies;
+    either way the fix counts as verified only on the re-check's own evidence."""
+    rep = FixReport(finding, explanation=explanation)
     dest = Path(tempfile.mkdtemp(prefix="qedra-fix-")) / "p"
     shutil.copytree(project, dest, symlinks=True, ignore=shutil.ignore_patterns("out", "cache"))
     try:
-        rep.diff = apply_edits(dest, prop.edits, allowed)
+        rep.diff = apply_edits(dest, edits, allowed)
         rep.applied = True
         rep.compiles, rep.poc_passes, outcome, rep.recheck_detail = recheck(dest)
         rep.recheck_outcome = outcome

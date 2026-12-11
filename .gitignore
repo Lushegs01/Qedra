@@ -24,3 +24,6 @@ spikes/**/out/
 # The treasury demo deploys committed bytecode, checked against a fresh sandboxed compile (D-120).
 !examples/treasury-agent/build/
 !examples/treasury-agent/build/contracts.json
+examples/vault-exploit/out/
+examples/vault-exploit/project/out/
+examples/vault-exploit/project/cache/

@@ -14,13 +14,14 @@ by the client (Rule 13). When the budget runs out, the stages it stopped are rec
 from __future__ import annotations
 
 import tempfile
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 from qedra.adapters.evm_code import attack as attack_mod
 from qedra.adapters.evm_code.attack import ATTACK_FILE, PROFIT, TEST_NAME, AttackReport
-from qedra.adapters.evm_code.fix import FixReport, propose_and_verify
+from qedra.adapters.evm_code.fix import Edit, FixReport, propose_and_verify, verify_fix
 from qedra.adapters.evm_code.harness import POC_FILE, prepare_workspace
 from qedra.adapters.evm_code.ingest import ContractDef, ContractModel, fixture_source_for_harness, ingest
 from qedra.adapters.evm_code.llm_inputs import InputTooLarge, _is_project_source, fixture_view, source_bundle
@@ -179,6 +180,24 @@ def _fixes(  # noqa: PLR0917
     r = hits[0]
     poc_src = r.attack_source or (report.workspace / POC_FILE).read_text()
     allowed = {s for s in model.sources if _is_project_source(s)}
+    return [
+        propose_and_verify(
+            client,
+            project,
+            inputs,
+            finding=r.template.id,
+            statement=r.template.statement,
+            poc_source=poc_src,
+            allowed=allowed,
+            recheck=make_recheck(fixture, cfg, r),
+        )
+    ]
+
+
+def make_recheck(
+    fixture: ContractDef, cfg: ScanConfig, r: PropertyResult
+) -> Callable[[Path], tuple[bool, bool, str, str]]:
+    """The fix re-check for finding ``r``: rebuild, replay the finding's PoC, re-run the property's checkers."""
 
     def recheck(fixed: Path) -> tuple[bool, bool, str, str]:
         m2 = ingest(fixed, solc=cfg.solc, image=cfg.image, paths=(fixture.source,))
@@ -199,15 +218,24 @@ def _fixes(  # noqa: PLR0917
         v = again.results[0].verdict
         return True, passes, v.outcome.value, f"{prop.id}: {v.detail[:400]}"
 
-    return [
-        propose_and_verify(
-            client,
-            project,
-            inputs,
-            finding=r.template.id,
-            statement=r.template.statement,
-            poc_source=poc_src,
-            allowed=allowed,
-            recheck=recheck,
-        )
-    ]
+    return recheck
+
+
+def verify_supplied_fix(  # noqa: PLR0917 - mirrors scan_fixture plus the fix
+    project: Path,
+    model: ContractModel,
+    fixture: ContractDef,
+    cfg: ScanConfig,
+    report: ScanReport,
+    edits: list[Edit],
+    explanation: str,
+) -> FixReport | None:
+    """Verify a fix a person supplies (no LLM) against the scan's first VIOLATED finding, economic ones first."""
+    hits = sorted(
+        (r for r in report.results if r.verdict.outcome is Outcome.VIOLATED), key=lambda r: not r.template.economic
+    )
+    if not hits:
+        return None
+    allowed = {s for s in model.sources if _is_project_source(s)}
+    return verify_fix(project, edits, explanation, finding=hits[0].template.id, allowed=allowed,
+                      recheck=make_recheck(fixture, cfg, hits[0]))  # fmt: skip
