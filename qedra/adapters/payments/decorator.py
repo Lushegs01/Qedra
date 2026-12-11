@@ -95,7 +95,7 @@ def guarded(
 
         def execute_approved(action_id: str) -> R:
             c = who()
-            released_tool, arguments = service.release(c.tenant, action_id)
+            released_tool, arguments = service.release(c.tenant, action_id, actor=c.agent_id)
             if released_tool != tool:
                 raise ValueError(f"action {action_id} is a {released_tool} call, not {tool}")
             return run(c, action_id, arguments)

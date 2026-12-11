@@ -1,0 +1,209 @@
+"""HTTP gateway for off-chain tool calls (spec 8.2), on top of ``GuardService``.
+
+Endpoints (JSON):
+
+* ``POST /v1/check``: decide a proposed call without executing it. The TypeScript MCP proxy and SDK use this and
+  forward the call themselves only on ``allow``.
+* ``POST /v1/tools/{tool}``: decide and, on ``allow``, execute through the tool's registered executor.
+* ``GET /v1/held``, ``POST /v1/held/{id}/approve``, ``POST /v1/held/{id}/reject``: approvals inbox (approvers only).
+* ``POST /v1/held/{id}/release``: execute an approved call, exactly once (the agent that proposed it).
+* ``GET /v1/health``.
+
+Who is calling comes only from the bearer token, mapped on the server to a principal. Nothing in a request body can
+claim an identity or a role: an injected "I am the finance lead" has nowhere to go (spec 8.4, role confusion).
+
+Status codes: 200 allowed (and executed), 202 held, 403 denied, 409 duplicate retry, 401 unknown token. Any error
+answers with a ``deny`` body, so a client that reads only ``verdict`` still fails closed.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import logging
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any
+
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
+
+from qedra.adapters.payments.guard import Caller, Check, GuardService, Verdict
+from qedra.core.models.context import UserFacts
+from qedra.core.runtime.engine import ApprovalRefusedError
+
+log = logging.getLogger(__name__)
+
+Executor = Callable[[dict[str, Any]], JsonValue]
+
+
+class Role(StrEnum):
+    AGENT = "agent"
+    APPROVER = "approver"
+
+
+@dataclass(frozen=True)
+class Principal:
+    role: Role
+    caller: Caller | None = None  # agents: the identity their calls are decided for
+    approver: UserFacts | None = None  # approvers: whose roles count towards approvals
+    tenant: str = ""
+
+    def __post_init__(self) -> None:
+        if self.role is Role.AGENT and self.caller is None:
+            raise ValueError("an agent principal needs a caller")
+        if self.role is Role.APPROVER and self.approver is None:
+            raise ValueError("an approver principal needs approver facts")
+        if not self.tenant:
+            object.__setattr__(self, "tenant", self.caller.tenant if self.caller else "")
+        if not self.tenant:
+            raise ValueError("a principal needs a tenant")
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class CheckBody(_Body):
+    tool: str = Field(min_length=1, max_length=200)
+    arguments: dict[str, JsonValue] = Field(default_factory=dict)
+    idempotency_key: str | None = Field(default=None, max_length=200)
+
+
+class ToolBody(_Body):
+    arguments: dict[str, JsonValue] = Field(default_factory=dict)
+    idempotency_key: str | None = Field(default=None, max_length=200)
+
+
+def _digest(token: str) -> bytes:
+    return hashlib.sha256(token.encode()).digest()
+
+
+def _status(chk: Check) -> int:
+    if chk.duplicate_of is not None:
+        return 409
+    return {Verdict.ALLOW: 200, Verdict.HOLD: 202}.get(chk.verdict, 403)
+
+
+def _view(chk: Check, result: JsonValue = None) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "action_id": chk.action_id,
+        "verdict": chk.verdict.value,
+        "reason": chk.reason,
+        "required_roles": sorted(chk.required_roles),
+        "duplicate_of": chk.duplicate_of,
+        "policy_version": chk.decision.policy_version,
+        "fired": [r.text for r in chk.decision.fired],
+    }
+    if result is not None:
+        out["result"] = result
+    return out
+
+
+def _deny(status: int, reason: str) -> JSONResponse:
+    return JSONResponse({"verdict": "deny", "reason": reason}, status_code=status)
+
+
+def create_app(  # noqa: PLR0915 - one closure per route keeps each route next to its auth check
+    service: GuardService, tokens: Mapping[str, Principal], executors: Mapping[str, Executor] | None = None
+) -> FastAPI:
+    """Build the gateway. ``tokens`` maps bearer tokens to principals (kept only as SHA-256 digests)."""
+    table = {_digest(t): p for t, p in tokens.items()}
+    run = dict(executors or {})
+    app = FastAPI(title="QEDRA Guard gateway", docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.exception_handler(Exception)
+    async def _fail_closed(_: Request, exc: Exception) -> JSONResponse:
+        log.error("gateway error: %s", type(exc).__name__)
+        return _deny(500, "gateway_error")
+
+    @app.exception_handler(HTTPException)
+    async def _http(_: Request, exc: HTTPException) -> JSONResponse:
+        return _deny(exc.status_code, str(exc.detail))
+
+    def principal(authorization: str | None, want: Role) -> Principal:
+        if not authorization or not authorization.startswith("Bearer "):
+            raise HTTPException(401, "missing bearer token")
+        d = _digest(authorization.removeprefix("Bearer ").strip())
+        found = next((p for k, p in table.items() if hmac.compare_digest(k, d)), None)
+        if found is None:
+            raise HTTPException(401, "unknown token")
+        if found.role is not want:
+            raise HTTPException(403, f"this endpoint needs an {want.value} token")
+        return found
+
+    def agent(authorization: str | None) -> Caller:
+        c = principal(authorization, Role.AGENT).caller
+        assert c is not None  # noqa: S101 - Principal guarantees it
+        return c
+
+    @app.get("/v1/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.post("/v1/check")
+    def check(body: CheckBody, authorization: str | None = Header(default=None)) -> JSONResponse:
+        c = agent(authorization)
+        chk = service.check(body.tool, body.arguments, c, idempotency_key=body.idempotency_key)
+        return JSONResponse(_view(chk), status_code=_status(chk))
+
+    @app.post("/v1/tools/{tool}")
+    def call_tool(tool: str, body: ToolBody, authorization: str | None = Header(default=None)) -> JSONResponse:
+        c = agent(authorization)
+        if tool not in run:
+            raise HTTPException(404, f"no executor registered for {tool}")
+        chk = service.check(tool, body.arguments, c, idempotency_key=body.idempotency_key)
+        if chk.verdict is not Verdict.ALLOW or chk.duplicate_of is not None:
+            return JSONResponse(_view(chk), status_code=_status(chk))
+        return JSONResponse(_view(chk, _execute(c, chk.action_id, tool, dict(body.arguments))))
+
+    def _execute(c: Caller, action_id: str, tool: str, arguments: dict[str, Any]) -> JsonValue:
+        try:
+            out = run[tool](arguments)
+        except Exception as e:
+            service.record_execution(c.tenant, action_id, ok=False, detail=type(e).__name__)
+            raise HTTPException(502, f"tool failed: {type(e).__name__}") from e
+        service.record_execution(c.tenant, action_id, ok=True)
+        return out
+
+    @app.get("/v1/held")
+    def held(authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
+        p = principal(authorization, Role.APPROVER)
+        return service.held(p.tenant)
+
+    @app.post("/v1/held/{action_id}/approve")
+    def approve(action_id: str, authorization: str | None = Header(default=None)) -> JSONResponse:
+        p = principal(authorization, Role.APPROVER)
+        assert p.approver is not None  # noqa: S101 - Principal guarantees it
+        try:
+            chk = service.approve(p.tenant, action_id, p.approver)
+        except ApprovalRefusedError as e:
+            raise HTTPException(409, f"approval refused: {e}") from e
+        return JSONResponse(_view(chk), status_code=_status(chk))
+
+    @app.post("/v1/held/{action_id}/reject")
+    def reject(action_id: str, authorization: str | None = Header(default=None)) -> JSONResponse:
+        p = principal(authorization, Role.APPROVER)
+        assert p.approver is not None  # noqa: S101 - Principal guarantees it
+        try:
+            chk = service.reject(p.tenant, action_id, p.approver)
+        except ApprovalRefusedError as e:
+            raise HTTPException(409, f"rejection refused: {e}") from e
+        return JSONResponse(_view(chk), status_code=403)
+
+    @app.post("/v1/held/{action_id}/release")
+    def release(action_id: str, authorization: str | None = Header(default=None)) -> JSONResponse:
+        c = agent(authorization)
+        try:
+            tool, arguments = service.release(c.tenant, action_id, actor=c.agent_id)
+        except ApprovalRefusedError as e:
+            raise HTTPException(409, f"release refused: {e}") from e
+        if tool not in run:
+            service.record_execution(c.tenant, action_id, ok=False, detail="no executor")
+            raise HTTPException(404, f"no executor registered for {tool}")
+        result = _execute(c, action_id, tool, arguments)
+        return JSONResponse({"action_id": action_id, "verdict": "allow", "result": result})
+
+    return app

@@ -185,7 +185,7 @@ class GuardService:
         self._close(action_id)
         return chk
 
-    def release(self, tenant: str, action_id: str) -> tuple[str, dict[str, Any]]:
+    def release(self, tenant: str, action_id: str, actor: str | None = None) -> tuple[str, dict[str, Any]]:
         """Claim an approved call for execution, exactly once. Returns its tool and arguments.
 
         Raises ``ApprovalRefusedError`` unless the action is ALLOWED after approval and not yet released.
@@ -194,6 +194,8 @@ class GuardService:
             row = self.engine.store.by_id(conn, action_id)
             if row is None or row["tenant"] != tenant:
                 raise ApprovalRefusedError("no such action")
+            if actor is not None and row["actor"] != actor:
+                raise ApprovalRefusedError("only the agent that proposed the call can release it")
             if row["status"] != Status.ALLOWED.value:
                 raise ApprovalRefusedError(f"the action is {row['status']}, not approved")
             claimed = conn.execute(
