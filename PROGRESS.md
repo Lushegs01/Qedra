@@ -1268,3 +1268,32 @@ Known issues:
 - This session's GitHub token cannot read code-scanning alerts (HTTP 403), so the SARIF upload is evidenced by the upload step and GitHub's set-up message, not by listing the alert.
 - M6 blocked; templates-only recall stands as in `bench/RESULTS.md`.
 Next session starts at: v0.1 CHECKPOINT. Wait for the owner's review. After approval: `docs/PROVIDER_MEMO.md` for M10 (no integration before the owner chooses), then M10 only once v0.1 is accepted.
+
+## Session 16 — 2026-12-12
+Milestone: v0.1 checkpoint follow-up, and pre-M10 provider memo — status: blocked (M10 waits for the owner's choice of two payment providers)
+Gate evidence: no milestone gate this session. Checks on the new work:
+```
+$ uv run ruff check .
+All checks passed!
+$ uv run mypy
+Success: no issues found in 145 source files
+$ uv run pytest -q tests/unit/test_guard_service.py tests/unit/test_gateway.py
+19 passed (service), 15 passed (gateway)
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run pytest -q -m "not toolchain"
+1 failed, 561 passed, 37 deselected, 10 errors   # all 11 were "Cannot connect to the Docker daemon": dockerd had stopped
+$ (dockerd restarted) uv run pytest -q tests/integration/test_sandbox.py tests/integration/test_chain_guard.py -m "not toolchain"
+24 passed in 11.49s
+```
+Work done:
+- The owner replied "go on" to the v0.1 checkpoint. Recorded as permission to proceed past the checkpoint, not as decisions on D-124 (vault fix not PROVEN), D-115 (nonce reuse) or the M12 budget; those stay open below.
+- Bulk approval (the v0.1 gap listed in Session 15): `GuardService.approve_bulk` and `POST /v1/held/approve-bulk` (D-135). Tests: a stricter daily limit activated while two 4M payouts wait, bulk-approved in reverse order, gives deny then allow in submission order; an unknown id is reported without stopping the batch; the denied one can never be released; maker-checker refuses per action; the route is approver-only and bounded to 1..200 ids.
+- `docs/PROVIDER_MEMO.md`: comparison of Paystack, Flutterwave, Kora, Monnify, MTN MoMo and M-Pesa Daraja on sandbox, rails, idempotency, async outcome, test-data realism and documentation; recommends Paystack + Flutterwave (Kora as alternative) (D-136). No integration started.
+Decisions made: D-135, D-136.
+Open questions for the user:
+- Choose the two M10 payment providers, create their sandbox accounts, and add the **test** keys as network secrets (never in chat).
+- D-124: accept v0.1 with the vault fix verified by PoC replay and fuzzing but not PROVEN, or require a proof before M10.
+- D-115: confirm or reject nonce reuse after a never-signed transaction.
+- M12 aggregate budget (held-out split: 20 contracts, 21 policies, 11 agent attacks); no dev-split LLM run exists to estimate from.
+- M6 stays blocked (paid LLM run declined).
+Known issues: as Session 15, minus bulk approval (done). The dashboard has no bulk-approve button yet; the API route exists.
+Next session starts at: M10 provider adapters once the owner names two providers; otherwise M11 cannot start either (LLM drafting needs a paid or local model), so the next unblocked work is M13 hardening items that do not depend on M10–M12 (dashboard login/RBAC, TLS guidance, Postgres test).

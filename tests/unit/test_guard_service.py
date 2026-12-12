@@ -183,6 +183,41 @@ def test_approval_re_decides_so_a_held_queue_cannot_break_the_daily_limit(env: A
     assert sum(r.amount.minor for r in bank.executed()) == naira(8_000_000)
 
 
+def test_bulk_approval_re_decides_each_in_submission_order(env: Any) -> None:
+    svc, bank, pay, clock = env
+    ids: list[str] = []
+    for i in range(2):  # 2 x 4M, both held for approval; 8M is within the 10M daily limit
+        with pytest.raises(GuardHeldError) as e:
+            pay(naira(4_000_000), OLD, f"b{i}")
+        ids.append(e.value.action_id)
+    # the owner tightens the daily limit to 6M while both wait
+    (rep,) = import_mcp_tools([TOOL], OVERLAY)
+    svc.engine.activate(check(parse_one(POLICY.replace("10_000_000", "6_000_000")), rep.binding), clock.now)
+    clock.now += timedelta(minutes=1)
+    res = svc.approve_bulk("t1", [ids[1], "no-such-id", ids[0]], LEAD)
+    # submission order, not request order: the first is re-decided while the second still counts (held), so it
+    # breaks the new 6M limit; the second then fits, because a denied action no longer counts
+    assert [r["action_id"] for r in res] == [ids[0], ids[1], "no-such-id"]
+    assert (res[0]["approved"], res[0]["verdict"], res[0]["reason"]) == (False, "deny", "daily limit")
+    assert (res[1]["approved"], res[1]["verdict"]) == (True, "allow")
+    assert (res[2]["approved"], res[2]["verdict"], res[2]["reason"]) == (False, None, "no held action with that id")
+    pay.execute_approved(ids[1])
+    assert [r.amount.minor for r in bank.executed()] == [naira(4_000_000)]
+    with pytest.raises(ApprovalRefusedError, match="denied, not approved"):  # the denied one is never released
+        pay.execute_approved(ids[0])
+
+
+def test_bulk_approval_obeys_maker_checker_per_action(env: Any) -> None:
+    svc, _, pay, _ = env
+    with pytest.raises(GuardHeldError) as e:
+        pay(naira(2_000_000), OLD, "m1")
+    maker = UserFacts(id=OPS.id, roles=frozenset({"ops", "finance_lead"}), role="finance_lead")
+    (r,) = svc.approve_bulk("t1", [e.value.action_id], maker)
+    assert not r["approved"]
+    assert "maker-checker" in r["reason"]
+    assert [h["action_id"] for h in svc.held("t1")] == [e.value.action_id]  # still held
+
+
 def test_same_key_retry_is_not_executed_again_and_counts_once(env: Any) -> None:
     svc, bank, pay, _ = env
     pay(naira(4_000_000 // 4), OLD, "dup")

@@ -22,7 +22,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -189,6 +189,31 @@ class GuardService:
         if chk.verdict is Verdict.DENY:
             self._close(action_id)
         return chk
+
+    def approve_bulk(self, tenant: str, action_ids: Sequence[str], approver: UserFacts) -> list[dict[str, Any]]:
+        """Approve several held calls as a convenience (spec 5.4): each one is approved and re-decided on its own, in
+        submission order (whatever order ``action_ids`` lists), so each approved call counts towards the aggregates
+        the next one sees. A refusal or error on one never stops the others; each result says what happened."""
+        wanted = list(dict.fromkeys(action_ids))
+        with self.engine.store.tx() as conn:
+            order = {r["id"]: r["seq"] for r in self.engine.store.held(conn, tenant)}
+        ordered = sorted(wanted, key=lambda a: (a not in order, order.get(a, 0), wanted.index(a)))
+        results: list[dict[str, Any]] = []
+        for action_id in ordered:
+            try:
+                chk = self.approve(tenant, action_id, approver)
+            except ApprovalRefusedError as e:
+                results.append({"action_id": action_id, "approved": False, "verdict": None, "reason": str(e)})
+                continue
+            except Exception as e:  # fail closed for this one; the action stays held, the rest go on
+                log.exception("bulk approval of %s failed", action_id)
+                results.append({"action_id": action_id, "approved": False, "verdict": None,
+                                "reason": f"error, not approved: {_brief(e)}"})  # fmt: skip
+                continue
+            results.append({"action_id": action_id, "approved": chk.verdict is Verdict.ALLOW,
+                            "verdict": chk.verdict.value, "reason": chk.reason,
+                            "required_roles": sorted(chk.required_roles)})  # fmt: skip
+        return results
 
     def reject(self, tenant: str, action_id: str, approver: UserFacts) -> Check:
         chk = Check.of(self.engine.reject(tenant, action_id, approver, Context(now=self.clock(), user=approver)))

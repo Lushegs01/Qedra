@@ -195,3 +195,24 @@ def test_audit_verify_reports_an_intact_chain_then_tampering(gw: Any) -> None:
     bad = c.get("/v1/audit/verify", headers=h(LEAD_T)).json()
     assert bad["ok"] is False
     assert any(p["seq"] == 2 for p in bad["problems"])
+
+
+def test_bulk_approve_is_approver_only_and_re_decides_each(gw: Any) -> None:
+    c, svc, _, _ = gw
+    ids = []
+    for i in range(2):
+        r = c.post("/v1/tools/transfer_funds", json=body(naira(2_000_000), ref=f"bulk{i}"), headers=h(AGENT))
+        assert r.status_code == 202
+        ids.append(r.json()["action_id"])
+    req = {"action_ids": [ids[1], ids[0]]}
+    assert c.post("/v1/held/approve-bulk", json=req, headers=h(AGENT)).status_code == 403
+    assert c.post("/v1/held/approve-bulk", json={"action_ids": []}, headers=h(LEAD_T)).status_code == 422
+    assert c.post("/v1/held/approve-bulk", json={"action_ids": ["x"] * 201}, headers=h(LEAD_T)).status_code == 422
+    r = c.post("/v1/held/approve-bulk", json=req, headers=h(LEAD_T))
+    assert r.status_code == 200
+    res = r.json()["results"]
+    assert [x["action_id"] for x in res] == ids  # submission order
+    assert all(x["approved"] and x["verdict"] == "allow" for x in res)
+    assert svc.held("t1") == []
+    for aid in ids:
+        assert c.post(f"/v1/held/{aid}/release", headers=h(AGENT)).status_code == 200

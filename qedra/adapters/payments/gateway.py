@@ -77,6 +77,10 @@ class ToolBody(_Body):
     idempotency_key: str | None = Field(default=None, max_length=200)
 
 
+class BulkApproveBody(_Body):
+    action_ids: list[str] = Field(min_length=1, max_length=200)
+
+
 class ExecutedBody(_Body):
     ok: bool
     detail: str = Field(default="", max_length=200)
@@ -189,6 +193,13 @@ def create_app(  # noqa: PLR0915 - one closure per route keeps each route next t
     def held(authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
         p = principal(authorization, Role.APPROVER)
         return service.held(p.tenant)
+
+    @app.post("/v1/held/approve-bulk")
+    def approve_bulk(body: BulkApproveBody, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        """Each call approved and re-decided on its own, in submission order (spec 5.4)."""
+        p = principal(authorization, Role.APPROVER)
+        assert p.approver is not None  # noqa: S101 - Principal guarantees it
+        return {"results": service.approve_bulk(p.tenant, body.action_ids, p.approver)}
 
     @app.post("/v1/held/{action_id}/approve")
     def approve(action_id: str, authorization: str | None = Header(default=None)) -> JSONResponse:
