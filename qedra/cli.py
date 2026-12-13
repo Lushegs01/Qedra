@@ -277,12 +277,65 @@ def policy_loopholes(  # noqa: PLR0917
 
 
 @policy.command("draft")
-def policy_draft(
-    sop: Annotated[Path, typer.Option(exists=True)], tools: Annotated[Path, typer.Option(exists=True)]
+def policy_draft(  # noqa: PLR0917
+    sop: Annotated[Path, typer.Option(exists=True, dir_okay=False, help="The SOP document (text or Markdown)")],
+    tools: Annotated[Path, typer.Option(exists=True, help="MCP tools or OpenAPI document")],
+    tool: Annotated[str, typer.Option(help="The tool the policy is for")],
+    overlay: _Overlay = None,
+    facts: _Facts = None,
+    budget: Annotated[str, typer.Option(help="LLM budget in USD for this draft (rule 13 default 0.50)")] = "0.50",
+    out: Annotated[Path | None, typer.Option(help="Write <tool>.draft.plx and the analysis report here")] = None,
+    database: Annotated[
+        str | None, typer.Option(help="Guard database URL: submit the draft there for approval")
+    ] = None,
+    requested_by: Annotated[str | None, typer.Option(help="Your user id (needed with --database)")] = None,
 ) -> None:
-    """Draft a PLX policy from an SOP document (LLM; milestone M11, not available in v0.1)."""
-    typer.echo("qedra policy draft: not available in this build (milestone M11; needs the LLM stage).", err=True)
-    raise typer.Exit(2)
+    """Draft a PLX policy from an SOP with the LLM, then parse, type-check and analyse it. Never activates it.
+
+    Exit code 0: a valid draft with no analysis problems; 1: valid, with problems; 2: no valid draft."""
+    from decimal import Decimal  # noqa: PLC0415
+
+    from qedra.core.drafting.draft import draft_policy  # noqa: PLC0415
+    from qedra.core.drafting.model import DraftStatus  # noqa: PLC0415
+    from qedra.core.llm.client import client_from_env  # noqa: PLC0415
+    from qedra.report import policy as pr  # noqa: PLC0415
+
+    if database is not None and not requested_by:
+        raise typer.BadParameter("--requested-by is required with --database")
+    tools_doc = json.loads(tools.read_text())
+    overlay_doc = json.loads(overlay.read_text()) if overlay else None
+    an = pr.FactsFile.model_validate_json(facts.read_text()).facts() if facts else pr.FactsFile().facts()
+    client = client_from_env(Decimal(budget))
+    res = draft_policy(sop.read_text(), tool=tool, tools=tools_doc, overlay=overlay_doc, client=client, facts=an)
+    typer.echo(f"draft status: {res.status.value}   cost: ${res.cost_usd} (budget ${budget})")
+    for a in res.attempts:
+        typer.echo(f"  {a.prompt} [{a.tier}]: {a.error or 'accepted'}")
+    if res.text is not None:
+        typer.echo("\n" + res.text)
+    if res.report is not None:
+        typer.echo(pr.to_markdown(res.report))
+    for n in res.notes:
+        typer.echo(f"NOTE: {n}")
+    if out is not None and res.text is not None:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / f"{tool}.draft.plx").write_text(res.text)
+        if res.report is not None:
+            (out / f"{tool}.draft.policy.json").write_text(res.report.to_json())
+    if database is not None:
+        from datetime import UTC, datetime  # noqa: PLC0415
+
+        from qedra.core.drafting.store import DraftStore  # noqa: PLC0415
+        from qedra.core.runtime.engine import GuardEngine  # noqa: PLC0415
+        from qedra.core.runtime.store import Store, make_engine  # noqa: PLC0415
+
+        assert requested_by is not None  # noqa: S101 - checked above
+        store = DraftStore(GuardEngine(Store(make_engine(database))), tools=tools_doc, overlay=overlay_doc)
+        did = store.submit(res, requested_by=requested_by, now=datetime.now(UTC))
+        typer.echo(f"submitted for approval as draft {did}; a different policy_editor approves it in Guard")
+    if res.status is not DraftStatus.VALID:
+        raise typer.Exit(2)
+    if res.report is not None and res.report.problems:
+        raise typer.Exit(1)
 
 
 @sarif_app.command("annotate")

@@ -1,4 +1,4 @@
-"""`qedra policy check|loopholes`, binding files, and the commands that honestly refuse (prove, policy draft)."""
+"""`qedra policy check|loopholes|draft`, binding files, and the commands that honestly refuse (prove)."""
 
 from __future__ import annotations
 
@@ -95,13 +95,7 @@ def test_treasury_binding_file_matches_the_decoder_binding() -> None:
     assert d.binding("anvil", {"treasury": "USDC"}) == load_binding(TREASURY / "binding.json")
 
 
-@pytest.mark.parametrize(
-    "argv",
-    [
-        ["prove", str(ROOT), "--property", "x"],
-        ["policy", "draft", "--sop", str(ROOT / "README.md"), "--tools", str(ROOT / "README.md")],
-    ],
-)
+@pytest.mark.parametrize("argv", [["prove", str(ROOT), "--property", "x"]])
 def test_llm_commands_refuse_instead_of_faking(argv: list[str]) -> None:
     r = runner.invoke(app, argv)
     assert r.exit_code == 2

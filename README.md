@@ -70,7 +70,7 @@ uv run qedra policy check examples/payout-agent/naive.plx --tools examples/payou
 ```
 
 Also: `qedra policy loopholes`, `qedra guard serve`, `qedra api serve`, `qedra bench <suite>`, `qedra sarif ...`.
-`qedra prove` and `qedra policy draft` need the LLM stage and say so instead of running.
+`qedra policy draft` drafts a PLX policy from an SOP with the LLM (budget $0.50 by default), then parses, type-checks and analyses it; it never activates it. With `--database` it submits the draft to Guard, where a different `policy_editor` approves and activates it (`/v1/drafts/...`). `qedra prove` needs the LLM stage and says so instead of running.
 
 ### API and dashboard
 

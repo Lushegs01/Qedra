@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -31,6 +32,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from qedra.adapters.payments.guard import Caller, Check, GuardService, Verdict
+from qedra.core.drafting.store import DraftRefusedError, DraftStore
 from qedra.core.models.context import UserFacts
 from qedra.core.runtime.engine import ApprovalRefusedError
 
@@ -77,6 +79,14 @@ class ToolBody(_Body):
     idempotency_key: str | None = Field(default=None, max_length=200)
 
 
+class DraftApproveBody(_Body):
+    accept_findings: bool = False
+
+
+class DraftRejectBody(_Body):
+    reason: str = Field(min_length=1, max_length=2000)
+
+
 class BulkApproveBody(_Body):
     action_ids: list[str] = Field(min_length=1, max_length=200)
 
@@ -116,7 +126,10 @@ def _deny(status: int, reason: str) -> JSONResponse:
 
 
 def create_app(  # noqa: PLR0915 - one closure per route keeps each route next to its auth check
-    service: GuardService, tokens: Mapping[str, Principal], executors: Mapping[str, Executor] | None = None
+    service: GuardService,
+    tokens: Mapping[str, Principal],
+    executors: Mapping[str, Executor] | None = None,
+    drafts: DraftStore | None = None,
 ) -> FastAPI:
     """Build the gateway. ``tokens`` maps bearer tokens to principals (kept only as SHA-256 digests)."""
     table = {_digest(t): p for t, p in tokens.items()}
@@ -249,5 +262,60 @@ def create_app(  # noqa: PLR0915 - one closure per route keeps each route next t
         c = agent(authorization)
         service.record_execution(c.tenant, action_id, ok=body.ok, detail=body.detail)
         return JSONResponse({"recorded": True})
+
+    # ---- policy drafts (M11): approver tokens whose user holds policy_editor; the store enforces the role --------
+
+    def draft_store() -> DraftStore:
+        if drafts is None:
+            raise HTTPException(404, "policy drafts are not enabled on this gateway")
+        return drafts
+
+    def editor(authorization: str | None) -> UserFacts:
+        p = principal(authorization, Role.APPROVER)
+        assert p.approver is not None  # noqa: S101 - Principal guarantees it
+        return p.approver
+
+    def drafted(fn: Callable[[], Any]) -> Any:
+        try:
+            return fn()
+        except DraftRefusedError as e:
+            raise HTTPException(409, f"draft refused: {e}") from e
+
+    @app.get("/v1/drafts")
+    def drafts_list(authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
+        editor(authorization)
+        return draft_store().all()
+
+    @app.get("/v1/drafts/{draft_id}")
+    def drafts_get(draft_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        editor(authorization)
+        row: dict[str, Any] = drafted(lambda: draft_store().get(draft_id))
+        row["report"] = json.loads(row["report"]) if row.get("report") else None
+        row["notes"] = json.loads(row["notes"])
+        return row
+
+    @app.post("/v1/drafts/{draft_id}/approve")
+    def drafts_approve(
+        draft_id: str, body: DraftApproveBody, authorization: str | None = Header(default=None)
+    ) -> dict[str, Any]:
+        u = editor(authorization)
+        drafted(lambda: draft_store().approve(draft_id, u, service.clock(), accept_findings=body.accept_findings))
+        return {"draft_id": draft_id, "state": "approved"}
+
+    @app.post("/v1/drafts/{draft_id}/reject")
+    def drafts_reject(
+        draft_id: str, body: DraftRejectBody, authorization: str | None = Header(default=None)
+    ) -> dict[str, Any]:
+        u = editor(authorization)
+        drafted(lambda: draft_store().reject(draft_id, u, service.clock(), body.reason))
+        return {"draft_id": draft_id, "state": "rejected"}
+
+    @app.post("/v1/drafts/{draft_id}/activate")
+    def drafts_activate(draft_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        u = editor(authorization)
+        if "policy_editor" not in u.roles:
+            raise HTTPException(403, "activating a policy draft needs the policy_editor role")
+        cp = drafted(lambda: draft_store().activate(draft_id, service.clock()))
+        return {"draft_id": draft_id, "state": "activated", "policy": cp.policy.name, "version": cp.version}
 
     return app

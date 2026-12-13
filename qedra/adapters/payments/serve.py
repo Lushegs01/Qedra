@@ -35,6 +35,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from qedra.adapters.payments.gateway import Executor, Principal, Role, create_app
 from qedra.adapters.payments.guard import Caller, GuardService, static_context
 from qedra.adapters.payments.schema_import import import_mcp_tools, import_openapi, parse_overlay
+from qedra.core.drafting.store import DraftStore
 from qedra.core.models.context import BeneficiaryRecord, UserFacts
 from qedra.core.plx.ast import TargetKind
 from qedra.core.plx.parser import parse_one
@@ -93,7 +94,8 @@ def build(
     base = config_path.parent
     cfg = GuardConfig.model_validate_json(config_path.read_text())
     tools_doc = json.loads((base / cfg.tools).read_text())
-    overlay = parse_overlay(json.loads((base / cfg.overlay).read_text())) if cfg.overlay else None
+    overlay_doc = json.loads((base / cfg.overlay).read_text()) if cfg.overlay else None
+    overlay = parse_overlay(overlay_doc) if overlay_doc else None
     reports = import_openapi(tools_doc, overlay) if "openapi" in tools_doc else import_mcp_tools(tools_doc, overlay)
     bindings = {r.tool: r.binding for r in reports}
     now = datetime.now(UTC)
@@ -103,6 +105,8 @@ def build(
         if policy.target_kind is not TargetKind.TOOL or policy.target not in bindings:
             raise ConfigError(f"{rel}: policy targets {policy.target!r}, which is not an imported tool")
         engine.activate(check(policy, bindings[policy.target]), now)
+    drafts = DraftStore(engine, tools=tools_doc, overlay=overlay_doc)
+    drafts.reactivate(now)  # approved, activated drafts (M11) apply on top of the configured policy files
     bens = {
         b.id: BeneficiaryRecord(
             id=b.id,
@@ -128,7 +132,7 @@ def build(
             if p.approver is None:
                 raise ConfigError("an approver principal needs approver")
             tokens[token] = Principal(Role.APPROVER, approver=_user(p.approver), tenant=p.tenant)
-    return create_app(service, tokens, executors), service
+    return create_app(service, tokens, executors, drafts), service
 
 
 def describe(service: GuardService) -> dict[str, Any]:

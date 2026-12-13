@@ -3,12 +3,20 @@
     "sha256": "505332682e3e67e3168ee85418565b433b0d1a8a88321cbe614ae633dd12922e",
     "version": 1
   },
+  "draft_policy": {
+    "sha256": "ecf54045ffeeee446d00a3362185dac9098c4d3823726d42df6f525a1f539b9e",
+    "version": 1
+  },
   "propose_fix": {
     "sha256": "addebb14c7d46b05981a9d364b193a6f42f79080c4156e50c3fb85b0a2d2c90d",
     "version": 1
   },
   "propose_properties": {
     "sha256": "188d7e5e19f136f888077fc167502690794701fdec3cec772d274dffbd43ad21",
+    "version": 1
+  },
+  "repair_policy": {
+    "sha256": "f1a885b0de598c2da9b0f4bf64ea8945e6eb12d79674e22adbfabe49ed1d8ff2",
     "version": 1
   },
   "repair_properties": {

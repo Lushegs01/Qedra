@@ -263,6 +263,8 @@ def test_fix_verified_needs_every_step() -> None:
     assert not r.verified
 
 
+from qedra.core.drafting.draft import DraftOutput  # noqa: E402
+
 # ---- prompts: every versioned prompt maps to an output schema and renders with exactly its variables -----------------
 
 PROMPT_OUTPUTS: dict[str, type] = {
@@ -270,6 +272,8 @@ PROMPT_OUTPUTS: dict[str, type] = {
     "repair_properties": Proposal,
     "attack_search": AttackProposal,
     "propose_fix": FixProposal,
+    "draft_policy": DraftOutput,
+    "repair_policy": DraftOutput,
 }
 
 
