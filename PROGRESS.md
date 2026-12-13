@@ -1393,3 +1393,26 @@ Decisions made: D-143.
 Open questions for the user: still open: D-124, D-115, M12 budget. M10 can be rerun once the Flutterwave test wallet is funded or Paystack P-4 clears.
 Known issues: Paystack recipient creation fails in test mode (P-4); no provider-completed payment observed.
 Next session starts at: M11 (LLM policy drafting from SOPs).
+
+## Session 20 — 2026-12-13
+Milestone: M11 LLM policy drafting from SOPs — status: done on its gate, measured on draft-shaped policies (D-146); owner to confirm that reading
+Gate evidence:
+```
+$ uv run python -m qedra.bench.draft_check        # dev split only; exit 0
+{"mutants": 87, "invalid": 0, "seeded_confirmed": 46, "detected": 46, "missed": [], "not_confirmed": 41,
+ "not_confirmed_but_analyser_found": 15, "detection_rate": 1.0, "base_findings": [], "search_samples": 1500,
+ "seconds": 695.7}
+$ uv run pytest -q tests/unit/test_policy_drafting.py tests/unit/test_draft_gateway.py tests/unit/test_draft_check.py
+  -> 22 + 3 + 2 passed (drafts parse/type-check or are repaired or marked invalid; invalid drafts cannot be approved;
+     no activation without a second policy_editor's approval; tampered approved text refused; restart reloads only
+     activated drafts)
+$ uv run pytest -q tests/unit/test_guard_llm_free.py -> passed (gateway still imports nothing from qedra/core/llm)
+```
+Work done:
+- `qedra/core/drafting/` (draft pipeline, LLM-free data model, draft store), prompts `draft_policy.v1`, `repair_policy.v1`.
+- Gateway `/v1/drafts` routes; `guard serve` reloads activated drafts; `qedra policy draft` CLI.
+- `qedra/bench/draft_check.py` seeded-loophole harness; RESULTS.md section.
+Decisions made: D-144, D-145, D-146.
+Open questions for the user: accept D-146 as the M11 gate reading (no model drafts measured); still open: D-124, D-115, M12 budget.
+Known issues: no real-model draft has been produced or measured; draft quality on real SOPs is unknown.
+Next session starts at: M12 needs the owner's budget and a paid run (declined so far); otherwise M13 items that need nothing from M12.

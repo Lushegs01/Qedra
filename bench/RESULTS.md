@@ -202,6 +202,30 @@ All 32 calls got exactly the decision the case expects (32 match, 0 expected div
 chain verifies for every case. A control run with a permissive policy (`allow when true`) leaks violating calls and
 mismatches, so the check can fail. This is the dev split only: the release gate is the held-out run (M12).
 
+## Policy drafting: seeded loopholes in drafts (M11, 2026-12-13, dev split only)
+
+**No model drafts were measured:** the paid LLM run was declined, so the "drafts" are draft-shaped policies (the 17
+dev cases with goals, in loophole-free form, with checkable `ensure` goals). Loopholes were seeded by single-rule
+mutations (`qedra/bench/draft_check.py`); a mutant counts as a seeded loophole only if a random search through Guard's
+**runtime** engine (1,500 sequences per goal, not the Z3 analyser) finds allowed actions that break a goal.
+
+| Measure | Result |
+|---|---|
+| Mutants | 87 (0 failed to parse/type-check) |
+| Seeded loopholes confirmed by the runtime search | 46 |
+| Caught by the analysis (loophole reported and replayed) | **46 / 46 = 100%** (target ≥ 90%) |
+| Unmutated base drafts flagged | 0 of 17 (analysis and search both clean) |
+| Mutants the search could not break | 41, of which the analysis found a replaying loophole in 15 |
+| Run time | 696 s |
+
+By operator (confirmed → caught): threshold ×10 12→12, delete rule 14→14, window 24h→1h 9→9, drop current call
+8→8, relax boundary 2→2, window 1h→1m 1→1, re-key aggregate 0 confirmed (the analysis found replaying loopholes in 8
+of 12 that random search missed).
+
+The 15 "analysis found, search did not" loopholes each replayed through the runtime, so they are real; the random
+search is the weaker of the two and makes the confirmed set conservative. Raw output:
+`bench/runs/m11-draft-check-dev-2026-12-13.json`. The held-out split was not opened.
+
 ## Runs
 
 | Date | Run | Split | Code | Recall (overall / economic) | False PROVEN | P / V / U (cases) | Cost |

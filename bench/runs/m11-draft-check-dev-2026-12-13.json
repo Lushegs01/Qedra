@@ -1,0 +1,48 @@
+{
+  "mutants": 87,
+  "invalid": 0,
+  "seeded_confirmed": 46,
+  "detected": 46,
+  "missed": [],
+  "not_confirmed": 41,
+  "not_confirmed_but_analyser_found": 15,
+  "detection_rate": 1.0,
+  "base_findings": [],
+  "by_operator": {
+    "threshold_x10": {
+      "not_confirmed": 5,
+      "detected": 12,
+      "not_confirmed_but_analyser_found": 1
+    },
+    "delete_rule": {
+      "not_confirmed": 11,
+      "detected": 14,
+      "not_confirmed_but_analyser_found": 2
+    },
+    "window_24h_to_1h": {
+      "detected": 9,
+      "not_confirmed": 2,
+      "not_confirmed_but_analyser_found": 1
+    },
+    "drop_current_call": {
+      "detected": 8,
+      "not_confirmed": 1,
+      "not_confirmed_but_analyser_found": 1
+    },
+    "rekey_aggregate": {
+      "not_confirmed_but_analyser_found": 8,
+      "not_confirmed": 4
+    },
+    "relax_boundary": {
+      "not_confirmed": 3,
+      "not_confirmed_but_analyser_found": 1,
+      "detected": 2
+    },
+    "window_1h_to_1m": {
+      "not_confirmed_but_analyser_found": 1,
+      "detected": 1
+    }
+  },
+  "search_samples": 1500,
+  "seconds": 695.7
+}
