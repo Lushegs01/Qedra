@@ -41,6 +41,19 @@ def scrypt_hash(password: str) -> str:
     return f"scrypt${n}${r}${p}${b64(salt)}${b64(key)}"
 
 
+def docker_socket_gid() -> int | None:
+    """The group that may use the Docker socket: the socket's own group (Docker Engine on Linux or in WSL, and
+    Docker Desktop's WSL integration), falling back to a group named 'docker'."""
+    try:
+        return os.stat("/var/run/docker.sock").st_gid
+    except OSError:
+        pass
+    try:
+        return grp.getgrnam("docker").gr_gid
+    except KeyError:
+        return None
+
+
 def own(path: Path, uid: int, mode: int) -> None:
     os.chmod(path, mode)
     if os.geteuid() == 0:
@@ -56,6 +69,8 @@ def main() -> int:
     )
     ap.add_argument("--data", default="/var/lib/qedra", help="Host directory for projects, scan work and audit exports")
     ap.add_argument("--admin", default="admin", help="Dashboard admin user id")
+    ap.add_argument("--https-port", type=int, default=443, help="Host port for HTTPS (e.g. 8443 if 443 is taken)")
+    ap.add_argument("--http-port", type=int, default=80, help="Host port for HTTP (e.g. 8080 if 80 is taken)")
     args = ap.parse_args()
     if not args.internal_tls and not args.acme_email:
         ap.error("give --acme-email (Let's Encrypt) or --internal-tls")
@@ -63,10 +78,9 @@ def main() -> int:
     if env_file.exists():
         print(f"{env_file} already exists; remove it deliberately to start over", file=sys.stderr)
         return 1
-    try:
-        docker_gid = grp.getgrnam("docker").gr_gid
-    except KeyError:
-        print("no 'docker' group on this machine: install Docker first", file=sys.stderr)
+    docker_gid = docker_socket_gid()
+    if docker_gid is None:
+        print("no Docker socket at /var/run/docker.sock: install and start Docker first", file=sys.stderr)
         return 1
 
     data = Path(args.data)
@@ -82,6 +96,8 @@ def main() -> int:
         "QEDRA_DOMAIN": args.domain,
         "QEDRA_TLS": "internal" if args.internal_tls else args.acme_email,
         "QEDRA_DATA": str(data),
+        "QEDRA_HTTPS_PORT": str(args.https_port),
+        "QEDRA_HTTP_PORT": str(args.http_port),
         "QEDRA_DOCKER_GID": str(docker_gid),
         "QEDRA_PG_PASSWORD": pg_password,
         "QEDRA_API_DATABASE": f"postgresql+psycopg://qedra:{pg_password}@postgres:5432/qedra_api",
@@ -113,8 +129,9 @@ def main() -> int:
     own(config / "users.json", DASHBOARD_UID, 0o400)
 
     print(f"wrote {env_file} (0600) and {config}/")
-    print(f"dashboard: https://{args.domain}/  user '{args.admin}', initial password (shown once): {password}")
-    print(f"agents call Guard at https://{args.domain}/guard with QEDRA_AGENT_TOKEN from deploy/.env")
+    host = args.domain if args.https_port == 443 else f"{args.domain}:{args.https_port}"
+    print(f"dashboard: https://{host}/  user '{args.admin}', initial password (shown once): {password}")
+    print(f"agents call Guard at https://{host}/guard with QEDRA_AGENT_TOKEN from deploy/.env")
     return 0
 
 

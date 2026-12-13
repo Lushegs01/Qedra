@@ -59,7 +59,7 @@ Optional parameters: `vmSize` (default `Standard_B2ms`, 2 vCPU and 8 GiB, enough
 `Standard_B2s` is enough for Guard alone), `osDiskSizeGB` (default 64), and `autoShutdownUtc` (for example `2200`)
 to switch the VM off every night and save money. The command prints `fqdn` and an `ssh` command.
 
-Cloud-init installs Docker, Docker Compose, git and Python on first boot. Give it two or three minutes, then:
+Cloud-init installs Docker (with Compose and BuildKit), git and Python on first boot. Give it two or three minutes, then:
 
 ```bash
 ssh qedra@<your-label>.southafricanorth.cloudapp.azure.com

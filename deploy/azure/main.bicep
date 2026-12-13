@@ -42,6 +42,7 @@ package_upgrade: true
 packages:
   - docker.io
   - docker-compose-v2
+  - docker-buildx
   - git
   - python3
 runcmd:

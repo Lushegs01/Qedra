@@ -98,7 +98,8 @@ TLS-terminating proxy.
 
 To run the whole stack on one VM (Caddy, Guard, the API, the dashboard and Postgres in Docker Compose), see
 [docs/DEPLOY_AZURE.md](docs/DEPLOY_AZURE.md): an Azure Bicep template for the VM, `deploy/init.py` to generate
-secrets, and `deploy/compose.yml`. The Compose part works on any x86 Linux host with Docker.
+secrets, and `deploy/compose.yml`. The Compose part works on any x86 Linux host with Docker;
+[docs/RUN_ON_WINDOWS.md](docs/RUN_ON_WINDOWS.md) runs it on a Windows laptop (WSL 2) for demos.
 
 ### GitHub Action
 

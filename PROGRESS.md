@@ -1503,3 +1503,26 @@ Decisions made: D-152, D-153, D-154, D-155.
 Open questions for the user: still open: D-124, D-115, M12 budget.
 Known issues: not tested on Azure itself (no subscription in this session): the Bicep template compiles and lints, but has not been deployed. Let's Encrypt was not exercised (local test used Caddy's internal CA).
 Next session starts at: help the owner through docs/DEPLOY_AZURE.md if wanted; otherwise gateway rate limiting (SECURITY_REVIEW.md #26).
+
+## Session 24 — 2026-12-13
+Milestone: Windows laptop guide (owner request, outside the milestone table) — status: done; not run on Windows itself
+Gate evidence:
+```
+$ sudo python3 deploy/init.py --domain localhost --internal-tls --https-port 8443 --http-port 8080 --data /var/tmp/qedra-data
+$ docker compose -f deploy/compose.yml up -d
+$ check 100000 0123456789      -> allow
+$ check 200000000 0222222222   -> hold, required_roles ["finance_lead"]
+$ check 100000 9988776655      -> deny "new beneficiary"
+$ check 600000000 0123456789   -> deny "over hard cap"
+$ dashboard sign-in on https://localhost:8443 -> 303 to /approvals; held inbox 1;
+  approve through the dashboard -> verdict allow (re-decided), held inbox 0
+$ bicep build deploy/azure/main.bicep -> ok (after adding docker-buildx)
+```
+Work done:
+- `docs/RUN_ON_WINDOWS.md`: WSL 2 + Docker Engine inside Ubuntu (no Docker Desktop), build, init, start, a scripted demo (allow, hold and approve, two denials, a Verify scan), everyday use, troubleshooting.
+- `deploy/init.py`: takes the Docker socket's group when no `docker` group exists; `--https-port`/`--http-port`; compose ports follow them.
+- Azure cloud-init and the Windows guide install `docker-buildx`: Ubuntu's Docker refuses `RUN --mount` without BuildKit.
+Decisions made: none new.
+Open questions for the user: still open: D-124, D-115, M12 budget.
+Known issues: tested in this Linux container with the laptop settings, not on Windows/WSL itself; WSL-specific steps (install, systemd, port forwarding) follow Microsoft's documented defaults but are unverified here.
+Next session starts at: the owner's results from running the Windows guide; otherwise gateway rate limiting (SECURITY_REVIEW.md #26).
