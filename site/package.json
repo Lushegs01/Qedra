@@ -1,0 +1,21 @@
+{
+  "name": "qedra-site",
+  "version": "1.0.0",
+  "description": "Qedra landing page - verification for money-moving AI",
+  "type": "module",
+  "scripts": {
+    "dev": "python3 -m http.server 8000",
+    "preview": "python3 -m http.server 8000"
+  },
+  "keywords": [
+    "qedra",
+    "verification",
+    "ai",
+    "landing-page"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@vercel/analytics": "^1.4.1"
+  }
+}
