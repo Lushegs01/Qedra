@@ -19,7 +19,8 @@ seen with a live key; the adapters refuse live keys unless constructed with `liv
 
 | # | Quirk | How QEDRA handles it |
 |---|---|---|
-| W-1 | `POST /v3/transfers` returns HTTP 400 "Please enable IP Whitelisting to access this service" **even in test mode**. This container's outgoing address changes between calls (11 addresses seen in 160.79.106.144–158). **Blocks the M10 sandbox run.** | Classified as a rejection (nothing moved). Open: needs IP whitelisting in the dashboard. |
+| W-1 | `POST /v3/transfers` returns HTTP 400 "Please enable IP Whitelisting to access this service" **even in test mode**. This container's outgoing address changes between calls (11 addresses seen in 160.79.106.144–158). Cleared by the owner on 2026-12-13 (see W-7). | Classified as a rejection (nothing moved). |
+| W-7 | Once IP whitelisting was enabled (owner, 2026-12-13), `POST /v3/transfers` in test mode returned HTTP 400 "merchant is not enabled to make transfers." The whitelist error is gone, so W-1 is cleared. **Blocks the M10 sandbox run.** | Classified as rejected; nothing was created (status lookup by reference finds no transfer). Open: transfers must be enabled on the Flutterwave account. |
 | W-2 | Transfer amounts are in whole currency units in practice (the docs don't state the unit). | The adapter refuses any NGN amount that isn't a whole number of naira, rather than rounding. |
 | W-3 | Status lookup is by reference via `GET /transfers?reference=`, which returns a list. | 0 matches → rejected (`not_found`); more than 1 → unavailable (outcome unknown), never a guess. |
 | W-4 | Webhooks use a static shared `verif-hash` header, not a signature. | Not used for decisions; status is always re-read from the API. |
