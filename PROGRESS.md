@@ -1339,3 +1339,36 @@ Known issues:
 - The Guard config's `database` defaults to in-memory (documented in DEPLOYMENT.md as demo-only).
 - Retention settings and the M13 security checklist are not done yet.
 Next session starts at: remaining M13 items that do not need M10–M12: log and audit retention settings, the security review checklist draft; or M10 if the providers have been chosen.
+
+## Session 18 — 2026-12-13
+Milestone: M10 Payment provider sandbox adapters (Paystack + Flutterwave, chosen by the owner, D-140) — status: blocked
+Gate evidence: not yet runnable; no sandbox transfer has completed on either provider. Evidence of the blockers:
+```
+# Paystack test mode, test bank 001 (2026-12-13, retried after the earlier attempts)
+POST /transferrecipient {"type":"nuban","account_number":"0000000000","bank_code":"001","currency":"NGN"}
+-> False Cannot resolve account invalid_bank_code None
+# Flutterwave v3 test key (FLWSECK_TEST-), test account 044/0690000031
+POST /v3/transfers -> ProviderRejectedError http_400: Please enable IP Whitelisting to access this service
+# this container's egress addresses: 11 distinct values in 160.79.106.144-158 over 30 samples
+```
+Local checks on the adapter code:
+```
+uv run mypy                                   -> Success: no issues found in 153 source files
+uv run ruff check . / ruff format --check .   -> All checks passed! / 188 files already formatted
+uv run pytest -q tests/unit/test_payout_adapters.py -> 25 passed
+uv run pytest -q tests/unit                   -> 590 passed in 54.07s
+```
+Work done:
+- `qedra/adapters/payments/http_provider.py`: shared failure classifier (D-141).
+- `qedra/adapters/payments/paystack.py`, `flutterwave.py`: payout adapters for each provider's test mode; live keys and live answers refused (D-142).
+- `tests/unit/test_payout_adapters.py`: 25 tests on request shape, status mapping, live refusal, reference rules and failure classification (mock transport, no network).
+- `docs/PROVIDER_QUIRKS.md`: P-1..P-7, W-1..W-6.
+- Both test keys saved as environment network secrets (never in the repo or chat); read-only calls confirmed both are test-mode keys.
+- Rebased onto the owner's merged Vercel analytics PR (`site/index.html`, untouched by this work).
+Decisions made: D-141, D-142.
+Open questions for the user:
+- Flutterwave: whitelist this environment's egress addresses (W-1), or choose another way to reach the sandbox.
+- Paystack: test-mode recipient creation fails (P-4); check the test-mode transfer settings.
+- Still open: D-124, D-115, M12 budget.
+Known issues: the M10 gate (allowed, blocked and held transfers through Guard against each sandbox) cannot run until both blockers clear.
+Next session starts at: once a provider is unblocked, write the sandbox gate tests (marked to skip without keys) running GuardService + @guarded with that provider: allowed transfer confirmed at the provider, denied transfer never sent, held transfer approved and paid once, same-reference retry not duplicated.
