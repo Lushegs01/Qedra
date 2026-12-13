@@ -86,11 +86,15 @@ cd dashboard && npm ci && npm run build
 ```
 
 ```bash
-QEDRA_API_URL=http://127.0.0.1:8790 QEDRA_API_TOKEN=... QEDRA_GUARD_URL=http://127.0.0.1:8787 QEDRA_APPROVER_TOKEN=... npm start
+QEDRA_DASHBOARD_USERS_FILE=users.json QEDRA_DASHBOARD_SECRET=... QEDRA_API_URL=http://127.0.0.1:8790 QEDRA_API_TOKEN=... QEDRA_GUARD_URL=http://127.0.0.1:8787 QEDRA_GUARD_TOKEN_AMAKA=... npm start
 ```
 
-The dashboard has no login in v0.1 and acts as the approver whose token it holds: it listens on 127.0.0.1 only.
-Do not expose it without your own authenticating proxy.
+People sign in with their own user id and password, and each role (viewer, scanner, policy editor, approver,
+auditor) unlocks its pages. Approvals go to Guard with the signed-in person's own approver token, so Guard records
+who approved and applies maker-checker to them. The users file, password hashing (`npm run hash-password`) and roles
+are described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), which also covers TLS: the gateway and the API serve
+HTTPS with `--tls-cert`/`--tls-key`, refuse plaintext on a non-local address, and the dashboard goes behind a
+TLS-terminating proxy.
 
 ### GitHub Action
 

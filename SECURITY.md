@@ -59,8 +59,15 @@ the analyser under gVisor (`--runtime runsc`) or in a dedicated VM. This is a pl
   atomically after approval; it executes at most once, and Guard never retries a money-moving call.
 - **Proxy environment.** The MCP proxy starts the upstream server with the MCP SDK's minimal environment plus only
   the variables named in `QEDRA_UPSTREAM_ENV`; it refuses to pass any `QEDRA_*` variable (its gateway token).
-- **Network.** `qedra guard serve` and the mock bank bind to 127.0.0.1 by default; the gateway has no TLS of its
-  own and must sit behind a TLS terminator if exposed. The mock bank has no authentication and is for demos only.
+- **Network.** `qedra guard serve` and `qedra api serve` bind to 127.0.0.1 by default. On any other address they
+  serve TLS 1.2+ themselves (`--tls-cert`/`--tls-key`) or refuse to start, unless the operator states that a
+  TLS-terminating proxy is the only route to them (`--behind-tls-proxy`). See docs/DEPLOYMENT.md. The mock bank
+  binds to 127.0.0.1 only, has no authentication and is for demos only.
+- **Dashboard.** People sign in with a user id and password (scrypt, N=2^15); sessions are 8-hour HMAC-signed
+  `HttpOnly`, `SameSite=Strict`, `Secure` cookies. Every page and proxied call checks the user's role on the server;
+  state-changing requests must come from the dashboard's own origin. Guard calls carry the signed-in person's own
+  approver token, so the dashboard holds no shared approver identity. Five failed sign-ins lock a user id for 15
+  minutes. A misconfigured users file or secret signs nobody in. No SSO or MFA in v1.
 
 ## Guard for on-chain transactions (implemented, M8)
 

@@ -80,3 +80,32 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
       - name: Tests
         run: npm test
+
+  postgres:
+    # The Guard store, engine, gateway and job API on Postgres 17 (M13); the python job covers SQLite.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_USER: qedra
+          POSTGRES_PASSWORD: qedra-ci-only
+          POSTGRES_DB: qedra
+        ports: ["127.0.0.1:5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U qedra" --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install (with the postgres extra)
+        run: uv sync --locked --extra postgres
+      - name: Store-backed tests on Postgres
+        env:
+          QEDRA_TEST_DATABASE_URL: postgresql+psycopg://qedra:qedra-ci-only@127.0.0.1:5432/qedra
+        run: >-
+          uv run pytest -q -rA -m "not toolchain"
+          tests/unit/test_store_backend.py tests/unit/test_guard_engine.py tests/unit/test_guard_window.py
+          tests/unit/test_guard_service.py tests/unit/test_gateway.py tests/unit/test_api.py
+          tests/unit/test_runtime_crosscheck.py tests/unit/test_policy_analysis.py tests/unit/test_analysis_bench.py
+          tests/unit/test_schema_import.py tests/unit/test_cli_policy.py

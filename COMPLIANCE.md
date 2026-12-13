@@ -9,6 +9,7 @@ completed in M13; at M0 only the engineering controls below exist.
 | Change management | All changes via reviewed commits; CI gates (lint, strict typing, tests) on every PR | M0: CI defined |
 | Supply chain | Dependencies locked (`uv.lock`), base images pinned by digest, CI actions pinned by SHA | M0 |
 | Isolation of untrusted input | Docker sandbox (see SECURITY.md) | M0 |
-| Access control (policy editing, approvals) | RBAC, maker-checker | planned M7/M13 |
-| Logging and audit trail | Hash-chained append-only decision log, tamper detection, export | planned M3/M13 |
+| Access control (policy editing, approvals) | Guard: separate agent and approver tokens per principal, maker-checker per action, AND of required roles (M3/M7). Dashboard: per-person sign-in, roles viewer/scanner/policy_editor/approver/auditor checked server-side, each approver acting with their own Guard token (M13). Policies are activated by changing the Guard config, so that change goes through the customer's own change management; there is no in-product activation | M13: in progress (no SSO/MFA) |
+| Logging and audit trail | Hash-chained append-only decision log with tamper detection (M3); JSON/CSV export from the dashboard (M9); dashboard sign-ins logged to its standard output | M3/M9; retention settings planned M13 |
+| Encryption in transit | TLS 1.2+ on the gateway and API (`--tls-cert`) or a declared TLS-terminating proxy; plaintext on non-local addresses refused (docs/DEPLOYMENT.md) | M13 |
 | Data retention / residency | Self-hosting, configurable retention | planned M13 |

@@ -15,6 +15,7 @@ from qedra.adapters.payments.mock_bank import MockBank
 from qedra.adapters.payments.mock_bank_http import create_bank_app
 from qedra.adapters.payments.serve import build, describe
 from qedra.core.models.money import Money
+from qedra.serving import Listen, problem, uvicorn_kwargs
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 guard = typer.Typer(no_args_is_help=True, help="Guard: pre-execution firewall for agents that move money.")
@@ -45,25 +46,51 @@ def version() -> None:
     typer.echo(__version__)
 
 
+TlsCert = Annotated[
+    Path | None, typer.Option(exists=True, dir_okay=False, help="Serve HTTPS with this certificate (PEM chain)")
+]
+TlsKey = Annotated[Path | None, typer.Option(exists=True, dir_okay=False, help="Private key for --tls-cert (PEM)")]
+BehindProxy = Annotated[
+    bool,
+    typer.Option(help="Plaintext on a non-local address is allowed only behind a TLS-terminating proxy; say so"),
+]
+
+
+def _listen_or_exit(listen: Listen, name: str) -> Listen:
+    if (why := problem(listen)) is not None:
+        typer.echo(f"qedra {name}: {why}", err=True)
+        raise typer.Exit(2)
+    return listen
+
+
 @guard.command("serve")
 def guard_serve(
+    *,
     config: Annotated[Path, typer.Option("--config", "-c", exists=True, dir_okay=False, help="Guard config (JSON)")],
-    host: Annotated[str, typer.Option(help="Address to bind; keep it local unless behind TLS")] = "127.0.0.1",
+    host: Annotated[str, typer.Option(help="Address to bind (non-local needs TLS, see --tls-cert)")] = "127.0.0.1",
     port: Annotated[int, typer.Option()] = 8787,
+    tls_cert: TlsCert = None,
+    tls_key: TlsKey = None,
+    behind_tls_proxy: BehindProxy = False,
 ) -> None:
     """Run the Guard HTTP gateway (decisions for the MCP proxy, the SDKs and REST tool calls)."""
+    listen = _listen_or_exit(Listen(host, port, tls_cert, tls_key, behind_tls_proxy), "guard")
     api, service = build(config)
     typer.echo(f"qedra guard: policies {json.dumps(describe(service))}", err=True)
-    uvicorn.run(api, host=host, port=port, log_level="warning")
+    uvicorn.run(api, **uvicorn_kwargs(listen))
 
 
 @api.command("serve")
 def api_serve(
+    *,
     root: Annotated[Path, typer.Option(exists=True, file_okay=False, help="Projects the API may scan live here")],
     database: Annotated[str, typer.Option(help="Job store: SQLAlchemy URL or SQLite file path")] = "qedra-api.db",
-    host: Annotated[str, typer.Option(help="Address to bind; keep it local unless behind TLS")] = "127.0.0.1",
+    host: Annotated[str, typer.Option(help="Address to bind (non-local needs TLS, see --tls-cert)")] = "127.0.0.1",
     port: Annotated[int, typer.Option()] = 8790,
     workers: Annotated[int, typer.Option(help="Concurrent jobs (each scan runs sandboxed containers)")] = 1,
+    tls_cert: TlsCert = None,
+    tls_key: TlsKey = None,
+    behind_tls_proxy: BehindProxy = False,
 ) -> None:
     """Run the REST API. Needs QEDRA_API_TOKEN (>= 16 characters) in the environment."""
     import os  # noqa: PLC0415
@@ -71,12 +98,12 @@ def api_serve(
     from qedra.api.app import create_app  # noqa: PLC0415
     from qedra.core.runtime.store import make_engine  # noqa: PLC0415
 
+    listen = _listen_or_exit(Listen(host, port, tls_cert, tls_key, behind_tls_proxy), "api")
     token = os.environ.get("QEDRA_API_TOKEN", "")
     if not token:
         typer.echo("qedra api: set QEDRA_API_TOKEN", err=True)
         raise typer.Exit(2)
-    uvicorn.run(create_app(make_engine(_db_url(database)), token, root, workers=workers), host=host, port=port,
-                log_level="warning")  # fmt: skip
+    uvicorn.run(create_app(make_engine(_db_url(database)), token, root, workers=workers), **uvicorn_kwargs(listen))
 
 
 @mockbank.command("serve")

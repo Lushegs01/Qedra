@@ -1,0 +1,161 @@
+# Deploying QEDRA (self-hosted)
+
+QEDRA runs in your environment. This page covers what to put in front of it and how to run it so that bearer
+tokens, payment data and approvals never cross a network unencrypted. It is guidance, not a certification (see
+COMPLIANCE.md).
+
+## The pieces
+
+| Process | Default address | Carries | Who talks to it |
+|---|---|---|---|
+| `qedra guard serve` (Guard gateway) | 127.0.0.1:8787 | agent and approver bearer tokens, tool-call arguments (payment data) | MCP proxy, SDKs, agents, the dashboard server |
+| `qedra api serve` (REST API) | 127.0.0.1:8790 | API token, scan and policy jobs | CI, the dashboard server |
+| dashboard (`npm start` in `dashboard/`) | 127.0.0.1:3000 | user passwords at sign-in, session cookies | people, in a browser |
+| `qedra mock-bank serve` | 127.0.0.1 only | nothing real | demos and tests only; never deploy it |
+
+## TLS
+
+Every one of these must be reached over TLS (1.2 or newer) as soon as it is reached from anywhere but the same
+machine. You have two options for the gateway and the API, and one for the dashboard.
+
+### Option A: the gateway and the API serve TLS themselves
+
+```bash
+qedra guard serve -c guard.json --host 0.0.0.0 --port 8787 --tls-cert /etc/qedra/guard.crt --tls-key /etc/qedra/guard.key
+```
+
+```bash
+qedra api serve --root /srv/projects --database postgresql+psycopg://qedra@db/qedra --host 0.0.0.0 --tls-cert /etc/qedra/api.crt --tls-key /etc/qedra/api.key
+```
+
+- `--tls-cert` is the PEM certificate chain (leaf first), `--tls-key` its PEM private key. Give both or neither.
+- The server refuses TLS older than 1.2 (tested: a client limited to TLS 1.1 cannot connect, and plain HTTP to the
+  same port gets no answer).
+- Keep the key readable only by the service user (`chmod 600`). Restart to pick up a renewed certificate.
+
+### Option B: a TLS-terminating reverse proxy in front
+
+Run QEDRA on plain HTTP on a private address and let the proxy terminate TLS. Because QEDRA cannot see whether a
+proxy exists, it **refuses to start on a non-loopback address without TLS** unless you say so explicitly:
+
+```bash
+qedra guard serve -c guard.json --host 10.0.0.5 --port 8787 --behind-tls-proxy
+```
+
+Only pass `--behind-tls-proxy` when the proxy is the only thing that can reach that port (a firewall rule or a
+private network). With it, the server reads `X-Forwarded-*` headers from proxies at the addresses uvicorn trusts
+(`FORWARDED_ALLOW_IPS`, default 127.0.0.1); QEDRA never uses them for authorization, which is by bearer token only.
+
+Caddy (automatic certificates, TLS 1.2+ by default):
+
+```
+guard.example.com {
+    reverse_proxy 10.0.0.5:8787
+}
+qedra.example.com {
+    reverse_proxy 10.0.0.6:3000
+}
+```
+
+nginx:
+
+```
+server {
+    listen 443 ssl;
+    server_name guard.example.com;
+    ssl_certificate     /etc/ssl/guard.crt;
+    ssl_certificate_key /etc/ssl/guard.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 1m;
+    location / {
+        proxy_pass http://10.0.0.5:8787;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
+```
+
+### The dashboard
+
+`next start` does not serve TLS, so the dashboard always goes behind a TLS-terminating proxy (Option B) once anyone
+reaches it from another machine. Its session cookie is marked `Secure`, so browsers only send it over HTTPS (or to
+`localhost`). Do not set `QEDRA_DASHBOARD_COOKIE_INSECURE=1` outside local development.
+
+The proxy must pass the original `Host` header (Caddy does by default; nginx needs `proxy_set_header Host $host`):
+the dashboard refuses state-changing requests whose `Origin` does not match the `Host` they were sent to.
+
+### Clients
+
+- Agents, the MCP proxy and the SDKs: point `QEDRA_GUARD_URL` at `https://...`. Use a certificate your clients
+  already trust; do not disable verification to work around a private CA, add the CA to the client's trust store.
+- The dashboard server's calls to the gateway and the API (`QEDRA_GUARD_URL`, `QEDRA_API_URL`) should also be
+  `https://` unless all three run on one host.
+
+## Dashboard sign-in and roles
+
+The dashboard signs people in itself. Configure it with:
+
+| Variable | Meaning |
+|---|---|
+| `QEDRA_DASHBOARD_USERS_FILE` | path to the users file (below); re-read when it changes |
+| `QEDRA_DASHBOARD_SECRET` | at least 32 random bytes; signs session cookies. Changing it signs everyone out |
+| `QEDRA_API_URL`, `QEDRA_API_TOKEN` | the REST API and its token (shared by all users; access is limited by role) |
+| `QEDRA_GUARD_URL` | the Guard gateway |
+| one variable per approver or auditor | that person's own Guard approver token, named in the users file |
+
+Users file (`users.json`; keep it readable only by the dashboard's service user):
+
+```json
+{"users": [
+  {"id": "amaka", "name": "Amaka Obi", "roles": ["viewer", "approver", "auditor"],
+   "password": "scrypt$32768$8$1$...", "guard_token_env": "QEDRA_GUARD_TOKEN_AMAKA"},
+  {"id": "kemi", "name": "Kemi Ade", "roles": ["viewer", "scanner", "policy_editor"], "password": "scrypt$32768$8$1$..."}
+]}
+```
+
+Make a password hash with `cd dashboard && npm run hash-password` (it reads the password from standard input, never
+from the command line). Passwords must be at least 12 characters.
+
+| Role | Can |
+|---|---|
+| `viewer` | see the overview, scan jobs and reports, download PoCs |
+| `scanner` | start scans |
+| `policy_editor` | use the policy editor (parse, consistency and loophole analysis) |
+| `approver` | see the approvals inbox, approve and reject held calls (one at a time or in bulk) |
+| `auditor` | see the decision feed and the audit log, run the tamper check, export the log |
+
+How the pieces enforce this:
+
+- Each page and each proxied backend call checks the signed-in user's role on the server; the navigation only shows
+  what the roles allow. Anything not on the proxy's allowlist is refused for everyone.
+- Guard calls go out with **the signed-in person's own Guard token** (`guard_token_env`). Guard therefore records the
+  real approver in its audit log and applies maker-checker to that person; the dashboard holds no shared approver
+  identity. Give each approver a separate principal in the Guard config with only the roles they hold
+  (e.g. `finance_lead`). An auditor needs a Guard approver principal too, because Guard serves its audit log only to
+  approver tokens; give an auditor-only person a principal whose roles no policy requires.
+- Sessions last 8 hours, in an `HttpOnly`, `SameSite=Strict`, `Secure` cookie signed with HMAC-SHA256. Removing a
+  user or a role from the users file takes effect on their next request. To end every session at once, change
+  `QEDRA_DASHBOARD_SECRET`.
+- Five failed sign-ins for one user id lock that id for 15 minutes. The counter is in memory, per dashboard process.
+- Sign-ins and failures are logged to the dashboard's standard output (user id only, never the password).
+
+Limits (v1): no single sign-on, no multi-factor authentication, and no in-product user management. If you need SSO
+or MFA, put the dashboard behind your identity-aware proxy as well; the dashboard's own roles still apply.
+
+## Database
+
+The API's job store is `--database` (a SQLite file by default). The Guard store is the Guard config's `database`
+field, which defaults to **in-memory**: fine for demos, but velocity windows, idempotency keys, held approvals and
+the audit log are then lost on restart. In production set it to a SQLite file on durable storage, or, for more than
+one Guard instance, to Postgres:
+
+```bash
+uv sync --extra postgres
+```
+
+and a `postgresql+psycopg://user@host/db` URL. Every Guard decision takes a transaction-scoped Postgres advisory
+lock, so decisions from several Guard processes sharing one database are serialized exactly as SQLite serializes
+them; two instances racing split payments cannot jointly exceed a limit (tested on Postgres 17 in CI). Give the
+QEDRA database user rights on its own schema only, and connect over TLS (`?sslmode=verify-full`) when the database
+is on another host.

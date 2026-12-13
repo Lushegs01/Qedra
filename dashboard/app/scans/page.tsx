@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { configured, json } from "@/lib/backend";
-import { Badge, Card, H1, Notice } from "@/components/ui";
+import { requirePage } from "@/lib/auth";
+import { hasRole } from "@/lib/session";
+import { Badge, Card, Forbidden, H1, Notice } from "@/components/ui";
 import ScanForm from "./scan-form";
 
 export const dynamic = "force-dynamic";
@@ -8,11 +10,13 @@ export const dynamic = "force-dynamic";
 type Job = { id: string; kind: string; status: string; created_at?: string; params?: Record<string, unknown>; error?: string | null };
 
 export default async function Scans() {
-  if (!configured("api")) return (<><H1>Scans</H1><Notice kind="warn">QEDRA_API_URL / QEDRA_API_TOKEN not set.</Notice></>);
+  const { user, ok } = await requirePage("viewer", "/scans");
+  if (!ok) return (<><H1>Scans</H1><Forbidden role="viewer" /></>);
+  if (!configured("api", user)) return (<><H1>Scans</H1><Notice kind="warn">QEDRA_API_URL / QEDRA_API_TOKEN not set.</Notice></>);
   let jobs: Job[] = [];
   let err = "";
   try {
-    jobs = await json<Job[]>("api", "/v1/jobs?kind=scan");
+    jobs = await json<Job[]>("api", "/v1/jobs?kind=scan", user);
   } catch (e) {
     err = (e as Error).message;
   }
@@ -20,7 +24,7 @@ export default async function Scans() {
     <>
       <H1>Scans</H1>
       {err && <Notice kind="error">{err}</Notice>}
-      <ScanForm />
+      {hasRole(user, "scanner") ? <ScanForm /> : <Notice>Starting scans needs the scanner role.</Notice>}
       <Card title="Scan jobs">
         <table className="w-full text-sm">
           <thead className="text-left text-slate-500"><tr><th className="py-1">Job</th><th>Project</th><th>Fixture</th><th>Status</th><th>Created</th></tr></thead>

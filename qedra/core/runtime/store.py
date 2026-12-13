@@ -1,9 +1,10 @@
 """Durable Guard state: decided actions (for windows, idempotency and approvals) and the audit log (spec 5.4).
 
-SQLAlchemy Core over SQLite locally; the schema avoids SQLite-only features so Postgres works (M13). Every decision
-runs in one write transaction (SQLite ``BEGIN IMMEDIATE``): the history read, the action row and the audit entry
-commit together or not at all, and two concurrent decisions cannot both read the same history (which would let a
-split payment slip past a limit).
+SQLAlchemy Core over SQLite locally, or Postgres (``postgresql+psycopg://``, the ``postgres`` extra). Every decision
+runs in one write transaction that excludes every other writer (SQLite ``BEGIN IMMEDIATE``; on Postgres a
+transaction-scoped advisory lock taken at BEGIN): the history read, the action row and the audit entry commit
+together or not at all, and two concurrent decisions, even from separate Guard processes sharing the database,
+cannot both read the same history (which would let a split payment slip past a limit).
 
 The audit log is append-only and hash-chained: each entry's hash covers its sequence number, timestamp, kind,
 payload and the previous entry's hash. ``verify_audit`` detects edited, deleted, inserted or reordered entries.
@@ -113,8 +114,14 @@ class AuditProblem:
     problem: str
 
 
+# Postgres advisory-lock key that serializes Guard writers (an arbitrary constant: "QEDRA" in ASCII).
+PG_WRITER_LOCK = 0x5145445241
+
+
 def make_engine(url: str = "sqlite:///:memory:") -> Engine:
     """An engine whose transactions are serialized. In-memory SQLite shares one connection across threads."""
+    if url.startswith("postgres") and not url.startswith("postgresql+psycopg://"):
+        raise ValueError("use a postgresql+psycopg:// URL (install the 'postgres' extra)")
     kwargs: dict[str, Any] = {}
     if url.startswith("sqlite") and ":memory:" in url:
         kwargs = {"poolclass": StaticPool, "connect_args": {"check_same_thread": False}}
@@ -134,6 +141,13 @@ def make_engine(url: str = "sqlite:///:memory:") -> Engine:
         @event.listens_for(eng, "begin")
         def _begin(conn: Connection) -> None:
             conn.exec_driver_sql("BEGIN IMMEDIATE")
+
+    elif url.startswith("postgresql"):
+
+        @event.listens_for(eng, "begin")
+        def _pg_begin(conn: Connection) -> None:
+            # held until COMMIT or ROLLBACK, like SQLite's write lock; READ COMMITTED then sees every earlier commit
+            conn.exec_driver_sql(f"SELECT pg_advisory_xact_lock({PG_WRITER_LOCK})")
 
     metadata.create_all(eng)
     return eng

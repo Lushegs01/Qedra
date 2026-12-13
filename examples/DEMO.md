@@ -65,9 +65,9 @@ Needs Foundry's `anvil` on `PATH` (the analyser image has it; locally install Fo
 ## Optional: the dashboard and the CI check
 
 - **Dashboard:** start the API and the Guard gateway, then `cd dashboard && npm ci && npm run build && npm start`
-  with `QEDRA_API_URL`, `QEDRA_API_TOKEN`, `QEDRA_GUARD_URL` and `QEDRA_APPROVER_TOKEN` set (see the main README). It
-  shows scan reports, the policy editor with live loophole feedback, the approvals inbox, the decision feed and the
-  audit log with its tamper check. It has no login: keep it on 127.0.0.1.
+  with a users file, a session secret and the API and Guard addresses set (see docs/DEPLOYMENT.md). Sign in, and
+  depending on your roles it shows scan reports, the policy editor with live loophole feedback, the approvals inbox,
+  the decision feed and the audit log with its tamper check.
 - **GitHub Action:** `.github/workflows/qedra.yml` runs `scan` and `policy check` on pull requests. A pull request that
   reintroduces the vault bug gets a QEDRA comment with the finding, an annotation on the vault and a failed check.
 

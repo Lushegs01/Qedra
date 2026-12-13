@@ -33,3 +33,4 @@ dashboard/.next/
 dashboard/next-env.d.ts
 qedra-report/
 qedra-api.db
+dashboard/tsconfig.tsbuildinfo

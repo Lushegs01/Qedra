@@ -1297,3 +1297,45 @@ Open questions for the user:
 - M6 stays blocked (paid LLM run declined).
 Known issues: as Session 15, minus bulk approval (done). The dashboard has no bulk-approve button yet; the API route exists.
 Next session starts at: M10 provider adapters once the owner names two providers; otherwise M11 cannot start either (LLM drafting needs a paid or local model), so the next unblocked work is M13 hardening items that do not depend on M10–M12 (dashboard login/RBAC, TLS guidance, Postgres test).
+
+## Session 17 — 2026-12-13
+Milestone: M13 Hardening, enterprise readiness (partial: the items that do not depend on M10–M12) — status: in progress
+Gate evidence: M13's gate (security checklist, clean-machine quickstart, v1.0.0 tag) is not attempted yet; it needs M10–M12. Checks on this session's work:
+```
+$ uv run ruff check . && uv run ruff format --check . && uv run mypy
+All checks passed! / 184 files already formatted / Success: no issues found in 149 source files
+$ QEDRA_ANALYSER_IMAGE=qedra-analyser:m1 uv run pytest -q -m "not toolchain"          # SQLite
+587 passed, 37 deselected in 73.79s
+$ QEDRA_TEST_DATABASE_URL=postgresql+psycopg://qedra:...@127.0.0.1:55432/qedra uv run pytest -q tests/unit -m "not toolchain"   # Postgres 17.12
+562 passed in 78.71s        (test schemas dropped afterwards: 0 left)
+$ (negative control: Postgres writer lock removed) pytest -k concurrent   x3
+1 failed x3: concurrent decisions collide and fail closed (status None) instead of being decided; restored: 1 passed x3
+$ uv run pytest -q tests/unit/test_serving.py
+13 passed   (real HTTPS server: TLS 1.2+ negotiated, TLS 1.1 client refused, plaintext to the TLS port gets no answer, 0.0.0.0 without TLS refused by both servers)
+$ cd dashboard && npm test && npm run build
+# pass 7, # fail 0 / Compiled successfully
+Browser checks (Playwright, live Guard on the payout demo config, two users):
+PASS signed out: / -> 307 /login, /api/guard/v1/held -> 401
+PASS viewer sees Forbidden on /approvals; nav = ["Overview","Scans"]; approve via proxy -> 403 requires the approver role
+PASS session cookie HttpOnly, SameSite=Strict, Secure; forged cookie (uid swapped) -> login page
+PASS wrong password message; locked after 5 failures, even with the right password
+PASS approver: login returns to /approvals; nav = 5 pages; approval re-decided to allow
+PASS cross-origin POST with a valid session -> 403; POST without Origin -> 403; sign out clears the cookie
+Guard audit after the approval: approval {'approver': 'u-lead-tunde', 'roles': ['finance_lead']}, re_decision ALLOW
+```
+Work done:
+- Dashboard sign-in and roles (D-137): users file, scrypt hashes (`npm run hash-password`), signed session cookie, five roles enforced on every page and proxied call, same-origin check on POSTs, login lockout, per-person Guard tokens, sign out. Bulk approval route added to the proxy allowlist (approver).
+- TLS (D-138): `--tls-cert`/`--tls-key` on `guard serve` and `api serve`, TLS 1.2 minimum, plaintext on a non-local address refused unless `--behind-tls-proxy`. `docs/DEPLOYMENT.md`: TLS options with Caddy and nginx examples, dashboard configuration and roles, database choice.
+- Postgres (D-139): psycopg extra, advisory writer lock, test redirection in `tests/conftest.py`, backend sanity tests, new `postgres` CI job.
+- README, SECURITY.md, COMPLIANCE.md and examples/DEMO.md updated (the "no login" text is gone).
+Decisions made: D-137, D-138, D-139.
+Open questions for the user:
+- Choose the two M10 payment providers (docs/PROVIDER_MEMO.md), create their sandbox accounts, add the test keys as network secrets.
+- D-124 (vault fix not PROVEN), D-115 (nonce reuse), M12 budget: still open from the v0.1 checkpoint.
+Known issues:
+- Login lockout is in memory per dashboard process (a restart clears it; several dashboard replicas each count separately).
+- No SSO or MFA; no in-product user management (edit the users file).
+- Off-chain decision latency (p99 3.84 ms) was measured on SQLite only; not measured on Postgres.
+- The Guard config's `database` defaults to in-memory (documented in DEPLOYMENT.md as demo-only).
+- Retention settings and the M13 security checklist are not done yet.
+Next session starts at: remaining M13 items that do not need M10–M12: log and audit retention settings, the security review checklist draft; or M10 if the providers have been chosen.
