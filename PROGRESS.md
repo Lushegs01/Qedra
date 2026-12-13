@@ -1372,3 +1372,24 @@ Open questions for the user:
 - Still open: D-124, D-115, M12 budget.
 Known issues: the M10 gate (allowed, blocked and held transfers through Guard against each sandbox) cannot run until both blockers clear.
 Next session starts at: once a provider is unblocked, write the sandbox gate tests (marked to skip without keys) running GuardService + @guarded with that provider: allowed transfer confirmed at the provider, denied transfer never sent, held transfer approved and paid once, same-reference retry not duplicated.
+
+## Session 19 — 2026-12-13
+Milestone: M10 Payment provider sandbox adapters — status: PASSED-BELOW-TARGET (accepted by the owner, D-143)
+Gate evidence (real Flutterwave test API, after the owner enabled IP whitelisting and transfers):
+```
+$ QEDRA_PROVIDER_SANDBOX=flutterwave uv run pytest -v tests/integration/test_provider_sandbox.py
+test_allowed_transfer_reaches_the_provider_once_and_succeeds FAILED
+test_denied_transfer_never_reaches_the_provider PASSED
+test_held_transfer_is_sent_only_after_approval_and_only_once FAILED
+test_same_reference_retry_is_not_sent_again PASSED
+E AssertionError: provider outcome failed (DISBURSE FAILED: Insufficient funds in customer wallet)   # both failures
+$ GET /v3/balances/NGN -> {'available_balance': 0, 'ledger_balance': 0}
+```
+Both failures are at the last assertion (provider-completed payment). Every Guard step before it passed: in the held test, nothing reached Flutterwave while held, one transfer after approval, second release refused ("the action was already released, or was never held").
+Work done:
+- `tests/integration/test_provider_sandbox.py` (opt-in marker `provider_sandbox`; skipped without `QEDRA_PROVIDER_SANDBOX=flutterwave`).
+- `docs/PROVIDER_QUIRKS.md`: W-6 measured (duplicate reference refused by Flutterwave), W-7 (transfers not enabled, cleared), W-8 (empty test wallet), W-9 (simulated references stay NEW).
+Decisions made: D-143.
+Open questions for the user: still open: D-124, D-115, M12 budget. M10 can be rerun once the Flutterwave test wallet is funded or Paystack P-4 clears.
+Known issues: Paystack recipient creation fails in test mode (P-4); no provider-completed payment observed.
+Next session starts at: M11 (LLM policy drafting from SOPs).
