@@ -108,4 +108,4 @@ jobs:
           tests/unit/test_store_backend.py tests/unit/test_guard_engine.py tests/unit/test_guard_window.py
           tests/unit/test_guard_service.py tests/unit/test_gateway.py tests/unit/test_api.py
           tests/unit/test_runtime_crosscheck.py tests/unit/test_policy_analysis.py tests/unit/test_analysis_bench.py
-          tests/unit/test_schema_import.py tests/unit/test_cli_policy.py
+          tests/unit/test_schema_import.py tests/unit/test_cli_policy.py tests/unit/test_audit_export_retention.py

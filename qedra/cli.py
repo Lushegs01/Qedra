@@ -25,6 +25,8 @@ app.add_typer(guard, name="guard")
 app.add_typer(mockbank, name="mock-bank")
 api = typer.Typer(no_args_is_help=True, help="REST API: Verify scans and policy analysis as queued jobs.")
 app.add_typer(policy, name="policy")
+audit_app = typer.Typer(no_args_is_help=True, help="Guard's audit log: export (CSV/JSON) and offline verification.")
+app.add_typer(audit_app, name="audit")
 sarif_app = typer.Typer(no_args_is_help=True, help="Turn SARIF from scan/policy check into CI annotations.")
 app.add_typer(api, name="api")
 app.add_typer(sarif_app, name="sarif")
@@ -78,6 +80,81 @@ def guard_serve(
     api, service = build(config)
     typer.echo(f"qedra guard: policies {json.dumps(describe(service))}", err=True)
     uvicorn.run(api, **uvicorn_kwargs(listen))
+
+
+@guard.command("retain")
+def guard_retain(
+    *,
+    config: Annotated[Path, typer.Option("--config", "-c", exists=True, dir_okay=False, help="Guard config (JSON)")],
+) -> None:
+    """Apply the config's retention settings once (run it from cron). Audit entries are exported, read back and
+    verified before any is deleted; actions are never kept for less than the longest window + 24h."""
+    from datetime import UTC, datetime  # noqa: PLC0415
+
+    from qedra.adapters.payments.serve import retention_settings  # noqa: PLC0415
+    from qedra.core.runtime.retention import RetentionError, apply  # noqa: PLC0415
+
+    actions_keep, audit_keep, export_dir = retention_settings(config)
+    _api, service = build(config)
+    try:
+        r = apply(service.engine, datetime.now(UTC), actions_keep=actions_keep, audit_keep=audit_keep,
+                  export_dir=export_dir)  # fmt: skip
+    except RetentionError as e:
+        typer.echo(f"qedra guard retain: refused: {e}", err=True)
+        raise typer.Exit(2) from e
+    out = {
+        "actions_removed": r.actions_removed,
+        "action_retention_hours": r.action_retention.total_seconds() / 3600,
+        "raised_to_floor": r.raised_to_floor,
+        "audit_removed": r.audit_removed,
+        "export_file": None if r.export_file is None else str(r.export_file),
+        "export_sha256": r.export_sha256,
+    }
+    typer.echo(json.dumps(out, indent=1))
+
+
+@audit_app.command("export")
+def audit_export(
+    *,
+    database: Annotated[str, typer.Option(help="Guard database URL or SQLite file path")],
+    out: Annotated[Path, typer.Option("--out", "-o", dir_okay=False, help="File to write")],
+    fmt: Annotated[str, typer.Option("--format", help="json or csv")] = "json",
+    tenant: Annotated[str | None, typer.Option(help="Only this tenant's (and tenant-wide) entries")] = None,
+) -> None:
+    """Export the audit log with every hashed field, so it can be verified without QEDRA's database."""
+    from qedra.core.runtime.audit_export import export_chain, export_tenant  # noqa: PLC0415
+    from qedra.core.runtime.store import Store, make_engine  # noqa: PLC0415
+
+    if fmt not in {"json", "csv"}:
+        raise typer.BadParameter("--format must be json or csv")
+    store = Store(make_engine(_db_url(database)))
+    exp = export_chain(store) if tenant is None else export_tenant(store, tenant)
+    out.write_text(exp.to_csv() if fmt == "csv" else exp.to_json(), encoding="utf-8")
+    typer.echo(json.dumps({"file": str(out), "scope": exp.scope, "entries": len(exp.entries), "head": exp.head}))
+
+
+@audit_app.command("verify-export")
+def audit_verify_export(
+    file: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    *,
+    expected_head: Annotated[str | None, typer.Option(help="Head hash the export must end at")] = None,
+    start_seq: Annotated[int | None, typer.Option(help="CSV only: sequence number before the first row")] = None,
+    start_hash: Annotated[str | None, typer.Option(help="CSV only: hash before the first row")] = None,
+) -> None:
+    """Recompute every hash (and, for a whole-chain export, every link). Exit 0 if it verifies, 1 if not."""
+    from qedra.core.runtime.audit_export import ExportFormatError, load, verify  # noqa: PLC0415
+
+    try:
+        exp = load(file.read_text(encoding="utf-8"), csv_start_seq=start_seq, csv_start_hash=start_hash)
+    except ExportFormatError as e:
+        typer.echo(f"not a verifiable export: {e}", err=True)
+        raise typer.Exit(2) from e
+    problems = verify(exp, expected_head=expected_head)
+    links = "checked" if exp.scope == "chain" else "not checkable (tenant-scoped export)"
+    typer.echo(json.dumps({"ok": not problems, "scope": exp.scope, "entries": len(exp.entries), "head": exp.head,
+                           "links": links, "problems": [{"seq": p.seq, "problem": p.problem} for p in problems]},
+                          indent=1))  # fmt: skip
+    raise typer.Exit(1 if problems else 0)
 
 
 @api.command("serve")

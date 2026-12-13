@@ -1416,3 +1416,36 @@ Decisions made: D-144, D-145, D-146.
 Open questions for the user: accept D-146 as the M11 gate reading (no model drafts measured); still open: D-124, D-115, M12 budget.
 Known issues: no real-model draft has been produced or measured; draft quality on real SOPs is unknown.
 Next session starts at: M12 needs the owner's budget and a paid run (declined so far); otherwise M13 items that need nothing from M12.
+
+## Session 21 — 2026-12-13
+Milestone: M13 Hardening, enterprise readiness — status: in progress (audit export, retention and the security review done; the gate's v1.0.0 tag needs M12, which is blocked)
+Gate evidence:
+```
+$ uv run pytest -q tests/unit/test_audit_export_retention.py
+16 passed in 1.02s
+$ uv run pytest -q -x tests/unit
+630 passed in 71.84s (0:01:11)
+$ QEDRA_TEST_DATABASE_URL=<local Postgres 16> uv run --extra postgres pytest -q \
+    tests/unit/test_audit_export_retention.py tests/unit/test_store_backend.py tests/unit/test_guard_engine.py
+52 passed in 8.18s          # CI runs the same file on Postgres 17
+$ uv run ruff check . && uv run ruff format --check . && uv run mypy qedra
+All checks passed! / 203 files already formatted / Success: no issues found in 103 source files
+$ uvx pip-audit -r <uv export --all-extras: 162 packages> --disable-pip --no-deps
+No known vulnerabilities found
+$ (cd gateway && npm audit --omit=dev); (cd dashboard && npm audit --omit=dev)
+found 0 vulnerabilities / found 0 vulnerabilities
+$ git history scanned for provider, Anthropic and AWS key patterns and private-key blocks
+(no match)
+$ qedra guard retain -c <copy of the payout demo config with retention set>
+{"actions_removed": 0, "action_retention_hours": 48.0, "raised_to_floor": true, "audit_removed": 0, ...}
+```
+Work done:
+- Owner accepted D-146 (recorded in DECISIONS.md).
+- Audit export (`qedra/core/runtime/audit_export.py`): JSON/CSV with every hashed field; `qedra audit export`, `qedra audit verify-export`; gateway `GET /v1/audit/export` (approver-only, tenant-scoped). Tampered, reordered, gapped and truncated exports are detected.
+- Retention (`qedra/core/runtime/retention.py`, `retention` in the Guard config, `qedra guard retain`): actions kept at least the longest window + 24h; audit entries pruned only after a verified export, with an `audit_pruned` entry and a checkpoint so the chain still verifies; refuses a tampered log; never overwrites an export.
+- `docs/SECURITY_REVIEW.md` (29 checks with evidence; 4 open, 3 partial); COMPLIANCE.md, SECURITY.md and docs/DEPLOYMENT.md updated (rate limiting via proxy, external audit anchor, retention).
+- CI Postgres job now also runs the export/retention tests.
+Decisions made: D-147, D-148, D-149, D-150.
+Open questions for the user: still open: D-124, D-115, M12 budget (M12 cannot run without a paid run, which was declined).
+Known issues: SSO/MFA, gateway rate limiting, dependency scanning in CI, and a built-in external audit anchor are open (SECURITY_REVIEW.md). The README clean-machine check and the v1.0.0 tag wait for M12.
+Next session starts at: M13 items that need nothing from M12 (dependency scanning in CI is the smallest), or M14 (Lean semantics, stretch) if the owner prefers.

@@ -70,8 +70,18 @@ class BeneficiaryConf(_Strict):
     country: str = Field(pattern=r"^[A-Z]{2}$")
 
 
+class RetentionConf(_Strict):
+    """M13 retention. Unset fields keep the defaults: actions at the spec floor (longest window + 24h), the
+    audit log forever. Audit entries are pruned only after being exported to ``audit_export_dir``."""
+
+    actions_days: int | None = Field(default=None, ge=1)
+    audit_days: int | None = Field(default=None, ge=1)
+    audit_export_dir: str | None = None
+
+
 class GuardConfig(_Strict):
     database: str = "sqlite:///:memory:"
+    retention: RetentionConf = RetentionConf()
     tools: str
     overlay: str | None = None
     policies: list[str] = Field(min_length=1)
@@ -141,3 +151,16 @@ def describe(service: GuardService) -> dict[str, Any]:
         f"{cp.binding.target_kind.value}:{cp.binding.target}": {"policy": cp.policy.name, "version": cp.version}
         for cp in service.engine.active_policies()
     }
+
+
+def _days(d: int | None) -> timedelta | None:
+    return None if d is None else timedelta(days=d)
+
+
+def retention_settings(config_path: Path) -> tuple[timedelta | None, timedelta | None, Path | None]:
+    """(actions period, audit period, export directory) from a Guard config; the directory is relative to it."""
+    r = GuardConfig.model_validate_json(config_path.read_text()).retention
+    out = None if r.audit_export_dir is None else (config_path.parent / r.audit_export_dir).resolve()
+    if r.audit_days is not None and out is None:
+        raise ConfigError("retention.audit_days needs retention.audit_export_dir: entries are exported first")
+    return _days(r.actions_days), _days(r.audit_days), out

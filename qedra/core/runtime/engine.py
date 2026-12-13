@@ -28,6 +28,8 @@ import hashlib
 import json
 import logging
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -628,10 +630,22 @@ class GuardEngine:
                     n += 1
         return n
 
-    def purge(self, now: datetime) -> int:
-        """Drop finished actions older than the longest active window + 24h (their idempotency keys go too)."""
+    def min_action_retention(self) -> timedelta:
+        """The shortest time finished actions may be kept: the longest active window + 24h (spec 5.4)."""
         longest = max((p.checked.max_window_seconds for p in self._policies.values()), default=0)
-        cutoff = now - timedelta(seconds=longest) - RETENTION_MARGIN
+        return timedelta(seconds=longest) + RETENTION_MARGIN
+
+    @contextmanager
+    def exclusive(self) -> Iterator[Connection]:
+        """One transaction under the engine's decision lock (no decision runs meanwhile)."""
+        with self._lock, self.store.tx() as conn:
+            yield conn
+
+    def purge(self, now: datetime, keep: timedelta | None = None) -> int:
+        """Drop finished actions older than ``keep``, never less than :meth:`min_action_retention` (their
+        idempotency keys go too). Held actions are never dropped."""
+        floor = self.min_action_retention()
+        cutoff = now - (floor if keep is None else max(floor, keep))
         with self._lock, self.store.tx() as conn:
             n = self.store.purge(conn, to_us(cutoff))
         self._windows.clear()

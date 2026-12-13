@@ -69,6 +69,13 @@ the analyser under gVisor (`--runtime runsc`) or in a dedicated VM. This is a pl
   approver token, so the dashboard holds no shared approver identity. Five failed sign-ins lock a user id for 15
   minutes. A misconfigured users file or secret signs nobody in. No SSO or MFA in v1.
 
+- **Audit export and retention (M13).** Exports hold payloads exactly as stored, which were masked when written;
+  exporting never unmasks. A tenant's approver can export only that tenant's (and tenant-wide) entries. Audit
+  pruning refuses to run on a chain that does not verify, writes the export with `fsync` and an atomic rename,
+  never overwrites an earlier export, reads it back and verifies it before deleting anything, and re-checks under
+  the decision lock that the log did not change meanwhile. Keeping the export files safe (integrity and
+  retention) is the customer's responsibility once they leave Guard's database.
+
 ## Guard for on-chain transactions (implemented, M8)
 
 - **Nothing is signed before an ALLOW.** `GuardedSigner` wraps the agent's wallet (any function that signs and

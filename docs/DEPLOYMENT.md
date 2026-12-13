@@ -159,3 +159,36 @@ lock, so decisions from several Guard processes sharing one database are seriali
 them; two instances racing split payments cannot jointly exceed a limit (tested on Postgres 17 in CI). Give the
 QEDRA database user rights on its own schema only, and connect over TLS (`?sslmode=verify-full`) when the database
 is on another host.
+
+## Rate limiting
+
+Guard's gateway and the API do not rate-limit requests in v1. Put them behind the TLS proxy above and set a
+per-client request limit there (Caddy `rate_limit`, nginx `limit_req`). Unauthenticated requests are rejected
+before any decision runs, but each still costs CPU.
+
+## Audit export, anchoring and retention
+
+Export the audit log with `qedra audit export --database <url> --format json|csv --out <file>`; anyone can check
+an export with `qedra audit verify-export <file>`, without access to the database. Approvers can download their
+tenant's entries from the gateway (`GET /v1/audit/export?format=json|csv`).
+
+The hash chain detects a partly edited, reordered or deleted log. Someone who can write to the database could
+instead rewrite the whole chain consistently. To detect that, keep the current head hash somewhere the database
+user cannot write (the `head` printed by each export, or `GET /v1/audit/verify`, recorded on a schedule), and pass
+it later as `--expected-head` or to `verify_audit(anchor=...)`.
+
+Retention is set in the Guard config and applied by running `qedra guard retain -c guard.json` from your
+scheduler (for example daily):
+
+```json
+"retention": {"actions_days": 90, "audit_days": 365, "audit_export_dir": "audit-exports"}
+```
+
+- `actions_days`: finished actions older than this are deleted. It is never applied below the longest aggregate
+  window in any active policy + 24h (spec 5.4), because aggregates and idempotency keys need them; the command
+  reports when it raised the setting. Held actions are never deleted. Unset: kept at that minimum.
+- `audit_days`: audit entries older than this are written to a file in `audit_export_dir` (relative to the
+  config), read back and verified, and only then deleted. An `audit_pruned` entry records the file name and its
+  SHA-256, and the chain carries on from a checkpoint, so `verify` still passes. Unset: the audit log is kept
+  forever. Keep the export files on storage with its own retention and integrity controls: once pruned, they are
+  the only copy.

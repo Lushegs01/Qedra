@@ -34,6 +34,7 @@ from sqlalchemy.engine import Connection
 from qedra.core.models.action import Action, ActionKind, Actor, ActorKind, Provenance, ToolTarget
 from qedra.core.models.context import Context, UserFacts
 from qedra.core.models.verdict import Decision, DecisionOutcome, SystemReason
+from qedra.core.runtime.audit_export import export_tenant
 from qedra.core.runtime.engine import ApprovalRefusedError, GuardEngine, GuardResult
 from qedra.core.runtime.record import to_us
 from qedra.core.runtime.store import Status
@@ -158,6 +159,11 @@ class GuardService:
         problems = self.engine.store.verify_audit()
         return {"ok": not problems, "head": self.engine.store.head(),
                 "problems": [{"seq": p.seq, "problem": p.problem} for p in problems]}  # fmt: skip
+
+    def export_audit(self, tenant: str, fmt: str) -> str:
+        """The tenant's audit entries (masked at write time) as a verifiable JSON or CSV export (M13)."""
+        exp = export_tenant(self.engine.store, tenant)
+        return exp.to_csv() if fmt == "csv" else exp.to_json()
 
     def held(self, tenant: str) -> list[dict[str, Any]]:
         """Held calls awaiting approval, with masked inputs only (what an approvals inbox shows)."""

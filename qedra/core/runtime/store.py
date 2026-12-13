@@ -89,6 +89,16 @@ audit = Table(
     Column("hash", String(64), nullable=False),
 )
 
+# Where the retained audit chain starts after older entries were exported and pruned (M13 retention). One row.
+audit_checkpoint = Table(
+    "guard_audit_checkpoint",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=False),
+    Column("seq", Integer, nullable=False),  # last pruned entry
+    Column("hash", String(64), nullable=False),  # its hash: the first retained entry's prev_hash
+    Column("pruned_at_us", BigInteger, nullable=False),
+)
+
 
 class Status(StrEnum):
     ALLOWED = "allowed"
@@ -250,7 +260,11 @@ class Store:
     @staticmethod
     def append_audit(conn: Connection, tenant: str, at_us: int, kind: str, payload: dict[str, Any]) -> str:
         last = conn.execute(_AUDIT_HEAD).first()
-        seq, prev = (1, GENESIS) if last is None else (last.seq + 1, last.hash)
+        if last is None:  # empty table: start after the retention checkpoint, if any
+            cp = conn.execute(select(audit_checkpoint.c.seq, audit_checkpoint.c.hash)).first()
+            seq, prev = (1, GENESIS) if cp is None else (cp.seq + 1, cp.hash)
+        else:
+            seq, prev = last.seq + 1, last.hash
         body = canonical_json(payload)
         h = entry_hash(seq, at_us, tenant, kind, body, prev)
         conn.execute(
@@ -271,13 +285,20 @@ class Store:
         with self.engine.connect() as conn:
             return [{**dict(r), "payload": json.loads(r["payload"])} for r in conn.execute(q).mappings()]
 
+    def audit_start(self) -> tuple[int, str]:
+        """(last pruned seq, its hash): where the retained chain starts; (0, GENESIS) if nothing was pruned."""
+        with self.engine.connect() as conn:
+            cp = conn.execute(select(audit_checkpoint).where(audit_checkpoint.c.id == 1)).first()
+        return (0, GENESIS) if cp is None else (int(cp.seq), str(cp.hash))
+
     def verify_audit(self, anchor: str | None = None) -> list[AuditProblem]:
         """Recompute the chain. ``anchor``: a head hash exported earlier; the chain must still contain it, which
-        detects truncation (deleting the newest entries leaves a valid but shorter chain)."""
+        detects truncation (deleting the newest entries leaves a valid but shorter chain). After retention pruning
+        the chain is checked from the checkpoint (the last pruned entry, whose export holds the earlier part)."""
         problems: list[AuditProblem] = []
-        prev = GENESIS
-        expected_seq = 1
-        seen = {GENESIS}
+        start_seq, prev = self.audit_start()
+        expected_seq = start_seq + 1
+        seen = {prev}
         with self.engine.connect() as conn:
             for r in conn.execute(select(audit).order_by(audit.c.seq)):
                 if r.seq != expected_seq:
@@ -293,7 +314,26 @@ class Store:
             problems.append(AuditProblem(expected_seq, "the exported anchor is no longer in the chain (truncated?)"))
         return problems
 
+    def audit_rows(self, *, through_seq: int | None = None) -> list[dict[str, Any]]:
+        """Raw entries (payload as stored, so an export can be re-hashed), oldest first."""
+        q = select(audit).order_by(audit.c.seq)
+        if through_seq is not None:
+            q = q.where(audit.c.seq <= through_seq)
+        with self.engine.connect() as conn:
+            return [dict(r) for r in conn.execute(q).mappings()]
+
+    @staticmethod
+    def prune_audit(conn: Connection, through_seq: int, now_us: int) -> int:
+        """Delete entries up to ``through_seq`` and move the checkpoint there. The caller must have exported them."""
+        row = conn.execute(select(audit.c.seq, audit.c.hash).where(audit.c.seq == through_seq)).first()
+        if row is None:
+            raise ValueError(f"no audit entry {through_seq}")
+        n = int(conn.execute(delete(audit).where(audit.c.seq <= through_seq)).rowcount or 0)
+        conn.execute(delete(audit_checkpoint))
+        conn.execute(insert(audit_checkpoint).values(id=1, seq=row.seq, hash=row.hash, pruned_at_us=now_us))
+        return n
+
     def head(self) -> str:
         with self.engine.connect() as conn:
             last = conn.execute(select(audit.c.hash).order_by(audit.c.seq.desc()).limit(1)).first()
-            return GENESIS if last is None else str(last.hash)
+        return self.audit_start()[1] if last is None else str(last.hash)

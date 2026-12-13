@@ -22,12 +22,13 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
@@ -201,6 +202,15 @@ def create_app(  # noqa: PLR0915 - one closure per route keeps each route next t
     def audit_verify(authorization: str | None = Header(default=None)) -> dict[str, Any]:
         principal(authorization, Role.APPROVER)
         return service.verify_audit()
+
+    @app.get("/v1/audit/export")
+    def audit_export(fmt: str = Query("json", alias="format", pattern="^(json|csv)$"),
+                     authorization: str | None = Header(default=None)) -> Response:  # fmt: skip
+        p = principal(authorization, Role.APPROVER)
+        media = "text/csv" if fmt == "csv" else "application/json"
+        name = "qedra-audit-" + re.sub(r"[^A-Za-z0-9_.-]", "_", p.tenant) + f".{fmt}"
+        return Response(service.export_audit(p.tenant, fmt), media_type=media,
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})  # fmt: skip
 
     @app.get("/v1/held")
     def held(authorization: str | None = Header(default=None)) -> list[dict[str, Any]]:
