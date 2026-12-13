@@ -25,7 +25,8 @@ seen with a live key; the adapters refuse live keys unless constructed with `liv
 | W-3 | Status lookup is by reference via `GET /transfers?reference=`, which returns a list. | 0 matches → rejected (`not_found`); more than 1 → unavailable (outcome unknown), never a guess. |
 | W-4 | Webhooks use a static shared `verif-hash` header, not a signature. | Not used for decisions; status is always re-read from the API. |
 | W-5 | Sandbox outcomes are forced with reference suffixes (`_PMCK`, `_PMCK_ST_F`, `DU_<minutes>`); account `0690000036` on bank `044` is a blacklisted test account. | Planned for the M10 gate tests once W-1 is cleared. |
-| W-6 | Behaviour on a reused reference is not documented. | To be measured in the sandbox; until then Guard's own idempotency is what prevents a second transfer. |
+| W-6 | A reused reference is refused with HTTP 400 "Payout with this ref already exists", whether or not the amount changed (measured 2026-12-13). | A second safety net behind Guard's own idempotency; classified as rejected. |
+| W-8 | Test-mode transfers are accepted, given an id and start `NEW`, then fail with "DISBURSE FAILED: Insufficient funds in customer wallet" when the test NGN wallet is empty (balance 0 on 2026-12-13). **Blocks the M10 success path.** | Reported as `failed` with Flutterwave's reason; Guard records the execution. Open: the test wallet must be funded. |
 
 ## Shared failure rules (`qedra/adapters/payments/http_provider.py`)
 

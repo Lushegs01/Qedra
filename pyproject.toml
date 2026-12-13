@@ -83,4 +83,5 @@ addopts = "-ra --strict-markers"
 markers = [
   "sandbox: requires a working Docker daemon (fails, never silently skips, unless QEDRA_SKIP_SANDBOX=1)",
   "toolchain: requires the analyser image (fails, never silently skips, unless QEDRA_SKIP_TOOLCHAIN=1)",
+  "provider_sandbox: sends real requests to a payment provider's test API; runs only when QEDRA_PROVIDER_SANDBOX names that provider",
 ]
