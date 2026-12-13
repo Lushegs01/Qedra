@@ -56,12 +56,11 @@ an external audit or a certification (see COMPLIANCE.md).
 | 25 | TLS 1.2+ on gateway and API, or a declared TLS proxy; plaintext refused on non-local addresses | done | `tests/unit/test_serving.py`; docs/DEPLOYMENT.md |
 | 26 | Rate limiting on the gateway and API | open | None in v1. Put them behind a proxy that rate-limits (docs/DEPLOYMENT.md). Decisions are cheap (p99 under 5 ms), but an unauthenticated flood still costs CPU and log lines |
 | 27 | Dependencies locked; images pinned by digest; CI actions pinned by commit | done | `uv.lock`, `package-lock.json`, Dockerfiles, `.github/workflows/*.yml` |
-| 28 | Known-vulnerability scan of dependencies | partial | 2026-12-13: `pip-audit` on all 162 locked Python packages and `npm audit --omit=dev` for gateway and dashboard found no known vulnerabilities. The scan is not yet in CI, so it can go stale |
+| 28 | Known-vulnerability scan of dependencies | done | `.github/workflows/deps-audit.yml`: `pip-audit` 2.10.1 on every locked Python package (all extras) and `npm audit` for gateway and dashboard, on every push and pull request and weekly. Fails on any known vulnerability in runtime dependencies and on high or critical ones in build and test dependencies. A control run on `requests==2.19.0` exits 1 |
 | 29 | Toolchain caveats (solc, Halmos, Slither, Z3, anvil) documented and each mapped to a test or an UNKNOWN path | done | docs/TOOLCHAIN_LIMITS.md, `test_toolchain_limits_doc.py` |
 
 ## Open items carried into v1.0
 
 - #17 SSO and MFA for the dashboard.
 - #26 rate limiting inside the gateway and API (today: the customer's proxy).
-- #28 dependency scanning in CI.
 - #21 an external anchor for the audit head, offered by QEDRA itself rather than left to the operator.

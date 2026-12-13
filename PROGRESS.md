@@ -1449,3 +1449,27 @@ Decisions made: D-147, D-148, D-149, D-150.
 Open questions for the user: still open: D-124, D-115, M12 budget (M12 cannot run without a paid run, which was declined).
 Known issues: SSO/MFA, gateway rate limiting, dependency scanning in CI, and a built-in external audit anchor are open (SECURITY_REVIEW.md). The README clean-machine check and the v1.0.0 tag wait for M12.
 Next session starts at: M13 items that need nothing from M12 (dependency scanning in CI is the smallest), or M14 (Lean semantics, stretch) if the owner prefers.
+
+## Session 22 — 2026-12-13
+Milestone: M13 Hardening — status: in progress (dependency scan now in CI; the v1.0.0 tag still waits for M12)
+Gate evidence:
+```
+$ uv export --frozen --all-extras --no-hashes --no-emit-project -o req.txt
+$ uvx --from pip-audit==2.10.1 pip-audit -r req.txt --disable-pip --no-deps --progress-spinner off
+No known vulnerabilities found          (exit 0)
+$ echo "requests==2.19.0" > vuln-req.txt && uvx --from pip-audit==2.10.1 pip-audit -r vuln-req.txt ...
+requests 2.19.0  PYSEC-2026-1872 2.32.4 ...   (exit 1: the scan can fail)
+$ (cd gateway && npm audit --omit=dev --audit-level=low && npm audit --audit-level=high)
+found 0 vulnerabilities
+$ (cd dashboard && npm audit --omit=dev --audit-level=low && npm audit --audit-level=high)
+found 0 vulnerabilities
+$ uv run pytest -q tests/unit -k "workflow or action_yml or yaml"
+6 passed (every workflow file parses)
+```
+Work done:
+- `.github/workflows/deps-audit.yml`: Python (pip-audit over all locked packages) and npm (gateway, dashboard) scans on push, pull request and every Monday.
+- SECURITY_REVIEW.md item 28 is now done; three items remain open (SSO/MFA, rate limiting, built-in audit anchor).
+Decisions made: D-151.
+Open questions for the user: still open: D-124, D-115, M12 budget.
+Known issues: a newly published advisory against a locked dependency will now fail CI until the lock is updated; that is intended.
+Next session starts at: gateway rate limiting (SECURITY_REVIEW.md #26), or M14 if the owner prefers.
