@@ -1011,6 +1011,7 @@ source = { editable = "." }
 dependencies = [
     { name = "anthropic" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "jsonschema" },
     { name = "pycryptodome" },
     { name = "pydantic" },
@@ -1041,6 +1042,7 @@ dev = [
 requires-dist = [
     { name = "anthropic", specifier = ">=2.20.0" },
     { name = "fastapi", specifier = ">=0.167.0" },
+    { name = "httpx", specifier = ">=0.28" },
     { name = "jsonschema", specifier = ">=4.26.0" },
     { name = "psycopg", extras = ["binary"], marker = "extra == 'postgres'", specifier = ">=3.3.10" },
     { name = "pycryptodome", specifier = ">=4.7.0" },

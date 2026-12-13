@@ -1,0 +1,33 @@
+# Payment provider quirks (M10)
+
+Observed against each provider's **test mode** only, on 2026-12-13. Nothing here was
+seen with a live key; the adapters refuse live keys unless constructed with `live=True`.
+
+## Paystack (`qedra/adapters/payments/paystack.py`)
+
+| # | Quirk | How QEDRA handles it |
+|---|---|---|
+| P-1 | Test transfers always succeed (official docs). Failure paths cannot be produced in the sandbox. | Failure handling is covered by unit tests with a mock transport, not by the sandbox. |
+| P-2 | `GET /bank/resolve` with bank code `001` resolves any 10-digit account as a "TEST ACCOUNT". Other bank codes are resolved against the **real** bank, even in test mode, and return the real account holder's name. | Probes and tests use bank `001` only. A real name returned during development was not recorded anywhere. |
+| P-3 | Test mode allows only a few real-bank resolves per day (undocumented limit, observed). | Not relied on. |
+| P-4 | `POST /transferrecipient` fails in test mode for bank `001` ("Cannot resolve account", `invalid_bank_code`) and for the documented test account on bank `011`. **Blocks the M10 sandbox run.** | Open: needs a check of the account's test-mode settings. |
+| P-5 | Transfer references must be lowercase `[a-z0-9_-]`, up to 100 characters. | The adapter refuses any other reference before calling Paystack. |
+| P-6 | A transfer can wait for an OTP (`status: otp`) unless "Confirm transfers before sending" is off. | Mapped to PENDING with `failure_code="otp_required"`; never treated as sent. |
+| P-7 | Responses carry `domain: test|live`. | Every recipient and receipt is checked; a `live` answer under a test key raises `LiveModeRefusedError` before any money call. |
+
+## Flutterwave v3 (`qedra/adapters/payments/flutterwave.py`)
+
+| # | Quirk | How QEDRA handles it |
+|---|---|---|
+| W-1 | `POST /v3/transfers` returns HTTP 400 "Please enable IP Whitelisting to access this service" **even in test mode**. This container's outgoing address changes between calls (11 addresses seen in 160.79.106.144–158). **Blocks the M10 sandbox run.** | Classified as a rejection (nothing moved). Open: needs IP whitelisting in the dashboard. |
+| W-2 | Transfer amounts are in whole currency units in practice (the docs don't state the unit). | The adapter refuses any NGN amount that isn't a whole number of naira, rather than rounding. |
+| W-3 | Status lookup is by reference via `GET /transfers?reference=`, which returns a list. | 0 matches → rejected (`not_found`); more than 1 → unavailable (outcome unknown), never a guess. |
+| W-4 | Webhooks use a static shared `verif-hash` header, not a signature. | Not used for decisions; status is always re-read from the API. |
+| W-5 | Sandbox outcomes are forced with reference suffixes (`_PMCK`, `_PMCK_ST_F`, `DU_<minutes>`); account `0690000036` on bank `044` is a blacklisted test account. | Planned for the M10 gate tests once W-1 is cleared. |
+| W-6 | Behaviour on a reused reference is not documented. | To be measured in the sandbox; until then Guard's own idempotency is what prevents a second transfer. |
+
+## Shared failure rules (`qedra/adapters/payments/http_provider.py`)
+
+- Could not connect → **unavailable** (nothing sent).
+- Timeout, 5xx or unreadable body on a call that can move money → **outcome unknown** (`ProviderTimeoutError`); Guard does not retry it as new.
+- 401/403/429 → unavailable. Any other 4xx or `status: false` → **rejected** (nothing moved).
