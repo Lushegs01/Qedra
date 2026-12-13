@@ -1473,3 +1473,33 @@ Decisions made: D-151.
 Open questions for the user: still open: D-124, D-115, M12 budget.
 Known issues: a newly published advisory against a locked dependency will now fail CI until the lock is updated; that is intended.
 Next session starts at: gateway rate limiting (SECURITY_REVIEW.md #26), or M14 if the owner prefers.
+
+## Session 23 — 2026-12-13
+Milestone: deployment kit for Azure (owner request, outside the milestone table) — status: done; nothing deployed (that needs the owner's Azure subscription)
+Gate evidence:
+```
+$ docker build -f docker/qedra.Dockerfile -t qedra:local . ; docker run --rm qedra:local version
+0.0.1                                   (Docker CLI in image: 29.10.2)
+$ docker build -f docker/dashboard.Dockerfile -t qedra-dashboard:local .      -> 416MB (standalone output)
+$ sudo python3 deploy/init.py --domain localhost --internal-tls --data /var/tmp/qedra-data
+$ docker compose -f deploy/compose.yml up -d     -> caddy, postgres (healthy), guard, api, dashboard running
+$ curl -sk https://localhost/guard/v1/health     -> {"status":"ok"}
+$ curl -sk https://localhost/guard/v1/check (agent token, 1,000 NGN to a known beneficiary) -> "verdict":"allow"
+$ curl -sk https://localhost/rest/v1/health      -> {"status":"ok","version":"0.0.1"}
+$ POST /rest/v1/scans {"project":"vault","fixture":"VaultFixture",...,"invariant_runs":8192}
+  -> done: VIOLATED 1 (test_QEDRA_erc4626_depositor_protection), PROVEN 0, UNKNOWN 6   (sandbox via host Docker socket)
+$ dashboard sign-in (hash made by deploy/init.py's scrypt) -> 303 to /approvals; /approvals 200;
+  /api/guard/v1/audit/verify -> {"ok":true,...}; wrong password -> back to /login?error=invalid; no session -> 401
+$ docker compose -f deploy/compose.yml run --rm retain -> {"actions_removed": 0, ..., "audit_removed": 0}
+$ bicep build deploy/azure/main.bicep (Bicep CLI 0.49.2) -> exit 0; bicep lint -> no findings
+$ uv run pytest -q -x tests/unit -> 631 passed; ruff, format, mypy clean; dashboard npm test 7 passed
+```
+Work done:
+- `docker/qedra.Dockerfile`, `docker/dashboard.Dockerfile` (Next.js `output: "standalone"`).
+- `deploy/compose.yml`, `deploy/Caddyfile`, `deploy/postgres-init.sql`, `deploy/init.py` (secrets, config, admin user), `deploy/azure/main.bicep`.
+- `docs/DEPLOY_AZURE.md`; README pointer; CI job `images` builds both images and validates the Compose file.
+- Found and fixed while testing: `/api/*` must stay with the dashboard (REST API moved to `/rest/*`); the audit export directory cannot be a mount point inside the read-only config mount (now `/exports`).
+Decisions made: D-152, D-153, D-154, D-155.
+Open questions for the user: still open: D-124, D-115, M12 budget.
+Known issues: not tested on Azure itself (no subscription in this session): the Bicep template compiles and lints, but has not been deployed. Let's Encrypt was not exercised (local test used Caddy's internal CA).
+Next session starts at: help the owner through docs/DEPLOY_AZURE.md if wanted; otherwise gateway rate limiting (SECURITY_REVIEW.md #26).

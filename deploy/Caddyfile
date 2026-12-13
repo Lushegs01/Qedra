@@ -1,0 +1,38 @@
+# The only public entry point. Caddy terminates TLS (Let's Encrypt for a real domain, or its own internal CA for a
+# local test) and routes by path; Guard, the API and the dashboard are reachable only through it.
+#   https://<domain>/guard/v1/...  -> Guard gateway   (agents, the MCP proxy and SDKs use base URL https://<domain>/guard)
+#   https://<domain>/rest/v1/...   -> REST API        (Verify scans, policy analysis)
+# (/api/* belongs to the dashboard: its pages call their own server there.)
+#   https://<domain>/...           -> dashboard
+{$QEDRA_DOMAIN} {
+	tls {$QEDRA_TLS}
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Request bodies above 2 MiB are refused before they reach QEDRA.
+	request_body {
+		max_size 2MB
+	}
+
+	handle_path /guard/* {
+		reverse_proxy guard:8787
+	}
+	handle_path /rest/* {
+		reverse_proxy api:8790
+	}
+	handle {
+		reverse_proxy dashboard:3000
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

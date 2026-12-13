@@ -96,6 +96,10 @@ are described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), which also covers TLS
 HTTPS with `--tls-cert`/`--tls-key`, refuse plaintext on a non-local address, and the dashboard goes behind a
 TLS-terminating proxy.
 
+To run the whole stack on one VM (Caddy, Guard, the API, the dashboard and Postgres in Docker Compose), see
+[docs/DEPLOY_AZURE.md](docs/DEPLOY_AZURE.md): an Azure Bicep template for the VM, `deploy/init.py` to generate
+secrets, and `deploy/compose.yml`. The Compose part works on any x86 Linux host with Docker.
+
 ### GitHub Action
 
 `action.yml` is a composite Action: it scans Foundry projects and checks PLX policies on pull requests, posts a

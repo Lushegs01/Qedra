@@ -34,3 +34,7 @@ dashboard/next-env.d.ts
 qedra-report/
 qedra-api.db
 dashboard/tsconfig.tsbuildinfo
+
+# Deployment secrets and generated config (deploy/init.py)
+deploy/.env
+deploy/config/

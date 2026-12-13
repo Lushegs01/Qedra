@@ -81,6 +81,23 @@ jobs:
       - name: Tests
         run: npm test
 
+  images:
+    # The deployment images (docker/qedra.Dockerfile, docker/dashboard.Dockerfile; docs/DEPLOY_AZURE.md) must build.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the QEDRA application image
+        run: docker build -q -f docker/qedra.Dockerfile -t qedra:ci .
+      - name: Smoke-test it
+        run: docker run --rm qedra:ci version && docker run --rm --entrypoint docker qedra:ci --version
+      - name: Build the dashboard image
+        run: docker build -q -f docker/dashboard.Dockerfile -t qedra-dashboard:ci .
+      - name: Compose file is valid (placeholder values; deploy/init.py writes the real deploy/.env)
+        run: |
+          printf 'QEDRA_DOMAIN=example.test\nQEDRA_TLS=internal\nQEDRA_PG_PASSWORD=x\nQEDRA_DATA=/var/lib/qedra\nQEDRA_DOCKER_GID=999\n' > deploy/.env
+          docker compose -f deploy/compose.yml config -q
+
   postgres:
     # The Guard store, engine, gateway and job API on Postgres 17 (M13); the python job covers SQLite.
     runs-on: ubuntu-24.04

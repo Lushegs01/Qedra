@@ -161,7 +161,9 @@ def audit_verify_export(
 def api_serve(
     *,
     root: Annotated[Path, typer.Option(exists=True, file_okay=False, help="Projects the API may scan live here")],
-    database: Annotated[str, typer.Option(help="Job store: SQLAlchemy URL or SQLite file path")] = "qedra-api.db",
+    database: Annotated[
+        str, typer.Option(envvar="QEDRA_API_DATABASE", help="Job store: SQLAlchemy URL or SQLite file path")
+    ] = "qedra-api.db",
     host: Annotated[str, typer.Option(help="Address to bind (non-local needs TLS, see --tls-cert)")] = "127.0.0.1",
     port: Annotated[int, typer.Option()] = 8790,
     workers: Annotated[int, typer.Option(help="Concurrent jobs (each scan runs sandboxed containers)")] = 1,

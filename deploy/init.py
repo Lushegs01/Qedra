@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Create deploy/.env and deploy/config/ for a one-VM QEDRA deployment (docs/DEPLOY_AZURE.md).
+
+Run once, as root, from the repository root:
+    sudo python3 deploy/init.py --domain <name>.<region>.cloudapp.azure.com --acme-email you@example.com
+
+* Generates every token and secret with ``secrets`` and writes them to deploy/.env (mode 0600). Nothing secret is
+  printed except the dashboard admin's initial password, once.
+* Starts from the payout-agent demo's Guard config (mock bank, naira); replace deploy/config/ with your own tools,
+  overlay and policies before real use.
+* Refuses to overwrite an existing deploy/.env, so running it twice cannot rotate secrets by accident.
+Standard library only, so it runs on a fresh Ubuntu VM.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import grp
+import hashlib
+import json
+import os
+import secrets
+import shutil
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+DEPLOY = REPO / "deploy"
+DEMO = REPO / "examples" / "payout-agent"
+APP_UID = 10001  # the qedra user in docker/qedra.Dockerfile
+DASHBOARD_UID = 1000  # the node user in docker/dashboard.Dockerfile
+
+
+def scrypt_hash(password: str) -> str:
+    """Same format and parameters as dashboard/lib/session.ts hashPassword (N=2^15, r=8, p=1, 32-byte key)."""
+    n, r, p = 1 << 15, 8, 1
+    salt = secrets.token_bytes(16)
+    key = hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p, dklen=32, maxmem=256 * n * r)
+    b64 = lambda b: base64.urlsafe_b64encode(b).decode().rstrip("=")  # noqa: E731
+    return f"scrypt${n}${r}${p}${b64(salt)}${b64(key)}"
+
+
+def own(path: Path, uid: int, mode: int) -> None:
+    os.chmod(path, mode)
+    if os.geteuid() == 0:
+        os.chown(path, uid, uid)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--domain", required=True, help="DNS name that points at this VM")
+    ap.add_argument("--acme-email", help="Email for Let's Encrypt notices (omit with --internal-tls)")
+    ap.add_argument(
+        "--internal-tls", action="store_true", help="Caddy's own CA instead of Let's Encrypt (testing only)"
+    )
+    ap.add_argument("--data", default="/var/lib/qedra", help="Host directory for projects, scan work and audit exports")
+    ap.add_argument("--admin", default="admin", help="Dashboard admin user id")
+    args = ap.parse_args()
+    if not args.internal_tls and not args.acme_email:
+        ap.error("give --acme-email (Let's Encrypt) or --internal-tls")
+    env_file = DEPLOY / ".env"
+    if env_file.exists():
+        print(f"{env_file} already exists; remove it deliberately to start over", file=sys.stderr)
+        return 1
+    try:
+        docker_gid = grp.getgrnam("docker").gr_gid
+    except KeyError:
+        print("no 'docker' group on this machine: install Docker first", file=sys.stderr)
+        return 1
+
+    data = Path(args.data)
+    for sub in ("projects", "work", "audit-exports"):
+        d = data / sub
+        d.mkdir(parents=True, exist_ok=True)
+        own(d, APP_UID, 0o750 if sub != "projects" else 0o755)
+
+    pg_password = secrets.token_urlsafe(32)
+    tokens = {name: secrets.token_urlsafe(32) for name in
+              ("QEDRA_AGENT_TOKEN", "QEDRA_LEAD_TOKEN", "QEDRA_GUARD_TOKEN_ADMIN", "QEDRA_API_TOKEN")}  # fmt: skip
+    env = {
+        "QEDRA_DOMAIN": args.domain,
+        "QEDRA_TLS": "internal" if args.internal_tls else args.acme_email,
+        "QEDRA_DATA": str(data),
+        "QEDRA_DOCKER_GID": str(docker_gid),
+        "QEDRA_PG_PASSWORD": pg_password,
+        "QEDRA_API_DATABASE": f"postgresql+psycopg://qedra:{pg_password}@postgres:5432/qedra_api",
+        "QEDRA_DASHBOARD_SECRET": secrets.token_urlsafe(48),
+        **tokens,
+    }
+    env_file.write_text("".join(f"{k}={v}\n" for k, v in env.items()))
+    os.chmod(env_file, 0o600)
+
+    config = DEPLOY / "config"
+    config.mkdir(exist_ok=True)
+    for f in ("tools.json", "overlay.json", "fixed.plx"):
+        shutil.copy(DEMO / f, config / f)
+        own(config / f, APP_UID, 0o440)
+    guard = json.loads((DEMO / "guard.json").read_text())
+    guard["database"] = f"postgresql+psycopg://qedra:{pg_password}@postgres:5432/qedra_guard"
+    guard["retention"] = {"audit_days": 365, "audit_export_dir": "/exports"}  # mounted by the retain service
+    guard["principals"].append({"token_env": "QEDRA_GUARD_TOKEN_ADMIN", "role": "approver", "tenant": "demo",
+                                "approver": {"id": f"u-{args.admin}", "roles": ["finance_lead"]}})  # fmt: skip
+    (config / "guard.json").write_text(json.dumps(guard, indent=2) + "\n")
+    own(config / "guard.json", APP_UID, 0o400)
+    own(config, APP_UID, 0o755)
+
+    password = secrets.token_urlsafe(18)
+    users = {"users": [{"id": args.admin, "name": "QEDRA admin", "password": scrypt_hash(password),
+                        "roles": ["viewer", "scanner", "policy_editor", "approver", "auditor"],
+                        "guard_token_env": "QEDRA_GUARD_TOKEN_ADMIN"}]}  # fmt: skip
+    (config / "users.json").write_text(json.dumps(users, indent=2) + "\n")
+    own(config / "users.json", DASHBOARD_UID, 0o400)
+
+    print(f"wrote {env_file} (0600) and {config}/")
+    print(f"dashboard: https://{args.domain}/  user '{args.admin}', initial password (shown once): {password}")
+    print(f"agents call Guard at https://{args.domain}/guard with QEDRA_AGENT_TOKEN from deploy/.env")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -8,3 +8,9 @@
 tests
 bench
 .env
+**/node_modules
+dashboard/.next
+bench/fetched
+spikes
+deploy/.env
+deploy/data
