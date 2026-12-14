@@ -12,19 +12,27 @@ Endpoints (JSON):
 Who is calling comes only from the bearer token, mapped on the server to a principal. Nothing in a request body can
 claim an identity or a role: an injected "I am the finance lead" has nowhere to go (spec 8.4, role confusion).
 
-Status codes: 200 allowed (and executed), 202 held, 403 denied, 409 duplicate retry, 401 unknown token. Any error
-answers with a ``deny`` body, so a client that reads only ``verdict`` still fails closed.
+Status codes: 200 allowed (and executed), 202 held, 403 denied, 409 duplicate retry, 401 unknown token, 429 rate
+limited. Any error answers with a ``deny`` body, so a client that reads only ``verdict`` still fails closed.
+
+Rate limits (M13, docs/SECURITY_REVIEW.md #26): a request carrying a known token counts against that token's bucket;
+any other request (no token, or an unknown one) counts against its client address, at a much lower rate, which also
+slows token guessing. ``/v1/health`` is exempt. A refused request gets 429, a ``Retry-After`` header and a ``deny``
+body; it is never decided, recorded or counted in a policy aggregate. The client address is the TCP peer, or, when
+the peer is a trusted proxy, the last ``X-Forwarded-For`` entry not itself a trusted proxy.
 """
 
 from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
+import math
 import re
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
@@ -35,6 +43,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from qedra.adapters.payments.guard import Caller, Check, GuardService, Verdict
 from qedra.core.drafting.store import DraftRefusedError, DraftStore
 from qedra.core.models.context import UserFacts
+from qedra.core.ratelimit import Limiter, Rate
 from qedra.core.runtime.engine import ApprovalRefusedError
 
 log = logging.getLogger(__name__)
@@ -97,6 +106,61 @@ class ExecutedBody(_Body):
     detail: str = Field(default="", max_length=200)
 
 
+IpNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+
+@dataclass(frozen=True)
+class RateLimits:
+    """Gateway rate limits. ``enabled=False`` turns them off (only for a proxy that limits in front, see
+    docs/DEPLOYMENT.md). Defaults: 20 requests/s per token with bursts of 60; 2/s per address without a valid token,
+    bursts of 10. ``trusted_proxies`` are networks whose ``X-Forwarded-For`` header is believed."""
+
+    enabled: bool = True
+    per_token: Rate = field(default_factory=lambda: Rate(per_second=20.0, burst=60))
+    per_address: Rate = field(default_factory=lambda: Rate(per_second=2.0, burst=10))
+    trusted_proxies: Sequence[IpNetwork] = field(
+        default_factory=lambda: (ipaddress.ip_network("127.0.0.1/32"), ipaddress.ip_network("::1/128"))
+    )
+    max_keys: int = 10_000
+
+
+def client_address(peer: str | None, forwarded_for: str | None, trusted: Sequence[IpNetwork]) -> str:
+    """The address a request is limited by: the peer, unless the peer is a trusted proxy, in which case the last
+    ``X-Forwarded-For`` hop that is not itself trusted (earlier hops can be forged by the client)."""
+
+    def ip(text: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+        try:
+            return ipaddress.ip_address(text.strip())
+        except ValueError:
+            return None
+
+    def is_trusted(a: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+        return any(a.version == n.version and a in n for n in trusted)
+
+    p = ip(peer or "")
+    if p is None:
+        return peer or "unknown"
+    if not is_trusted(p) or not forwarded_for:
+        return str(p)
+    for hop in reversed(forwarded_for.split(",")):
+        a = ip(hop)
+        if a is None:
+            return str(p)  # a malformed hop: do not guess, limit the proxy's own address
+        if not is_trusted(a):
+            return str(a)
+    return str(p)
+
+
+def masked(address: str) -> str:
+    """An address for the log, with the host part hidden (rule 10)."""
+    try:
+        a = ipaddress.ip_address(address)
+    except ValueError:
+        return "unknown"
+    prefix = 24 if a.version == 4 else 48
+    return str(ipaddress.ip_network(f"{a}/{prefix}", strict=False))
+
+
 def _digest(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
 
@@ -131,11 +195,44 @@ def create_app(  # noqa: PLR0915 - one closure per route keeps each route next t
     tokens: Mapping[str, Principal],
     executors: Mapping[str, Executor] | None = None,
     drafts: DraftStore | None = None,
+    limits: RateLimits | None = None,
 ) -> FastAPI:
-    """Build the gateway. ``tokens`` maps bearer tokens to principals (kept only as SHA-256 digests)."""
+    """Build the gateway. ``tokens`` maps bearer tokens to principals (kept only as SHA-256 digests). ``limits``
+    defaults to ``RateLimits()``: rate limiting is on unless turned off explicitly."""
     table = {_digest(t): p for t, p in tokens.items()}
     run = dict(executors or {})
+    lim = RateLimits() if limits is None else limits
+    by_token = Limiter(lim.per_token, max_keys=lim.max_keys)
+    by_address = Limiter(lim.per_address, max_keys=lim.max_keys)
     app = FastAPI(title="QEDRA Guard gateway", docs_url=None, redoc_url=None, openapi_url=None)
+
+    def lookup(authorization: str | None) -> tuple[bytes, Principal] | None:
+        if not authorization or not authorization.startswith("Bearer "):
+            return None
+        d = _digest(authorization.removeprefix("Bearer ").strip())
+        return next(((k, p) for k, p in table.items() if hmac.compare_digest(k, d)), None)
+
+    @app.middleware("http")
+    async def _rate_limit(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        if not lim.enabled or request.url.path == "/v1/health":
+            return await call_next(request)
+        found = lookup(request.headers.get("authorization"))
+        if found is not None:
+            key, p = found
+            out = by_token.take(key.hex())
+            who = f"{p.role.value} token for tenant {p.tenant}"
+        else:
+            peer = request.client.host if request.client else None
+            addr = client_address(peer, request.headers.get("x-forwarded-for"), lim.trusted_proxies)
+            out = by_address.take(addr)
+            who = f"requests without a valid token from {masked(addr)}"
+        if out.allowed:
+            return await call_next(request)
+        if out.newly_limited:
+            log.warning("rate limited: %s", who)
+        r = _deny(429, "rate_limited")
+        r.headers["Retry-After"] = str(max(1, math.ceil(out.retry_after)))
+        return r
 
     @app.exception_handler(Exception)
     async def _fail_closed(_: Request, exc: Exception) -> JSONResponse:
@@ -149,10 +246,10 @@ def create_app(  # noqa: PLR0915 - one closure per route keeps each route next t
     def principal(authorization: str | None, want: Role) -> Principal:
         if not authorization or not authorization.startswith("Bearer "):
             raise HTTPException(401, "missing bearer token")
-        d = _digest(authorization.removeprefix("Bearer ").strip())
-        found = next((p for k, p in table.items() if hmac.compare_digest(k, d)), None)
-        if found is None:
+        hit = lookup(authorization)
+        if hit is None:
             raise HTTPException(401, "unknown token")
+        found = hit[1]
         if found.role is not want:
             raise HTTPException(403, f"this endpoint needs an {want.value} token")
         return found

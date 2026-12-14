@@ -1526,3 +1526,31 @@ Decisions made: none new.
 Open questions for the user: still open: D-124, D-115, M12 budget.
 Known issues: tested in this Linux container with the laptop settings, not on Windows/WSL itself; WSL-specific steps (install, systemd, port forwarding) follow Microsoft's documented defaults but are unverified here.
 Next session starts at: the owner's results from running the Windows guide; otherwise gateway rate limiting (SECURITY_REVIEW.md #26).
+
+## Session 25 — 2026-12-14
+Milestone: M13 Hardening — status: in progress (gateway rate limiting done; the REST API still relies on the proxy; the v1.0.0 tag still waits on M12)
+Gate evidence:
+```
+$ uv run pytest -q tests/unit/test_ratelimit.py
+36 passed
+$ uv run pytest -q tests/unit
+(full suite, see below)
+$ uv run pytest -q tests/integration/test_payout_demo.py
+1 passed
+$ docker compose -f deploy/compose.yml up -d   # port 8443, rebuilt qedra:local
+13 requests without a token, each with a different forged X-Forwarded-For, through Caddy:
+  401 x10, then 429 x3      (the forged header is ignored; log: "rate limited: requests without a valid token from 172.19.0.0/24")
+valid approver token from the same address right after: 200
+120 agent checks, 40 in parallel: 71 answered (403: wrong argument name in the probe, not a policy denial of interest), 49 x 429
+$ docker compose -f deploy/compose.yml down -v   # test secrets removed
+```
+Work done:
+- `qedra/core/ratelimit.py`: thread-safe token buckets with a bounded key table and a separate overflow bucket.
+- Gateway middleware: per-token and per-address limits, `/v1/health` exempt, 429 with `Retry-After` and a `deny` body; logs once per episode, addresses masked to /24 (/48 for IPv6).
+- Guard config `rate_limit` (enabled, per_token, per_address, trusted_proxies; bad networks stop the server). `deploy/init.py` trusts the private ranges for the Compose network.
+- 36 tests: refill, independence, logging once, bounded table and overflow, concurrency (exactly the burst allowed from 10 threads), address resolution behind proxies including forged hops, 429 never recorded in the audit log, defaults on, config validation.
+- Docs: DEPLOYMENT.md, SECURITY.md, SECURITY_REVIEW.md #26 (gateway done, API open), DEPLOY_AZURE.md.
+Decisions made: D-156, D-157.
+Open questions for the user: still open: D-124, D-115, M12 budget.
+Known issues: limits are per process and reset on restart; the REST API has no built-in limit.
+Next session starts at: the owner's next request; open M13 items are dashboard SSO/MFA (#17), an external audit anchor (#21), REST API rate limiting (#26).

@@ -54,7 +54,7 @@ an external audit or a certification (see COMPLIANCE.md).
 | # | Check | Status | Evidence |
 |---|---|---|---|
 | 25 | TLS 1.2+ on gateway and API, or a declared TLS proxy; plaintext refused on non-local addresses | done | `tests/unit/test_serving.py`; docs/DEPLOYMENT.md |
-| 26 | Rate limiting on the gateway and API | open | None in v1. Put them behind a proxy that rate-limits (docs/DEPLOYMENT.md). Decisions are cheap (p99 under 5 ms), but an unauthenticated flood still costs CPU and log lines |
+| 26 | Rate limiting on the gateway and API | gateway: done; API: open | Gateway: token buckets per token (20/s, burst 60) and, for requests without a valid token, per client address (2/s, burst 10); `X-Forwarded-For` believed only from configured trusted proxies; 429 with `Retry-After`, never decided or recorded; bounded key table (`qedra/core/ratelimit.py`, `tests/unit/test_ratelimit.py`). Checked through the Compose stack: forged `X-Forwarded-For` ignored, a valid token not held back by a token-guessing flood. Limits are per process. The REST API still relies on the proxy (docs/DEPLOYMENT.md) |
 | 27 | Dependencies locked; images pinned by digest; CI actions pinned by commit | done | `uv.lock`, `package-lock.json`, Dockerfiles, `.github/workflows/*.yml` |
 | 28 | Known-vulnerability scan of dependencies | done | `.github/workflows/deps-audit.yml`: `pip-audit` 2.10.1 on every locked Python package (all extras) and `npm audit` for gateway and dashboard, on every push and pull request and weekly. Fails on any known vulnerability in runtime dependencies and on high or critical ones in build and test dependencies. A control run on `requests==2.19.0` exits 1 |
 | 29 | Toolchain caveats (solc, Halmos, Slither, Z3, anvil) documented and each mapped to a test or an UNKNOWN path | done | docs/TOOLCHAIN_LIMITS.md, `test_toolchain_limits_doc.py` |
@@ -62,5 +62,5 @@ an external audit or a certification (see COMPLIANCE.md).
 ## Open items carried into v1.0
 
 - #17 SSO and MFA for the dashboard.
-- #26 rate limiting inside the gateway and API (today: the customer's proxy).
+- #26 rate limiting inside the REST API (the gateway limits itself; the API relies on the proxy).
 - #21 an external anchor for the audit head, offered by QEDRA itself rather than left to the operator.

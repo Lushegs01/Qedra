@@ -184,8 +184,9 @@ az group delete --name qedra-rg
   `ssh-admin-only` rule in the network security group.
 - Guard, the API, the dashboard and Postgres publish no ports; they talk to each other on a private Docker network.
   Containers run read-only, without Linux capabilities, as non-root users (Caddy keeps only the right to bind 80/443).
-- Caddy limits request bodies to 2 MiB but does not rate-limit (docs/SECURITY_REVIEW.md #26). If the gateway will
-  face untrusted networks, put Azure Front Door or Application Gateway with rate limiting in front.
+- Caddy limits request bodies to 2 MiB. Guard's gateway rate-limits each token and each client address itself
+  (docs/DEPLOYMENT.md, "Rate limiting"); the REST API does not yet. If the API will face untrusted networks, put
+  Azure Front Door or Application Gateway with rate limiting in front.
 - Record the audit head somewhere the VM cannot write (docs/DEPLOYMENT.md, "Audit export, anchoring and
   retention"), so a full rewrite of the log would be detected.
 - For several Guard instances or managed backups, move Postgres to Azure Database for PostgreSQL (Flexible Server)

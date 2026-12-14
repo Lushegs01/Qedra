@@ -8,6 +8,9 @@ Config (paths relative to the config file)::
       "overlay": "overlay.json",                   // money, PII and idempotency facts the schema cannot state
       "policies": ["payouts.plx"],
       "beneficiaries": [{"id": "0123456789", "age_hours": 720, "verification_tier": 2, "country": "NG"}],
+      "rate_limit": {"per_token": {"per_second": 20, "burst": 60},   // the defaults; see RateLimitConf
+                     "per_address": {"per_second": 2, "burst": 10},
+                     "trusted_proxies": ["127.0.0.1/32", "::1/128"]},
       "principals": [
         {"token_env": "QEDRA_AGENT_TOKEN", "role": "agent", "tenant": "demo", "agent_id": "payout-agent",
          "user": {"id": "u-ops", "roles": ["ops"], "role": "ops"}},
@@ -22,6 +25,7 @@ missing variable, an unknown tool in a policy, or a policy that fails to type-ch
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 from collections.abc import Mapping
@@ -30,9 +34,9 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from qedra.adapters.payments.gateway import Executor, Principal, Role, create_app
+from qedra.adapters.payments.gateway import Executor, Principal, RateLimits, Role, create_app
 from qedra.adapters.payments.guard import Caller, GuardService, static_context
 from qedra.adapters.payments.schema_import import import_mcp_tools, import_openapi, parse_overlay
 from qedra.core.drafting.store import DraftStore
@@ -40,6 +44,7 @@ from qedra.core.models.context import BeneficiaryRecord, UserFacts
 from qedra.core.plx.ast import TargetKind
 from qedra.core.plx.parser import parse_one
 from qedra.core.plx.types import check
+from qedra.core.ratelimit import Rate
 from qedra.core.runtime.engine import GuardEngine
 from qedra.core.runtime.store import Store, make_engine
 
@@ -79,9 +84,44 @@ class RetentionConf(_Strict):
     audit_export_dir: str | None = None
 
 
+class RateConf(_Strict):
+    per_second: float = Field(gt=0, le=100_000)
+    burst: int = Field(ge=1, le=1_000_000)
+
+    def rate(self) -> Rate:
+        return Rate(per_second=self.per_second, burst=self.burst)
+
+
+class RateLimitConf(_Strict):
+    """M13 gateway rate limits (docs/SECURITY_REVIEW.md #26). On by default. ``per_address`` applies to requests
+    without a valid token. ``trusted_proxies`` lists the networks whose ``X-Forwarded-For`` header is believed: the
+    TLS proxy in front of the gateway, and nothing a client can reach directly."""
+
+    enabled: bool = True
+    per_token: RateConf = RateConf(per_second=20, burst=60)
+    per_address: RateConf = RateConf(per_second=2, burst=10)
+    trusted_proxies: list[str] = ["127.0.0.1/32", "::1/128"]
+
+    @field_validator("trusted_proxies")
+    @classmethod
+    def _networks(cls, v: list[str]) -> list[str]:
+        for n in v:
+            ipaddress.ip_network(n, strict=True)  # a typo must stop the server, not trust the wrong network
+        return v
+
+    def limits(self) -> RateLimits:
+        return RateLimits(
+            enabled=self.enabled,
+            per_token=self.per_token.rate(),
+            per_address=self.per_address.rate(),
+            trusted_proxies=tuple(ipaddress.ip_network(n) for n in self.trusted_proxies),
+        )
+
+
 class GuardConfig(_Strict):
     database: str = "sqlite:///:memory:"
     retention: RetentionConf = RetentionConf()
+    rate_limit: RateLimitConf = RateLimitConf()
     tools: str
     overlay: str | None = None
     policies: list[str] = Field(min_length=1)
@@ -142,7 +182,7 @@ def build(
             if p.approver is None:
                 raise ConfigError("an approver principal needs approver")
             tokens[token] = Principal(Role.APPROVER, approver=_user(p.approver), tenant=p.tenant)
-    return create_app(service, tokens, executors, drafts), service
+    return create_app(service, tokens, executors, drafts, cfg.rate_limit.limits()), service
 
 
 def describe(service: GuardService) -> dict[str, Any]:

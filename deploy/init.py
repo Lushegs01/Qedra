@@ -115,6 +115,9 @@ def main() -> int:
     guard = json.loads((DEMO / "guard.json").read_text())
     guard["database"] = f"postgresql+psycopg://qedra:{pg_password}@postgres:5432/qedra_guard"
     guard["retention"] = {"audit_days": 365, "audit_export_dir": "/exports"}  # mounted by the retain service
+    # Guard's port is reachable only on the Compose network, where Caddy forwards each client's address in
+    # X-Forwarded-For. Docker gives that network a private range, so the private ranges are the trusted proxies.
+    guard["rate_limit"] = {"trusted_proxies": ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]}
     guard["principals"].append({"token_env": "QEDRA_GUARD_TOKEN_ADMIN", "role": "approver", "tenant": "demo",
                                 "approver": {"id": f"u-{args.admin}", "roles": ["finance_lead"]}})  # fmt: skip
     (config / "guard.json").write_text(json.dumps(guard, indent=2) + "\n")

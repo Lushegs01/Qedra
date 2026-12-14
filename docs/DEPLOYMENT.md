@@ -162,9 +162,30 @@ is on another host.
 
 ## Rate limiting
 
-Guard's gateway and the API do not rate-limit requests in v1. Put them behind the TLS proxy above and set a
-per-client request limit there (Caddy `rate_limit`, nginx `limit_req`). Unauthenticated requests are rejected
-before any decision runs, but each still costs CPU.
+Guard's gateway limits requests itself (on by default). Each token gets 20 requests a second with bursts of 60.
+Requests without a valid token (none, or an unknown one) are limited per client address to 2 a second with bursts
+of 10, which also slows token guessing. `/v1/health` is exempt. A refused request gets `429`, a `Retry-After`
+header and a `deny` body; it is never decided, recorded or counted in a policy aggregate, and every QEDRA client
+treats it as "do not execute". Change the numbers in the Guard config:
+
+```json
+"rate_limit": {
+  "per_token":   {"per_second": 20, "burst": 60},
+  "per_address": {"per_second": 2,  "burst": 10},
+  "trusted_proxies": ["127.0.0.1/32", "::1/128"]
+}
+```
+
+- **Behind a proxy**, every request arrives from the proxy's address. List the proxy's network in
+  `trusted_proxies` so the gateway limits by the client address the proxy puts in `X-Forwarded-For` (the last hop
+  that is not itself trusted). Never list a network that clients can reach the gateway from directly: they could
+  then choose their own address. `deploy/init.py` trusts the private ranges, because in the Compose stack Guard's
+  port is reachable only on the internal network, behind Caddy, which replaces any `X-Forwarded-For` a client sends.
+- **Limits are per process.** Several Guard processes behind one address each allow the configured rate.
+- **`"enabled": false`** turns them off; do that only when a proxy in front limits instead.
+
+The REST API (`qedra api serve`) does not rate-limit yet. It needs a token for everything but its health check, but
+put a per-client limit on it in the proxy (Caddy `rate_limit`, nginx `limit_req`) if it faces untrusted networks.
 
 ## Audit export, anchoring and retention
 
