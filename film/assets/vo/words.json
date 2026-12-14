@@ -1,0 +1,580 @@
+{
+ "01": [
+  {
+   "text": "AI",
+   "start": 0,
+   "end": 0.48
+  },
+  {
+   "text": "is",
+   "start": 0.56,
+   "end": 0.72
+  },
+  {
+   "text": "no",
+   "start": 0.8,
+   "end": 0.96
+  },
+  {
+   "text": "longer",
+   "start": 1.04,
+   "end": 1.36
+  },
+  {
+   "text": "just",
+   "start": 1.44,
+   "end": 1.6
+  },
+  {
+   "text": "answering",
+   "start": 1.68,
+   "end": 2.08
+  },
+  {
+   "text": "questions.",
+   "start": 2.16,
+   "end": 2.8
+  },
+  {
+   "text": "It's",
+   "start": 3.12,
+   "end": 3.28
+  },
+  {
+   "text": "beginning",
+   "start": 3.44,
+   "end": 3.76
+  },
+  {
+   "text": "to",
+   "start": 3.8,
+   "end": 3.84
+  },
+  {
+   "text": "take",
+   "start": 3.92,
+   "end": 4.08
+  },
+  {
+   "text": "action.",
+   "start": 4.24,
+   "end": 5.04
+  }
+ ],
+ "02": [
+  {
+   "text": "Moving",
+   "start": 0,
+   "end": 0.48
+  },
+  {
+   "text": "money.",
+   "start": 0.64,
+   "end": 1.24
+  },
+  {
+   "text": "Calling",
+   "start": 1.52,
+   "end": 1.84
+  },
+  {
+   "text": "tools.",
+   "start": 1.92,
+   "end": 2.68
+  },
+  {
+   "text": "Changing",
+   "start": 2.88,
+   "end": 3.28
+  },
+  {
+   "text": "systems.",
+   "start": 3.44,
+   "end": 4.32
+  },
+  {
+   "text": "Every",
+   "start": 4.56,
+   "end": 4.8
+  },
+  {
+   "text": "action",
+   "start": 4.88,
+   "end": 5.28
+  },
+  {
+   "text": "creates",
+   "start": 5.36,
+   "end": 5.68
+  },
+  {
+   "text": "a",
+   "start": 5.76,
+   "end": 5.84
+  },
+  {
+   "text": "new",
+   "start": 6,
+   "end": 6.16
+  },
+  {
+   "text": "security",
+   "start": 6.24,
+   "end": 6.72
+  },
+  {
+   "text": "boundary.",
+   "start": 6.8,
+   "end": 7.6
+  }
+ ],
+ "03": [
+  {
+   "text": "A",
+   "start": 0,
+   "end": 0.16
+  },
+  {
+   "text": "model",
+   "start": 0.24,
+   "end": 0.56
+  },
+  {
+   "text": "can",
+   "start": 0.64,
+   "end": 0.72
+  },
+  {
+   "text": "propose",
+   "start": 0.8,
+   "end": 1.28
+  },
+  {
+   "text": "an",
+   "start": 1.36,
+   "end": 1.44
+  },
+  {
+   "text": "action.",
+   "start": 1.68,
+   "end": 2.16
+  },
+  {
+   "text": "It",
+   "start": 2.4,
+   "end": 2.48
+  },
+  {
+   "text": "should",
+   "start": 2.56,
+   "end": 2.72
+  },
+  {
+   "text": "never",
+   "start": 2.88,
+   "end": 3.12
+  },
+  {
+   "text": "be",
+   "start": 3.2,
+   "end": 3.28
+  },
+  {
+   "text": "the",
+   "start": 3.4,
+   "end": 3.52
+  },
+  {
+   "text": "final",
+   "start": 3.68,
+   "end": 3.84
+  },
+  {
+   "text": "authority",
+   "start": 4.16,
+   "end": 4.48
+  },
+  {
+   "text": "on",
+   "start": 4.56,
+   "end": 4.72
+  },
+  {
+   "text": "whether",
+   "start": 4.84,
+   "end": 4.96
+  },
+  {
+   "text": "that",
+   "start": 5.04,
+   "end": 5.2
+  },
+  {
+   "text": "action",
+   "start": 5.4,
+   "end": 5.6
+  },
+  {
+   "text": "is",
+   "start": 5.68,
+   "end": 5.76
+  },
+  {
+   "text": "allowed.",
+   "start": 5.84,
+   "end": 6.56
+  }
+ ],
+ "04": [
+  {
+   "text": "Meet",
+   "start": 0,
+   "end": 0.24
+  },
+  {
+   "text": "Qedra.",
+   "start": 0.32,
+   "end": 0.88
+  },
+  {
+   "text": "Security",
+   "start": 1.28,
+   "end": 1.76
+  },
+  {
+   "text": "infrastructure",
+   "start": 1.84,
+   "end": 2.56
+  },
+  {
+   "text": "designed",
+   "start": 2.72,
+   "end": 3.2
+  },
+  {
+   "text": "to",
+   "start": 3.24,
+   "end": 3.28
+  },
+  {
+   "text": "govern",
+   "start": 3.44,
+   "end": 3.76
+  },
+  {
+   "text": "what",
+   "start": 3.84,
+   "end": 3.92
+  },
+  {
+   "text": "autonomous",
+   "start": 4.04,
+   "end": 4.56
+  },
+  {
+   "text": "agents",
+   "start": 4.64,
+   "end": 5.04
+  },
+  {
+   "text": "can",
+   "start": 5.12,
+   "end": 5.2
+  },
+  {
+   "text": "do.",
+   "start": 5.28,
+   "end": 5.84
+  }
+ ],
+ "05": [
+  {
+   "text": "Qedra",
+   "start": 0,
+   "end": 0.32
+  },
+  {
+   "text": "Guard",
+   "start": 0.4,
+   "end": 0.72
+  },
+  {
+   "text": "evaluates",
+   "start": 0.8,
+   "end": 1.44
+  },
+  {
+   "text": "every",
+   "start": 1.6,
+   "end": 1.84
+  },
+  {
+   "text": "proposed",
+   "start": 1.92,
+   "end": 2.4
+  },
+  {
+   "text": "action",
+   "start": 2.48,
+   "end": 2.88
+  },
+  {
+   "text": "against",
+   "start": 2.96,
+   "end": 3.28
+  },
+  {
+   "text": "deterministic",
+   "start": 3.44,
+   "end": 4.08
+  },
+  {
+   "text": "security",
+   "start": 4.32,
+   "end": 4.56
+  },
+  {
+   "text": "policies\u2014",
+   "start": 4.64,
+   "end": 5.68
+  },
+  {
+   "text": "before",
+   "start": 5.96,
+   "end": 6.24
+  },
+  {
+   "text": "execution.",
+   "start": 6.32,
+   "end": 7.36
+  }
+ ],
+ "06": [
+  {
+   "text": "The",
+   "start": 0,
+   "end": 0.16
+  },
+  {
+   "text": "prohibited",
+   "start": 0.28,
+   "end": 0.72
+  },
+  {
+   "text": "transfer",
+   "start": 0.8,
+   "end": 1.36
+  },
+  {
+   "text": "is",
+   "start": 1.44,
+   "end": 1.6
+  },
+  {
+   "text": "stopped.",
+   "start": 1.88,
+   "end": 2.36
+  },
+  {
+   "text": "The",
+   "start": 2.56,
+   "end": 2.64
+  },
+  {
+   "text": "protected",
+   "start": 2.88,
+   "end": 3.12
+  },
+  {
+   "text": "state",
+   "start": 3.2,
+   "end": 3.6
+  },
+  {
+   "text": "remains",
+   "start": 3.72,
+   "end": 4.08
+  },
+  {
+   "text": "unchanged.",
+   "start": 4.24,
+   "end": 5.2
+  }
+ ],
+ "07": [
+  {
+   "text": "Legitimate",
+   "start": 0,
+   "end": 0.56
+  },
+  {
+   "text": "actions",
+   "start": 0.64,
+   "end": 1.12
+  },
+  {
+   "text": "pass.",
+   "start": 1.2,
+   "end": 2.04
+  },
+  {
+   "text": "Security",
+   "start": 2.32,
+   "end": 2.88
+  },
+  {
+   "text": "doesn't",
+   "start": 3,
+   "end": 3.2
+  },
+  {
+   "text": "mean",
+   "start": 3.28,
+   "end": 3.44
+  },
+  {
+   "text": "stopping",
+   "start": 3.6,
+   "end": 4
+  },
+  {
+   "text": "autonomy.",
+   "start": 4.08,
+   "end": 4.8
+  },
+  {
+   "text": "It",
+   "start": 5.2,
+   "end": 5.28
+  },
+  {
+   "text": "means",
+   "start": 5.36,
+   "end": 5.6
+  },
+  {
+   "text": "making",
+   "start": 5.68,
+   "end": 6
+  },
+  {
+   "text": "autonomy",
+   "start": 6.08,
+   "end": 6.72
+  },
+  {
+   "text": "accountable.",
+   "start": 6.8,
+   "end": 7.84
+  }
+ ],
+ "08": [
+  {
+   "text": "And",
+   "start": 0,
+   "end": 0.133
+  },
+  {
+   "text": "formal",
+   "start": 0.16,
+   "end": 0.56
+  },
+  {
+   "text": "analysis",
+   "start": 0.64,
+   "end": 1.36
+  },
+  {
+   "text": "helps",
+   "start": 1.44,
+   "end": 1.68
+  },
+  {
+   "text": "expose",
+   "start": 1.76,
+   "end": 2.24
+  },
+  {
+   "text": "policy",
+   "start": 2.4,
+   "end": 2.8
+  },
+  {
+   "text": "contradictions",
+   "start": 2.88,
+   "end": 3.68
+  },
+  {
+   "text": "and",
+   "start": 3.76,
+   "end": 3.84
+  },
+  {
+   "text": "loopholes",
+   "start": 3.92,
+   "end": 4.56
+  },
+  {
+   "text": "before",
+   "start": 4.64,
+   "end": 5.12
+  },
+  {
+   "text": "they",
+   "start": 5.2,
+   "end": 5.28
+  },
+  {
+   "text": "become",
+   "start": 5.36,
+   "end": 5.6
+  },
+  {
+   "text": "security",
+   "start": 5.68,
+   "end": 6.16
+  },
+  {
+   "text": "failures.",
+   "start": 6.24,
+   "end": 7.04
+  }
+ ],
+ "09": [
+  {
+   "text": "Qedra.",
+   "start": 0,
+   "end": 0.64
+  },
+  {
+   "text": "The",
+   "start": 1.04,
+   "end": 1.12
+  },
+  {
+   "text": "LLM",
+   "start": 1.28,
+   "end": 2
+  },
+  {
+   "text": "proposes.",
+   "start": 2.08,
+   "end": 3.12
+  },
+  {
+   "text": "Deterministic",
+   "start": 3.36,
+   "end": 4.08
+  },
+  {
+   "text": "verification",
+   "start": 4.16,
+   "end": 5.04
+  },
+  {
+   "text": "decides.",
+   "start": 5.12,
+   "end": 6.16
+  }
+ ]
+}

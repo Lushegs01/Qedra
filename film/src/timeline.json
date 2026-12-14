@@ -1,0 +1,80 @@
+{
+  "duration": 75.0,
+  "fps": 24,
+  "vo": [
+    {
+      "id": "01",
+      "start": 1.2,
+      "text": "AI is no longer just answering questions. It's beginning to take action."
+    },
+    {
+      "id": "02",
+      "start": 7.3,
+      "text": "Moving money. Calling tools. Changing systems. Every action creates a new security boundary."
+    },
+    {
+      "id": "03",
+      "start": 15.5,
+      "text": "A model can propose an action. It should never be the final authority on whether that action is allowed."
+    },
+    {
+      "id": "04",
+      "start": 23.5,
+      "text": "Meet Qedra. Security infrastructure designed to govern what autonomous agents can do."
+    },
+    {
+      "id": "05",
+      "start": 30.6,
+      "text": "Qedra Guard evaluates every proposed action against deterministic security policies\u2014before execution."
+    },
+    {
+      "id": "06",
+      "start": 43.7,
+      "text": "The prohibited transfer is stopped. The protected state remains unchanged."
+    },
+    {
+      "id": "07",
+      "start": 51.5,
+      "text": "Legitimate actions pass. Security doesn't mean stopping autonomy. It means making autonomy accountable."
+    },
+    {
+      "id": "08",
+      "start": 60.9,
+      "text": "And formal analysis helps expose policy contradictions and loopholes before they become security failures."
+    },
+    {
+      "id": "09",
+      "start": 68.6,
+      "text": "Qedra. The LLM proposes. Deterministic verification decides."
+    }
+  ],
+  "cues": {
+    "activation": 2.2,
+    "tool_pay": 7.4,
+    "tool_call": 8.9,
+    "tool_sys": 10.3,
+    "boundary": 12.6,
+    "request": 15.6,
+    "music_drop": 15.0,
+    "slab_rise": 23.2,
+    "signature": 23.6,
+    "intercept": 26.4,
+    "brand": 27.4,
+    "ui_in": 30.2,
+    "request_received": 32.4,
+    "eval_start": 33.0,
+    "deny": 35.9,
+    "proof": 43.2,
+    "state_check": 45.0,
+    "allow_request": 52.3,
+    "allow": 53.6,
+    "confirmed": 55.7,
+    "pass_through": 58.6,
+    "z3_in": 61.0,
+    "z3_result": 63.3,
+    "statements": 64.6,
+    "black": 68.0,
+    "final_impact": 68.1,
+    "cta": 71.2
+  }
+}
