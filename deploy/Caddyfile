@@ -12,7 +12,9 @@
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
-		Referrer-Policy "no-referrer"
+		# same-origin, not no-referrer: with no-referrer, browsers send "Origin: null" on form posts and the
+		# dashboard's same-origin check refuses every sign-in. same-origin still sends nothing to other sites.
+		Referrer-Policy "same-origin"
 		-Server
 	}
 

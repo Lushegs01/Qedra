@@ -1554,3 +1554,21 @@ Decisions made: D-156, D-157.
 Open questions for the user: still open: D-124, D-115, M12 budget.
 Known issues: limits are per process and reset on restart; the REST API has no built-in limit.
 Next session starts at: the owner's next request; open M13 items are dashboard SSO/MFA (#17), an external audit anchor (#21), REST API rate limiting (#26).
+
+## Session 26 — 2026-12-14
+Milestone: dashboard preview (owner request) and a sign-in fix — status: done
+Gate evidence:
+```
+headless Chromium, Compose stack on :8443, before the fix:
+  POST /auth/login -> 403   (request header "origin":"null"; Caddy sent Referrer-Policy: no-referrer)
+after Referrer-Policy "same-origin" and a Caddy restart:
+  POST /auth/login -> 303 to /, cookie qedra_session set
+screenshots of all pages signed in as admin: no console errors
+```
+Work done:
+- Ran the stack with demo data (2 allowed, 2 held, 2 denied transfers; a vault scan: VIOLATED erc4626_depositor_protection with a 3-step trace) and sent the owner screenshots of every page.
+- Fixed `deploy/Caddyfile`: browser sign-in was impossible through Caddy on every deployment (Azure and the Windows guide).
+Decisions made: D-158.
+Open questions for the user: still open: D-124, D-115, M12 budget.
+Known issues: no automated browser test of sign-in through Caddy yet; the earlier curl checks missed this.
+Next session starts at: the owner's next request.
