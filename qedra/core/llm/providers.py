@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
@@ -27,7 +30,7 @@ class ProviderError(RuntimeError):
 
     def __init__(self, kind: str, detail: str, usage: Usage | None = None) -> None:
         super().__init__(f"{kind}: {detail}")
-        self.kind = kind  # refusal | truncated | no_text | http | connection | config
+        self.kind = kind  # refusal | truncated | no_text | http | connection | config | quota_exhausted
         self.detail = detail
         self.usage = usage  # tokens billed even though the call failed
 
@@ -140,6 +143,26 @@ class AnthropicProvider:
         return Completion(text=text, usage=usage, model=msg.model, stop_reason=stop)
 
 
+RETRYABLE = frozenset({429, 500, 502, 503, 504})
+
+
+def retry_delay(status: int, headers: Any, body: str) -> float | None:
+    """Seconds the server asks us to wait, from ``Retry-After`` or a Google ``RetryInfo.retryDelay`` ("37s")."""
+    ra = headers.get("Retry-After") if headers is not None else None
+    if ra:
+        try:
+            return max(0.0, float(ra))
+        except ValueError:
+            pass
+    m = re.search(r'"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"', body)
+    return float(m.group(1)) if status in RETRYABLE and m else None
+
+
+def daily_quota(status: int, body: str) -> bool:
+    """A per-day quota is spent: waiting minutes will not help, so the caller must stop and resume after the reset."""
+    return status == 429 and bool(re.search(r"PerDay|per_day|requests per day", body, re.IGNORECASE))
+
+
 class OpenAICompatibleProvider:
     """A local or self-hosted model behind an OpenAI-compatible ``/chat/completions`` endpoint (Rule 10).
 
@@ -149,13 +172,51 @@ class OpenAICompatibleProvider:
 
     name = "openai_compatible"
 
-    def __init__(self, base_url: str | None = None, api_key: str | None = None, timeout_s: float = 600.0) -> None:
+    def __init__(
+        self,
+        base_url: str | None = None,
+        api_key: str | None = None,
+        timeout_s: float = 600.0,
+        max_wait_s: float | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
         url = base_url or os.environ.get("QEDRA_LLM_BASE_URL")
         if not url:
             raise ProviderError("config", "QEDRA_LLM_BASE_URL is not set")
         self._url = url.rstrip("/") + "/chat/completions"
         self._key = api_key or os.environ.get("QEDRA_LLM_API_KEY")
         self._timeout = timeout_s
+        # Rate limits and overload (429, 5xx) are retried with backoff for up to this long per call: a hosted free
+        # tier answers 429 or 503 often, and each failure would otherwise become an UNKNOWN that measures the quota.
+        self._max_wait = max_wait_s if max_wait_s is not None else float(os.environ.get("QEDRA_LLM_MAX_WAIT_S", "600"))
+        self._sleep = sleep
+
+    def _post(self, payload: bytes, headers: dict[str, str]) -> dict[str, Any]:
+        waited, backoff = 0.0, 5.0
+        while True:
+            http_req = urllib.request.Request(self._url, payload, headers, method="POST")  # noqa: S310
+            try:
+                with urllib.request.urlopen(http_req, timeout=self._timeout) as resp:  # noqa: S310 - operator-set URL
+                    return dict(json.loads(resp.read()))
+            except urllib.error.HTTPError as e:
+                body = e.read().decode("utf-8", "replace")[:20_000]
+                if daily_quota(e.code, body):
+                    raise ProviderError("quota_exhausted", "the provider's daily request quota is spent") from e
+                if e.code not in RETRYABLE:
+                    raise ProviderError("http", f"HTTP {e.code}") from e
+                delay = retry_delay(e.code, e.headers, body)
+                why = f"HTTP {e.code}"
+            except (urllib.error.URLError, TimeoutError) as e:
+                delay, why = None, f"connection: {e}"
+            wait = min(delay if delay is not None else backoff, 120.0)
+            if waited + wait > self._max_wait:
+                raise ProviderError(
+                    "http" if why.startswith("HTTP") else "connection",
+                    f"{why} (gave up after {waited:.0f}s of retries)",
+                )
+            self._sleep(wait)
+            waited += wait
+            backoff = min(backoff * 2, 120.0)
 
     def count_prompt_tokens(self, req: Request) -> int:
         return bytes_bound(req)
@@ -176,14 +237,7 @@ class OpenAICompatibleProvider:
         headers = {"Content-Type": "application/json"}
         if self._key:
             headers["Authorization"] = f"Bearer {self._key}"
-        http_req = urllib.request.Request(self._url, json.dumps(body).encode(), headers, method="POST")  # noqa: S310
-        try:
-            with urllib.request.urlopen(http_req, timeout=self._timeout) as resp:  # noqa: S310 - operator-set URL
-                data = json.loads(resp.read())
-        except urllib.error.HTTPError as e:
-            raise ProviderError("http", f"HTTP {e.code}") from e
-        except (urllib.error.URLError, TimeoutError) as e:
-            raise ProviderError("connection", str(e)) from e
+        data = self._post(json.dumps(body).encode(), headers)
         try:
             choice = data["choices"][0]
             u = data.get("usage") or {}

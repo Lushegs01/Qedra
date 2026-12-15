@@ -27,7 +27,7 @@ import tempfile
 import time
 from collections import Counter
 from collections.abc import Iterator
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import Future, ProcessPoolExecutor
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, replace
 from decimal import Decimal
@@ -340,7 +340,27 @@ def summarise(results: list[CaseResult]) -> dict[str, Any]:
     }
 
 
-def main(argv: list[str] | None = None) -> int:
+def quota_hit(r: CaseResult) -> bool:
+    """The provider's daily quota ran out during this case: its LLM stages did not run in full, so it is not a
+    measurement. It is left out of the results and rerun with ``--resume`` after the quota resets (D-159)."""
+    return "quota_exhausted" in json.dumps(r.llm or {}) or "quota_exhausted" in (r.error or "")
+
+
+def case_from_json(d: dict[str, Any]) -> CaseResult:
+    rows = [PropertyRow(**row) for row in d.get("rows", [])]
+    return CaseResult(**{**d, "rows": rows})
+
+
+def _write(out: Path, split: str, config: dict[str, Any], results: list[CaseResult], complete: bool) -> dict[str, Any]:
+    doc = {"split": split, "complete": complete, "config": config, "summary": summarise(results),
+           "cases": [asdict(r) for r in results]}  # fmt: skip
+    tmp = out.with_suffix(out.suffix + ".tmp")
+    tmp.write_text(json.dumps(doc, indent=2, sort_keys=True))
+    tmp.replace(out)
+    return doc
+
+
+def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915 - argument parsing plus one resumable run loop
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--split", default="dev", choices=["dev", "held_out"])
     ap.add_argument("--cases", nargs="*", help="subset of case ids (default: the whole split)")
@@ -354,6 +374,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-propose", action="store_true")
     ap.add_argument("--no-attack", action="store_true")
     ap.add_argument("--no-fix", action="store_true")
+    ap.add_argument("--resume", action="store_true", help="keep finished cases in --out; run the rest (same config)")
     a = ap.parse_args(argv)
     llm = None
     if a.llm:
@@ -365,20 +386,56 @@ def main(argv: list[str] | None = None) -> int:
         if unknown:
             ap.error(f"not in the {a.split} split: {sorted(unknown)}")
         ids = [c for c in ids if c in a.cases]
+    config = {"budget_s": a.budget_s, "halmos_timeout_s": a.halmos_timeout_s, "jobs": a.jobs, "llm": llm,
+              "llm_models": llm_models() if llm else None,
+              "scan_defaults": {k: str(v) for k, v in asdict(ScanConfig(solc="-")).items() if k != "templates"},
+              "templates": [t.id for t in ScanConfig(solc="-").templates]}  # fmt: skip
     results: list[CaseResult] = []
+    if a.resume and a.out.exists():
+        prev = json.loads(a.out.read_text())
+        if prev.get("split") != a.split or prev.get("config") != config:
+            ap.error("--resume needs the same split and configuration as the run in --out")
+        results = [c for c in map(case_from_json, prev["cases"]) if c.case in ids and not quota_hit(c)]
+        print(f"resuming: {len(results)} case(s) already done", flush=True)
+    done = {r.case for r in results}
+    todo = [c for c in ids if c not in done]
+    stopped = False
     with ProcessPoolExecutor(max_workers=a.jobs) as pool:
         kw = {"halmos_timeout_s": a.halmos_timeout_s}
-        for r in pool.map(check_case, ids, [kw] * len(ids), [a.budget_s] * len(ids), [llm] * len(ids)):
+        futures: list[Future[CaseResult]] = [pool.submit(check_case, c, kw, a.budget_s, llm) for c in todo]
+        for f in futures:
+            if f.cancelled():
+                continue
+            r = f.result()
+            if quota_hit(r):
+                if not stopped:
+                    print(f"{r.case:36} provider daily quota spent: stopping; rerun with --resume after it resets",
+                          flush=True)  # fmt: skip
+                    for g in futures:
+                        g.cancel()  # cases not yet started; ones already running finish and are checked too
+                stopped = True
+                continue
             results.append(r)
             print(f"{r.case:36} {r.case_outcome:9} found_by={r.found_by} {r.seconds:7.0f}s ${r.cost_usd}"
                   f"{' ERROR ' + r.error[:120] if r.error else ''}", flush=True)  # fmt: skip
-    config = {"budget_s": a.budget_s, "halmos_timeout_s": a.halmos_timeout_s, "jobs": a.jobs, "llm": llm,
-              "scan_defaults": {k: str(v) for k, v in asdict(ScanConfig(solc="-")).items() if k != "templates"},
-              "templates": [t.id for t in ScanConfig(solc="-").templates]}  # fmt: skip
-    doc = {"split": a.split, "config": config, "summary": summarise(results), "cases": [asdict(r) for r in results]}
-    a.out.write_text(json.dumps(doc, indent=2, sort_keys=True))
+            _write(a.out, a.split, config, results, complete=False)
+    complete = {r.case for r in results} >= set(ids)
+    doc = _write(a.out, a.split, config, results, complete=complete)
     print(json.dumps(doc["summary"], indent=2))
+    if not complete:
+        print(f"incomplete: {len(ids) - len(results)} case(s) left; rerun with --resume", flush=True)
+        return 3
     return 0
+
+
+def llm_models() -> dict[str, str]:
+    """Which models the LLM stages ran on, recorded with every result (results are reported as that model's)."""
+    import os  # noqa: PLC0415
+
+    from qedra.core.llm.client import tiers_from_env  # noqa: PLC0415
+
+    tiers, _ = tiers_from_env(os.environ)
+    return {"provider": os.environ.get("QEDRA_LLM_PROVIDER", "anthropic"), **{t: c.model for t, c in tiers.items()}}
 
 
 if __name__ == "__main__":

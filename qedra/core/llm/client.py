@@ -151,7 +151,7 @@ class LLMClient:
             # Usage unknown (e.g. a dropped stream): charge the reserved bound, which can only over-state (D-093).
             charged = cost(price, e.usage) if e.usage is not None else reserved
             self.budget.settle(reserved, charged)
-            kind = e.kind if e.kind in {"refusal", "truncated"} else "provider_error"
+            kind = e.kind if e.kind in {"refusal", "truncated", "quota_exhausted"} else "provider_error"
             rec(kind, charged, e.usage)
             raise LLMError(kind, e.detail) from e
         if completion.model == cfg.model:
@@ -194,4 +194,34 @@ def client_from_env(budget_usd: Decimal, *, provider: str | None = None, use_cac
         prov = OpenAICompatibleProvider()
     else:
         raise ValueError(f"unknown QEDRA_LLM_PROVIDER {kind!r}")
-    return LLMClient(prov, Budget(budget_usd), cache=ResponseCache() if use_cache else None)
+    tiers, prices = tiers_from_env(os.environ)
+    return LLMClient(prov, Budget(budget_usd), tiers=tiers, prices=prices, cache=ResponseCache() if use_cache else None)
+
+
+def tiers_from_env(env: Mapping[str, str]) -> tuple[dict[Tier, TierConfig], dict[str, Price] | None]:
+    """``QEDRA_LLM_STRONG_MODEL`` / ``QEDRA_LLM_CHEAP_MODEL`` replace the default models (keeping each tier's effort
+    and output limit). ``QEDRA_LLM_PRICES`` is JSON ``{"model": {"input": "0.30", "output": "2.50"}}`` in USD per
+    million tokens, for models the built-in table does not know: a free tier is priced at "0" explicitly, never by
+    default, so a paid key is never mistaken for a free one (D-093, D-159)."""
+    tiers: dict[Tier, TierConfig] = dict(DEFAULT_TIERS)
+    for tier, var in (("strong", "QEDRA_LLM_STRONG_MODEL"), ("cheap", "QEDRA_LLM_CHEAP_MODEL")):
+        model = env.get(var, "").strip()
+        if model:
+            t: Tier = "strong" if tier == "strong" else "cheap"
+            tiers[t] = TierConfig(model, tiers[t].effort, tiers[t].max_tokens)
+    raw = env.get("QEDRA_LLM_PRICES", "").strip()
+    if not raw:
+        return tiers, None
+    doc = json.loads(raw)
+    if not isinstance(doc, dict):
+        raise ValueError("QEDRA_LLM_PRICES must be a JSON object")
+    prices: dict[str, Price] = {}
+    for model, p in doc.items():
+        if not isinstance(p, dict) or set(p) - {"input", "output", "cache_read"} or not {"input", "output"} <= set(p):
+            raise ValueError(f"QEDRA_LLM_PRICES[{model!r}] needs input and output (and optionally cache_read)")
+        inp, out = Decimal(str(p["input"])), Decimal(str(p["output"]))
+        read = Decimal(str(p.get("cache_read", p["input"])))
+        if min(inp, out, read) < 0:
+            raise ValueError(f"QEDRA_LLM_PRICES[{model!r}]: prices cannot be negative")
+        prices[model] = Price(input=inp, output=out, cache_read=read, cache_write=inp * Decimal("1.25"))
+    return tiers, prices
