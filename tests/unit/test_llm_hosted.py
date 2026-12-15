@@ -120,6 +120,25 @@ def test_other_client_errors_are_not_retried(script: Any) -> None:
     assert s.calls == 1
 
 
+@pytest.mark.parametrize(("finish", "kind"), [("length", "truncated"), ("stop", "no_text")])
+def test_a_message_without_content_is_classified_by_finish_reason(script: Any, finish: str, kind: str) -> None:
+    # Gemini leaves "content" out entirely when nothing was emitted (seen in the M6 smoke run).
+    body = {"choices": [{"message": {"role": "assistant"}, "finish_reason": finish}],
+            "usage": {"prompt_tokens": 3, "completion_tokens": 100}}  # fmt: skip
+    s = script([(200, json.dumps(body), {})])
+    with pytest.raises(ProviderError) as e:
+        provider(s.url, []).complete(REQ)
+    assert e.value.kind == kind
+
+
+def test_googles_list_shaped_overload_body_is_retried(script: Any) -> None:
+    busy = json.dumps([{"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}}])
+    s = script([(503, busy, {}), (200, json.dumps(OK), {})])
+    waits: list[float] = []
+    assert provider(s.url, waits).complete(REQ).text == '{"a": 1}'
+    assert waits == [5.0]
+
+
 def test_retry_delay_and_daily_quota_parsing() -> None:
     assert retry_delay(429, {}, GOOGLE_429) == 7.0
     assert retry_delay(429, {"Retry-After": "12"}, "") == 12.0

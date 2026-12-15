@@ -243,7 +243,9 @@ class OpenAICompatibleProvider:
             u = data.get("usage") or {}
             usage = Usage(int(u.get("prompt_tokens", 0)), int(u.get("completion_tokens", 0)))
             finish = str(choice.get("finish_reason"))
-            text = choice["message"]["content"] or ""
+            # Gemini omits "content" entirely when nothing was emitted (e.g. thinking used up
+            # max_tokens); fall through so finish_reason decides the error kind.
+            text = choice["message"].get("content") or ""
         except (KeyError, IndexError, TypeError, ValueError) as e:
             raise ProviderError("no_text", f"unexpected response shape: {e}") from e
         if finish == "length":
