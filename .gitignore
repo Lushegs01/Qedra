@@ -38,6 +38,3 @@ dashboard/tsconfig.tsbuildinfo
 # Deployment secrets and generated config (deploy/init.py)
 deploy/.env
 deploy/config/
-
-# LLM response caches (model output, regenerated on demand)
-*.sqlite
