@@ -64,3 +64,29 @@ test("throttle: locks after MAX_FAILURES within the window, unlocks after it", (
   assert.equal(th.blocked("u:b", 110), false);
   assert.equal(th.blocked("u:a", 100 + MAX_FAILURES - 1 + LOCKOUT_S), false);
 });
+
+test("users file: SSO-only users, TOTP secrets and duplicate SSO mappings", async () => {
+  const { ssoUser } = await import("./session.ts");
+  const users = parseUsers(file([
+    { id: "ada", roles: ["approver"], password: HASH, totp_secret: "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" },
+    { id: "bob", roles: ["viewer"], sso_subject: "sub-bob" },
+    { id: "cy", roles: ["scanner"], sso_email: "Cy@Example.com" },
+  ]));
+  assert.equal(users.get("ada")?.totpKey?.length, 20);
+  assert.equal(ssoUser(users, "sub-bob", undefined)?.id, "bob");
+  assert.equal(ssoUser(users, "sub-x", "cy@example.com")?.id, "cy");
+  assert.equal(ssoUser(users, "sub-x", undefined), null); // email only when the caller passes a verified one
+  assert.equal(ssoUser(users, "sub-x", "nobody@example.com"), null);
+  // no password and no SSO mapping: nobody could ever sign in, so it is a configuration error
+  assert.throws(() => parseUsers(file([{ id: "z", roles: ["viewer"] }])), ConfigError);
+  // TOTP without a password makes no sense (SSO users get their second factor from the provider)
+  assert.throws(() => parseUsers(file([{ id: "z", roles: ["viewer"], sso_subject: "s", totp_secret: "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" }])), ConfigError);
+  assert.throws(() => parseUsers(file([{ id: "z", roles: ["viewer"], password: HASH, totp_secret: "GEZDGNBV" }])), ConfigError); // < 128 bits
+  assert.throws(() => parseUsers(file([{ id: "z", roles: ["viewer"], password: HASH, totp_secret: "not base32!" }])), ConfigError);
+  assert.throws(() => parseUsers(file([
+    { id: "a", roles: ["viewer"], sso_subject: "s" }, { id: "b", roles: ["viewer"], sso_subject: "s" },
+  ])), ConfigError);
+  assert.throws(() => parseUsers(file([
+    { id: "a", roles: ["viewer"], sso_email: "x@example.com" }, { id: "b", roles: ["viewer"], sso_email: "X@example.com" },
+  ])), ConfigError);
+});

@@ -72,7 +72,11 @@ the analyser under gVisor (`--runtime runsc`) or in a dedicated VM. This is a pl
   `HttpOnly`, `SameSite=Strict`, `Secure` cookies. Every page and proxied call checks the user's role on the server;
   state-changing requests must come from the dashboard's own origin. Guard calls carry the signed-in person's own
   approver token, so the dashboard holds no shared approver identity. Five failed sign-ins lock a user id for 15
-  minutes. A misconfigured users file or secret signs nobody in. No SSO or MFA in v1.
+  minutes. A misconfigured users file or secret signs nobody in. Password users can have a TOTP second factor
+  (compulsory for all with `QEDRA_DASHBOARD_REQUIRE_TOTP=1`; each code works once). Single sign-on is OpenID
+  Connect (code flow with PKCE; the ID token's signature, issuer, audience, expiry and nonce are checked, and with
+  `QEDRA_DASHBOARD_OIDC_REQUIRE_MFA=1` the provider must report a second factor). The users file still decides who
+  is a user and which roles they hold: nobody is created from a provider identity.
 
 - **Audit export and retention (M13).** Exports hold payloads exactly as stored, which were masked when written;
   exporting never unmasks. A tenant's approver can export only that tenant's (and tenant-wide) entries. Audit

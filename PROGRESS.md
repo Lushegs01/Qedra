@@ -1655,3 +1655,41 @@ Decisions made: D-164.
 Open questions for the user: still open: D-124, D-115, M12 approach and budget.
 Known issues: root on the host can edit the anchor file, so it must be copied off the host; the Windows guide has no scheduled anchor yet (no cron in WSL by default).
 Next session starts at: the last open M13 item, dashboard SSO/MFA (#17), or the owner's next request.
+
+## Session 30 — 2026-12-15
+Milestone: M13 Hardening — status: done for every item that does not depend on M10–M12 (dashboard SSO and two-factor sign-in added, review #17 closed); v1.0.0 tag still blocked by M6 (D-162) and M12
+Gate evidence:
+```
+$ cd dashboard && npm test                -> tests 20, pass 20, fail 0
+     lib/totp.test.ts (RFC 6238 SHA-1 vectors, drift window, replay), lib/oidc.test.ts (RS256/ES256 verify;
+     alg none, HS256, wrong key, unknown kid, tampered payload, iss, aud, azp, exp, iat, nonce, sub all refused;
+     amr MFA; email_verified; env config; signed flow cookie; PKCE S256; discovery issuer check), lib/session.test.ts
+$ npx tsc --noEmit                        -> clean
+$ npm run build                           -> ok; routes include /auth/sso/start, /auth/sso/callback
+End to end, production build (`npm start`) against a local mock OIDC provider on 127.0.0.1:9000:
+  known subject            -> callback 200, page refreshes to /audit, session cookie set; GET /audit 200
+  unknown subject          -> 303 /login?error=sso_unknown, no session
+  state altered            -> 303 /login?error=sso_failed, no session
+  no flow cookie           -> 303 /login?error=sso_failed
+  provider error=access_denied -> 303 /login?error=sso_failed
+  REQUIRE_MFA=1, amr=pwd   -> 303 /login?error=sso_failed ("the provider did not report a second factor")
+  REQUIRE_MFA=1, amr=pwd,mfa -> 200, session set
+  REQUIRE_TOTP=1, password users:
+    ada no code / wrong code / right code + wrong password -> /login?error=invalid, no session
+    ada right code         -> 303 /, session set
+    ada same code again    -> /login?error=invalid ("two-factor code reused" in the log)
+    ada next step's code   -> 303 /, session set
+    cal (no totp_secret)   -> /login?error=invalid ("two-factor code required but no totp_secret set")
+  Server log holds user ids and provider subjects only; no codes, secrets or tokens.
+```
+Work done:
+- `dashboard/lib/totp.ts`: base32, secrets, otpauth URI, RFC 6238 codes, ±1 step match with constant-time compare, per-user replay guard.
+- `dashboard/lib/oidc.ts`: config from env (https only, loopback http for tests), PKCE, signed flow cookie, discovery and JWKS with caches, ID-token verification, code exchange. node:crypto only, no new dependency.
+- `dashboard/lib/session.ts`: users may be SSO-only (`sso_subject` / `sso_email`), may have `totp_secret`; duplicate SSO mappings refused; `ssoUser`, `totpRequired`.
+- Routes `/auth/sso/start` and `/auth/sso/callback`; `/auth/login` checks TOTP; login page has a code field and the SSO button.
+- `npm run totp-secret -- <id>`.
+- Docs: DEPLOYMENT.md (two-factor codes, single sign-on), SECURITY.md, COMPLIANCE.md, DEPLOY_AZURE.md, SECURITY_REVIEW.md #17 done and the open-items list cleared.
+Decisions made: D-165.
+Open questions for the user: still open: D-124, D-115, M12 approach and budget.
+Known issues: no single logout; the TOTP replay record and the lockout counter are per dashboard process (review #16, partial); not tested against a real identity provider (only the mock), so the first Entra ID / Google setup should be checked by signing in once with and once without MFA.
+Next session starts at: the owner's next request. Remaining milestones need the owner: M12 (approach and budget) and the D-124 / D-115 decisions.

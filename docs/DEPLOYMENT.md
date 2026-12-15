@@ -140,8 +140,61 @@ How the pieces enforce this:
 - Five failed sign-ins for one user id lock that id for 15 minutes. The counter is in memory, per dashboard process.
 - Sign-ins and failures are logged to the dashboard's standard output (user id only, never the password).
 
-Limits (v1): no single sign-on, no multi-factor authentication, and no in-product user management. If you need SSO
-or MFA, put the dashboard behind your identity-aware proxy as well; the dashboard's own roles still apply.
+### Two-factor codes (TOTP)
+
+A password user can also have a six-digit authenticator-app code (RFC 6238: SHA-1, 30-second steps, one step of
+clock drift either way). To enrol someone:
+
+1. `cd dashboard && npm run totp-secret -- amaka` prints a `totp_secret` and an `otpauth://` URI.
+2. Put the secret in that person's entry in the users file: `"totp_secret": "JBSW..."`.
+3. Give them the URI privately to add to their authenticator app (or show it as a QR code on a trusted machine).
+   The secret is a credential: keep it out of chat, tickets and the repository.
+
+Set `QEDRA_DASHBOARD_REQUIRE_TOTP=1` to make the code compulsory for every password user; anyone not yet enrolled
+then cannot sign in with a password (the server log says why; the page only says "invalid"). A code is accepted
+once per user: a reused code, or an older one after a newer one, is refused. A wrong code counts as a failed
+sign-in for the lockout. The replay record is in memory, per dashboard process, like the lockout counter.
+
+### Single sign-on (OpenID Connect)
+
+The dashboard can also sign people in through your identity provider (Microsoft Entra ID, Google Workspace, Okta,
+Keycloak and others that speak OpenID Connect). Register the dashboard there as a confidential web client with the
+redirect URI `https://<your host>/auth/sso/callback`, then set:
+
+| Variable | Meaning |
+|---|---|
+| `QEDRA_DASHBOARD_OIDC_ISSUER` | the provider's issuer URL (`https://`); discovery is read from `<issuer>/.well-known/openid-configuration` |
+| `QEDRA_DASHBOARD_OIDC_CLIENT_ID`, `QEDRA_DASHBOARD_OIDC_CLIENT_SECRET` | the client registration |
+| `QEDRA_DASHBOARD_OIDC_REDIRECT_URI` | exactly the registered redirect URI |
+| `QEDRA_DASHBOARD_OIDC_SCOPES` | optional, default `openid email profile` |
+| `QEDRA_DASHBOARD_OIDC_REQUIRE_MFA` | `1` to accept only sign-ins where the provider reports a second factor in the ID token's `amr` claim (`mfa`, `otp`, `hwk`, `swk`, `sms`, `fpt`, ...). Check that your provider sends `amr` before turning this on |
+| `QEDRA_DASHBOARD_OIDC_LABEL` | optional button text after "Sign in with" |
+
+All four required variables or none: a partial configuration turns SSO off and logs the error. With Docker Compose,
+put them in `deploy/.env`. The login page then shows a "Sign in with ..." button next to the password form.
+
+The provider says who someone is; the users file still says whether they are a dashboard user and what they may do.
+Nobody is created automatically. Map a person by provider subject (preferred, it never changes) or by email:
+
+```json
+{"id": "tunde", "roles": ["viewer", "approver"], "sso_subject": "00u1abcd...", "guard_token_env": "QEDRA_GUARD_TOKEN_TUNDE"},
+{"id": "kemi", "roles": ["viewer", "scanner"], "sso_email": "kemi@example.com"}
+```
+
+An email mapping is used only when the provider marks the email as verified (`email_verified: true`). An SSO-only
+user needs no `password`; a user with both can sign in either way. An unknown identity is refused and logged with
+its subject so you can add it.
+
+What the dashboard checks: authorization code flow with PKCE (S256) as a confidential client; `state` and `nonce`
+in a signed, 10-minute, `HttpOnly` cookie scoped to `/auth/sso`; the ID token's signature against the provider's
+published keys (RS256/384/512 or ES256/384 only, keys refetched once if the key id is new), issuer, audience (and
+`azp` when there are several audiences), expiry and issue time with 60 s of clock skew, and nonce. Any failure
+returns to the login page with nothing signed in. A successful sign-in starts the same 8-hour session as a
+password sign-in.
+
+Limits: no in-product user management (edit the users file); no single logout (signing out of the dashboard does
+not sign you out of the provider, and vice versa); provider sessions ended early still leave the dashboard session
+running until it expires, so remove the user from the users file to cut access at once.
 
 ## Database
 

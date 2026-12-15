@@ -35,7 +35,7 @@ an external audit or a certification (see COMPLIANCE.md).
 | 14 | Drafted policies activate only through the gateway, by a `policy_editor` other than the requester, with the approved text's hash checked | done | `tests/unit/test_draft_gateway.py`, `test_policy_drafting.py` |
 | 15 | Dashboard: per-person sign-in (scrypt), signed `HttpOnly`/`SameSite=Strict`/`Secure` cookies, server-side role checks, same-origin check on writes | done | `dashboard/lib/session.test.ts`, `routes.test.ts` (CI `dashboard` job) |
 | 16 | Dashboard brute-force protection | partial | 5 failures lock a user id for 15 minutes, but the counter is per process and resets on restart |
-| 17 | Single sign-on and multi-factor sign-in | open | Not in v1. Users are managed by editing a file; put the dashboard behind the customer's SSO proxy if required |
+| 17 | Single sign-on and multi-factor sign-in | done | OpenID Connect (code + PKCE, signed state/nonce cookie, ID-token signature/iss/aud/exp/nonce checks, optional `amr` second-factor requirement); TOTP for password users with replay refusal and an optional requirement for all. Mapping to users and roles stays in the users file. `dashboard/lib/oidc.test.ts`, `totp.test.ts`, `session.test.ts`; end-to-end against a local mock provider in PROGRESS Session 30 |
 
 ## Data, logging and retention
 
@@ -61,6 +61,4 @@ an external audit or a certification (see COMPLIANCE.md).
 
 ## Open items carried into v1.0
 
-- #17 SSO and MFA for the dashboard.
-- #26 rate limiting inside the REST API (the gateway limits itself; the API relies on the proxy).
-- #21 an external anchor for the audit head, offered by QEDRA itself rather than left to the operator.
+- None from this list: #17, #21 and #26 were closed in Sessions 28 to 30.

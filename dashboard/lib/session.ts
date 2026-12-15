@@ -1,6 +1,7 @@
 // Dashboard identity: users file, password hashes, signed session tokens and roles. Pure functions (no Next.js), so
 // they are unit-tested directly; lib/auth.ts wires them to cookies and the environment.
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { base32Decode } from "./totp.ts";
 
 export const ROLES = ["viewer", "scanner", "policy_editor", "approver", "auditor"] as const;
 export type Role = (typeof ROLES)[number];
@@ -9,8 +10,13 @@ export type User = {
   id: string;
   name: string;
   roles: Role[];
-  /** scrypt$<N>$<r>$<p>$<salt b64url>$<hash b64url> */
-  password: string;
+  /** scrypt$<N>$<r>$<p>$<salt b64url>$<hash b64url>; absent for a user who signs in only with SSO. */
+  password?: string;
+  /** TOTP key (decoded from the base32 "totp_secret"): password sign-in then also needs a code. */
+  totpKey?: Buffer;
+  /** Single sign-on: the provider's subject ("sub") for this person, or a verified email address. */
+  ssoSubject?: string;
+  ssoEmail?: string;
   /** Name of the environment variable holding this user's own Guard approver token (never the token itself). */
   guardTokenEnv?: string;
 };
@@ -36,8 +42,19 @@ export function parseUsers(text: string): Map<string, User> {
     const where = `users[${i}]`;
     if (typeof e.id !== "string" || !ID.test(e.id)) throw new ConfigError(`${where}.id must match ${ID}`);
     if (out.has(e.id)) throw new ConfigError(`${where}: duplicate id ${e.id}`);
-    if (typeof e.password !== "string" || parseHash(e.password) === null)
-      throw new ConfigError(`${where}.password must be a scrypt hash from "npm run hash-password"`);
+    for (const k of ["sso_subject", "sso_email"] as const)
+      if (e[k] !== undefined && (typeof e[k] !== "string" || !(e[k] as string).trim() || (e[k] as string).length > 255))
+        throw new ConfigError(`${where}.${k} must be a non-empty string`);
+    const sso = e.sso_subject !== undefined || e.sso_email !== undefined;
+    if (e.password === undefined ? !sso : typeof e.password !== "string" || parseHash(e.password) === null)
+      throw new ConfigError(`${where}.password must be a scrypt hash from "npm run hash-password" (or give sso_subject/sso_email)`);
+    let totpKey: Buffer | undefined;
+    if (e.totp_secret !== undefined) {
+      const k = typeof e.totp_secret === "string" ? base32Decode(e.totp_secret) : null;
+      if (!k || k.length < 16) throw new ConfigError(`${where}.totp_secret must be base32, at least 128 bits ("npm run totp-secret")`);
+      if (e.password === undefined) throw new ConfigError(`${where}.totp_secret needs a password (SSO users use the provider's MFA)`);
+      totpKey = k;
+    }
     if (!Array.isArray(e.roles) || e.roles.length === 0 || !e.roles.every((r) => (ROLES as readonly unknown[]).includes(r)))
       throw new ConfigError(`${where}.roles must be a non-empty subset of ${ROLES.join(", ")}`);
     if (e.guard_token_env !== undefined && (typeof e.guard_token_env !== "string" || !ENV.test(e.guard_token_env)))
@@ -46,11 +63,34 @@ export function parseUsers(text: string): Map<string, User> {
       id: e.id,
       name: typeof e.name === "string" && e.name ? e.name : e.id,
       roles: [...new Set(e.roles as Role[])],
-      password: e.password,
+      password: e.password as string | undefined,
+      totpKey,
+      ssoSubject: e.sso_subject as string | undefined,
+      ssoEmail: (e.sso_email as string | undefined)?.trim().toLowerCase(),
       guardTokenEnv: e.guard_token_env as string | undefined,
     });
   }
+  const seen = new Map<string, string>();
+  for (const u of out.values())
+    for (const key of [u.ssoSubject && `sub:${u.ssoSubject}`, u.ssoEmail && `email:${u.ssoEmail}`]) {
+      if (!key) continue;
+      if (seen.has(key)) throw new ConfigError(`users ${seen.get(key)} and ${u.id} map to the same SSO identity`);
+      seen.set(key, u.id);
+    }
   return out;
+}
+
+/** The dashboard user an SSO identity maps to: by subject first, else by a verified email. */
+export function ssoUser(users: Map<string, User>, sub: string, email: string | undefined): User | null {
+  for (const u of users.values()) if (u.ssoSubject === sub) return u;
+  const e = email?.trim().toLowerCase();
+  if (e) for (const u of users.values()) if (u.ssoEmail === e) return u;
+  return null;
+}
+
+/** Password sign-in must also give a TOTP code (QEDRA_DASHBOARD_REQUIRE_TOTP=1): a password user without one cannot sign in. */
+export function totpRequired(env: NodeJS.ProcessEnv): boolean {
+  return env.QEDRA_DASHBOARD_REQUIRE_TOTP === "1";
 }
 
 // ---- passwords -------------------------------------------------------------------------------------------------

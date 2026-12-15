@@ -114,6 +114,10 @@ This writes `deploy/.env` (every token and password, readable by root only) and 
 dashboard admin's initial password **once**. Store it in your password manager. Both paths are git-ignored. The
 script refuses to run again while `deploy/.env` exists, so it cannot rotate secrets by accident.
 
+To add a two-factor code to the admin sign-in, or to sign people in through your company's identity provider
+(Microsoft Entra ID works), see "Two-factor codes" and "Single sign-on" in docs/DEPLOYMENT.md. Both are settings in
+`deploy/config/users.json` and `deploy/.env`, picked up after `docker compose -f deploy/compose.yml up -d dashboard`.
+
 ## 6. Start it
 
 ```bash

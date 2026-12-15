@@ -3,6 +3,7 @@ import "server-only";
 import { readFileSync, statSync } from "node:fs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { configFromEnv, type OidcConfig, SsoError } from "./oidc";
 import { ConfigError, hasRole, parseUsers, type Role, type User, verifySession } from "./session";
 
 export const COOKIE = "qedra_session";
@@ -60,4 +61,19 @@ export function cookieSecure(): boolean {
 /** A relative path on this site, or "/" (no open redirects). */
 export function safeNext(next: unknown): string {
   return typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/";
+}
+
+// ---- single sign-on --------------------------------------------------------------------------------------------
+
+export const FLOW_COOKIE = "qedra_sso_flow";
+
+/** The SSO configuration, or null when SSO is off. A partial or bad configuration is logged and treated as off. */
+export function sso(): OidcConfig | null {
+  try {
+    return configFromEnv(process.env);
+  } catch (e) {
+    if (!(e instanceof SsoError)) throw e;
+    console.error(`qedra-dashboard: SSO configuration error: ${e.message}`);
+    return null;
+  }
 }
