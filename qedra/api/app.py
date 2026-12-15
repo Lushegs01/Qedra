@@ -10,20 +10,25 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import logging
+import math
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Engine
 
 from qedra import __version__
-from qedra.api.jobs import JobQueue, Runner
+from qedra.api.jobs import JobQueue, QueueFullError, Runner
 from qedra.core.plx.binding_file import binding_from_dict
 from qedra.core.plx.parser import PlxSyntaxError
 from qedra.core.plx.types import PlxTypeError
+from qedra.core.ratelimit import Limiter, Rate, RateLimits, client_address, masked
 from qedra.report import policy as pr
 from qedra.report import verify as vr
 
@@ -95,18 +100,77 @@ def resolve_project(root: Path, rel: str) -> Path:
     return p
 
 
+log = logging.getLogger("qedra.api")
+
+
+@dataclass(frozen=True)
+class ApiLimits:
+    """REST API limits (M13, SECURITY_REVIEW #26). ``requests``: every request, per token or, without a valid
+    token, per client address. ``submissions``: new scan and policy-analysis jobs, which are expensive. A job is
+    also refused while ``max_pending`` jobs are queued or running."""
+
+    requests: RateLimits = field(
+        default_factory=lambda: RateLimits(
+            per_token=Rate(per_second=10.0, burst=30), per_address=Rate(per_second=2.0, burst=10)
+        )
+    )
+    submissions: Rate = field(default_factory=lambda: Rate(per_second=0.2, burst=10))
+    max_pending: int = 20
+
+
 def create_app(  # noqa: PLR0915 - one closure per route, next to its auth dependency
     engine: Engine, token: str, root: Path, *, cors_origins: tuple[str, ...] = (),
-               runners: dict[str, Runner] | None = None, workers: int = 1) -> FastAPI:  # fmt: skip
+               runners: dict[str, Runner] | None = None, workers: int = 1,
+               limits: ApiLimits | None = None) -> FastAPI:  # fmt: skip
     if len(token) < 16:
         raise ValueError("QEDRA_API_TOKEN must be at least 16 characters")
     digest = hashlib.sha256(token.encode()).hexdigest()
-    queue = JobQueue(engine, runners or {"scan": scan_runner(root), "policy_analysis": policy_runner}, workers)
+    lim = limits or ApiLimits()
+    queue = JobQueue(engine, runners or {"scan": scan_runner(root), "policy_analysis": policy_runner}, workers,
+                     max_pending=lim.max_pending if lim.requests.enabled else None)  # fmt: skip
+    by_token = Limiter(lim.requests.per_token, max_keys=lim.requests.max_keys)
+    by_address = Limiter(lim.requests.per_address, max_keys=lim.requests.max_keys)
+    jobs_limit = Limiter(lim.submissions, max_keys=lim.requests.max_keys)
     app = FastAPI(title="QEDRA API", version=__version__, docs_url=None, redoc_url=None)
     app.state.queue = queue
     if cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=list(cors_origins), allow_methods=["GET", "POST"],
                            allow_headers=["Authorization", "Content-Type"])  # fmt: skip
+
+    def valid(authorization: str | None) -> bool:
+        if not authorization or not authorization.startswith("Bearer "):
+            return False
+        got = hashlib.sha256(authorization.removeprefix("Bearer ").strip().encode()).hexdigest()
+        return hmac.compare_digest(got, digest)
+
+    def too_many(retry_after: float, detail: str = "rate_limited") -> JSONResponse:
+        r = JSONResponse({"detail": detail}, status_code=429)
+        r.headers["Retry-After"] = str(max(1, math.ceil(retry_after)))
+        return r
+
+    @app.middleware("http")
+    async def _rate_limit(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        if not lim.requests.enabled or request.url.path == "/v1/health":
+            return await call_next(request)
+        if valid(request.headers.get("authorization")):
+            out, who = by_token.take("token"), "the API token"
+            if out.allowed and request.method == "POST" and request.url.path in {"/v1/scans", "/v1/policy/analyses"}:
+                out, who = jobs_limit.take("token"), "job submissions"
+        else:
+            peer = request.client.host if request.client else None
+            addr = client_address(peer, request.headers.get("x-forwarded-for"), lim.requests.trusted_proxies)
+            out, who = by_address.take(addr), f"requests without a valid token from {masked(addr)}"
+        if out.allowed:
+            return await call_next(request)
+        if out.newly_limited:
+            log.warning("rate limited: %s", who)
+        return too_many(out.retry_after)
+
+    def submit(kind: str, params: dict[str, Any]) -> dict[str, str]:
+        try:
+            return {"job": queue.submit(kind, params)}
+        except QueueFullError as e:
+            raise HTTPException(429, f"queue_full: {e}", headers={"Retry-After": "60"}) from e
 
     def auth(authorization: str | None = Header(default=None)) -> None:
         if not authorization or not authorization.startswith("Bearer "):
@@ -125,11 +189,11 @@ def create_app(  # noqa: PLR0915 - one closure per route, next to its auth depen
             resolve_project(root, body.project)
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
-        return {"job": queue.submit("scan", body.model_dump(mode="json"))}
+        return submit("scan", body.model_dump(mode="json"))
 
     @app.post("/v1/policy/analyses", status_code=202, dependencies=[Depends(auth)])
     def submit_policy(body: PolicyBody) -> dict[str, str]:
-        return {"job": queue.submit("policy_analysis", body.model_dump(mode="json"))}
+        return submit("policy_analysis", body.model_dump(mode="json"))
 
     @app.post("/v1/policy/parse", dependencies=[Depends(auth)])
     def parse(body: PolicyBody) -> dict[str, Any]:

@@ -170,11 +170,20 @@ def api_serve(
     tls_cert: TlsCert = None,
     tls_key: TlsKey = None,
     behind_tls_proxy: BehindProxy = False,
+    trusted_proxy: Annotated[
+        list[str] | None,
+        typer.Option(help="Network whose X-Forwarded-For is believed for rate limiting (repeatable; default loopback)"),
+    ] = None,
+    no_rate_limit: Annotated[
+        bool, typer.Option(help="Turn rate limiting off (only when a proxy in front limits; see DEPLOYMENT.md)")
+    ] = False,
 ) -> None:
     """Run the REST API. Needs QEDRA_API_TOKEN (>= 16 characters) in the environment."""
+    import ipaddress  # noqa: PLC0415
     import os  # noqa: PLC0415
+    from dataclasses import replace  # noqa: PLC0415
 
-    from qedra.api.app import create_app  # noqa: PLC0415
+    from qedra.api.app import ApiLimits, create_app  # noqa: PLC0415
     from qedra.core.runtime.store import make_engine  # noqa: PLC0415
 
     listen = _listen_or_exit(Listen(host, port, tls_cert, tls_key, behind_tls_proxy), "api")
@@ -182,7 +191,18 @@ def api_serve(
     if not token:
         typer.echo("qedra api: set QEDRA_API_TOKEN", err=True)
         raise typer.Exit(2)
-    uvicorn.run(create_app(make_engine(_db_url(database)), token, root, workers=workers), **uvicorn_kwargs(listen))
+    limits = ApiLimits()
+    try:
+        nets = tuple(ipaddress.ip_network(n, strict=True) for n in trusted_proxy or ())
+    except ValueError as e:
+        typer.echo(f"qedra api: bad --trusted-proxy: {e}", err=True)
+        raise typer.Exit(2) from e
+    req = limits.requests
+    if nets:
+        req = replace(req, trusted_proxies=(*req.trusted_proxies, *nets))
+    limits = replace(limits, requests=replace(req, enabled=not no_rate_limit))
+    app = create_app(make_engine(_db_url(database)), token, root, workers=workers, limits=limits)
+    uvicorn.run(app, **uvicorn_kwargs(listen))
 
 
 @mockbank.command("serve")

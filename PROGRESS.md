@@ -1604,3 +1604,28 @@ Decisions made: D-159, D-160, D-161.
 Open questions for the user: accept M6 as not passed with Flash-Lite and move on, or measure it again with a stronger model (needs either paid credit or several days of free-tier quota); still open: D-124, D-115, M12 budget/approach.
 Known issues: 2 unclassified PROVENs on qa-uups (the properties' own checks revert after the exploit); scope-gap warning (8 PROVENs); free-tier Gemini may train on what it is sent, so it must not be used for the held-out split.
 Next session starts at: the owner's decision at the M6 checkpoint.
+
+## Session 28 — 2026-12-15
+Milestone: M13 Hardening — status: in progress (REST API rate limiting done; the v1.0.0 tag stays blocked: M6 not met (D-162), M12 not run)
+Gate evidence:
+```
+$ pytest -q tests/unit                       -> 690 passed
+$ pytest -q tests/unit/test_api_ratelimit.py -> 5 passed
+$ ruff check . ; mypy qedra                  -> clean (105 source files)
+$ QEDRA_API_TOKEN=... qedra api serve --root <dir> --port 8799
+  12 requests with no token:  401 x10, then 429 429
+  3 requests with the token:  200 200 200
+  log: "rate limited: requests without a valid token from 127.0.0.0/24"
+$ qedra api serve ... --trusted-proxy 10.0.0.1/8
+  qedra api: bad --trusted-proxy: 10.0.0.1/8 has host bits set
+```
+Work done:
+- Owner accepted M6 as not met (D-162).
+- REST API limits: per token, per address without a valid token, job submissions, and a cap of 20 pending jobs; a refused request never becomes a job (D-163).
+- `RateLimits`, `client_address`, `masked` moved to `qedra/core/ratelimit.py`, shared by the gateway and the API.
+- `qedra api serve --trusted-proxy/--no-rate-limit`; Compose trusts the private ranges for the API.
+- Docs: DEPLOYMENT.md, SECURITY.md, DEPLOY_AZURE.md, SECURITY_REVIEW.md #26 (done).
+Decisions made: D-162, D-163.
+Open questions for the user: still open: D-124, D-115, M12 approach and budget.
+Known issues: limits are per process and reset on restart; not yet re-checked through the Compose stack (needs an image rebuild).
+Next session starts at: remaining M13 items: an external audit anchor (#21), dashboard SSO/MFA (#17).

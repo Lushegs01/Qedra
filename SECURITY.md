@@ -66,7 +66,8 @@ the analyser under gVisor (`--runtime runsc`) or in a dedicated VM. This is a pl
 - **Rate limits (M13).** The gateway limits each token (default 20 requests/s, bursts of 60) and, for requests
   without a valid token, each client address (2/s, bursts of 10). `X-Forwarded-For` is believed only from networks
   listed as trusted proxies. A refused request gets 429 and is never decided or recorded. Limits are in memory and
-  per process; the REST API relies on the proxy in front. See docs/DEPLOYMENT.md.
+  per process. The REST API limits its token (10/s, bursts of 30), addresses without a valid token (2/s), new
+  jobs (one every 5 s, bursts of 10) and refuses new jobs while 20 are pending. See docs/DEPLOYMENT.md.
 - **Dashboard.** People sign in with a user id and password (scrypt, N=2^15); sessions are 8-hour HMAC-signed
   `HttpOnly`, `SameSite=Strict`, `Secure` cookies. Every page and proxied call checks the user's role on the server;
   state-changing requests must come from the dashboard's own origin. Guard calls carry the signed-in person's own

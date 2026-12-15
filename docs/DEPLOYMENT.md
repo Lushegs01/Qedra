@@ -184,8 +184,16 @@ treats it as "do not execute". Change the numbers in the Guard config:
 - **Limits are per process.** Several Guard processes behind one address each allow the configured rate.
 - **`"enabled": false`** turns them off; do that only when a proxy in front limits instead.
 
-The REST API (`qedra api serve`) does not rate-limit yet. It needs a token for everything but its health check, but
-put a per-client limit on it in the proxy (Caddy `rate_limit`, nginx `limit_req`) if it faces untrusted networks.
+The REST API (`qedra api serve`) limits requests too (on by default):
+
+- its token: 10 requests a second, bursts of 30 (the dashboard calls the API with this one token for everyone);
+- requests without a valid token, per client address: 2 a second, bursts of 10;
+- new scan and policy-analysis jobs: one every 5 seconds, bursts of 10, and none while 20 jobs are queued or
+  running (`429` with `queue_full` and `Retry-After: 60`). A refused submission creates no job.
+
+`/v1/health` is exempt. Behind a proxy, pass `--trusted-proxy <network>` (repeatable) as for Guard's
+`trusted_proxies`; the Compose stack trusts the private ranges. `--no-rate-limit` turns the limits off, only for a
+proxy that limits in front.
 
 ## Audit export, anchoring and retention
 

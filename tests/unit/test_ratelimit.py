@@ -11,9 +11,9 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from qedra.adapters.payments.gateway import Principal, RateLimits, Role, client_address, create_app, masked
+from qedra.adapters.payments.gateway import Principal, Role, create_app
 from qedra.adapters.payments.serve import RateLimitConf
-from qedra.core.ratelimit import Limiter, Rate
+from qedra.core.ratelimit import Limiter, Rate, RateLimits, client_address, masked
 from tests.unit.test_guard_service import CALLER, LEAD, OLD, naira
 from tests.unit.test_guard_service import env as env  # noqa: PLC0414 - re-export the fixture
 

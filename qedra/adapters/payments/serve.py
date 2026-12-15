@@ -36,7 +36,7 @@ from typing import Any
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from qedra.adapters.payments.gateway import Executor, Principal, RateLimits, Role, create_app
+from qedra.adapters.payments.gateway import Executor, Principal, Role, create_app
 from qedra.adapters.payments.guard import Caller, GuardService, static_context
 from qedra.adapters.payments.schema_import import import_mcp_tools, import_openapi, parse_overlay
 from qedra.core.drafting.store import DraftStore
@@ -44,7 +44,7 @@ from qedra.core.models.context import BeneficiaryRecord, UserFacts
 from qedra.core.plx.ast import TargetKind
 from qedra.core.plx.parser import parse_one
 from qedra.core.plx.types import check
-from qedra.core.ratelimit import Rate
+from qedra.core.ratelimit import Rate, RateLimits
 from qedra.core.runtime.engine import GuardEngine
 from qedra.core.runtime.store import Store, make_engine
 

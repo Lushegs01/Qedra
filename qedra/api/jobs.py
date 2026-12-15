@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -15,7 +16,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Column, Engine, MetaData, String, Table, Text, insert, select, update
+from sqlalchemy import Column, Engine, MetaData, String, Table, Text, func, insert, select, update
 
 log = logging.getLogger("qedra.api.jobs")
 
@@ -49,10 +50,18 @@ def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+class QueueFullError(Exception):
+    """Too many jobs are queued or running; the caller should retry later."""
+
+
 class JobQueue:
-    def __init__(self, engine: Engine, runners: dict[str, Runner], workers: int = 1) -> None:
+    def __init__(
+        self, engine: Engine, runners: dict[str, Runner], workers: int = 1, max_pending: int | None = None
+    ) -> None:
         self.engine = engine
         self.runners = runners
+        self.max_pending = max_pending
+        self._submit_lock = threading.Lock()
         metadata.create_all(engine)
         with engine.begin() as c:
             stale = jobs.c.status.in_([Status.RUNNING, Status.QUEUED])
@@ -64,11 +73,18 @@ class JobQueue:
         if kind not in self.runners:
             raise ValueError(f"unknown job kind {kind!r}")
         jid = str(uuid.uuid4())
-        with self.engine.begin() as c:
+        with self._submit_lock, self.engine.begin() as c:
+            if self.max_pending is not None and self._pending(c) >= self.max_pending:
+                raise QueueFullError(f"{self.max_pending} jobs are already queued or running")
             c.execute(insert(jobs).values(id=jid, kind=kind, status=Status.QUEUED, params=json.dumps(params),
                                           created_at=_now()))  # fmt: skip
         self.pool.submit(self._run, jid, kind, params)
         return jid
+
+    @staticmethod
+    def _pending(c: Any) -> int:
+        q = select(func.count()).select_from(jobs).where(jobs.c.status.in_([Status.QUEUED, Status.RUNNING]))
+        return int(c.execute(q).scalar_one())
 
     def _run(self, jid: str, kind: str, params: dict[str, Any]) -> None:
         with self.engine.begin() as c:
