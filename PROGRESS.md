@@ -1572,3 +1572,35 @@ Decisions made: D-158.
 Open questions for the user: still open: D-124, D-115, M12 budget.
 Known issues: no automated browser test of sign-in through Caddy yet; the earlier curl checks missed this.
 Next session starts at: the owner's next request.
+
+## Session 27 — 2026-12-15
+Milestone: M6 LLM property proposal + economic attack search — status: blocked (gate not met with the free model; checkpoint for the owner)
+Gate evidence:
+```
+$ . gemini.env   # QEDRA_LLM_PROVIDER=openai-compatible, generativelanguage.googleapis.com/v1beta/openai,
+                 # strong = cheap = gemini-3.1-flash-lite, prices 0 (D-159, D-161)
+$ python -m qedra.bench.verify_check --split dev --jobs 2 --budget-s 2400 --halmos-timeout-s 600 --llm \
+    --out bench/runs/m6-dev-gemini.json            # then qa-uups-unauthorized-upgrade re-run with --resume at 63d3977
+qa-amm-k-invariant              VIOLATED  found_by=['no_free_lunch', 'llm2_swap_invariant_k']
+qa-reentrancy-withdraw          VIOLATED  found_by=['attacker_profit']
+qa-tx-origin-auth               VIOLATED  found_by=['no_free_lunch', 'llm2_owner_only_transfer']
+qa-unchecked-transfer-return    VIOLATED  found_by=['no_free_lunch', 'llm1_depository_solvency']
+qa-unprotected-mint             VIOLATED  found_by=['no_free_lunch', 'llm1_redeemer_solvency']
+qa-uups-unauthorized-upgrade    VIOLATED  found_by=['ownership_integrity', 'proxy_implementation_integrity', 'attacker_profit']
+dvd-unstoppable                 VIOLATED  found_by=['erc3156_liveness']
+(13 other cases PROVEN 2 / UNKNOWN 11)
+recall_overall 7/20 (35%)   recall_economic 0/7   recall_llm_only 1   false_proven 0   unclassified_proven 2
+llm properties accepted 57 / dropped 9   attack searches 9 / found 2   fixes 14 / stop PoC 6 / verified 5
+total cost $0.00   median 933 s per case
+$ pytest -q tests/unit   -> 685 passed
+```
+Gate items: zero false PROVEN — met (2 PROVENs unclassified, not counted either way); ≥ 1 multi-step economic exploit reproduced end-to-end — **not met**; economic lift over the templates-only reference — **0 points** (overall +10, of which +5 attributable to the model); median cost within budget — met ($0).
+Work done:
+- Gemini through the OpenAI-compatible provider: tier models and prices from the environment, retries on 429/503 with the server's delay, a spent daily quota stops the run and `--resume` continues it (D-159).
+- Smoke runs found two bugs: Gemini omits `message.content` when it emits nothing (parser crashed; now classified by finish reason, `4b936d2`), and the Flash models' free tier allows 20 requests a day each (D-160, D-161: switched to Flash-Lite).
+- Post-exploit fix: one property's inconclusive post-exploit test no longer voids the others (`63d3977`, test added).
+- RESULTS.md: the Flash-Lite run beside the templates-only reference.
+Decisions made: D-159, D-160, D-161.
+Open questions for the user: accept M6 as not passed with Flash-Lite and move on, or measure it again with a stronger model (needs either paid credit or several days of free-tier quota); still open: D-124, D-115, M12 budget/approach.
+Known issues: 2 unclassified PROVENs on qa-uups (the properties' own checks revert after the exploit); scope-gap warning (8 PROVENs); free-tier Gemini may train on what it is sent, so it must not be used for the held-out split.
+Next session starts at: the owner's decision at the M6 checkpoint.

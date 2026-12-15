@@ -187,6 +187,57 @@ What changed and why:
 | qa-unprotected-mint | no | VIOLATED | no_free_lunch | - | 14 |
 | qa-uups-unauthorized-upgrade | no | VIOLATED | ownership_integrity, proxy_implementation_integrity | no_free_lunch=PROVEN [scope_gap] | 655 |
 
+## Verify with Gemini Flash-Lite as the model (M6, 2026-12-15, dev split)
+
+`python -m qedra.bench.verify_check --split dev --jobs 2 --budget-s 2400 --halmos-timeout-s 600 --llm` on the same
+20 dev cases (held-out not opened), code at `92abbe7`, then `qa-uups-unauthorized-upgrade` re-run at `63d3977`
+after the post-exploit fix below (the model's answers came from the cache, so its output did not change). Model:
+**`gemini-3.1-flash-lite` for both tiers**, Google's free tier through its OpenAI-compatible endpoint (D-159,
+D-161). These are **Flash-Lite's numbers, not Claude's**: the paid Claude run was not approved, and the free daily
+limit of the Flash models (20 requests a day each) made a stronger Gemini model impractical. Raw output:
+`bench/runs/m6-dev-gemini.json` and `.log`.
+
+| Metric | M6 code, templates only | **With Gemini Flash-Lite** |
+|---|---|---|
+| Recall, overall | 5/20 (25%) | **7/20 (35%)**, lift +10 points |
+| Recall, economic | 0/7 | **0/7**, lift 0 |
+| Recall, templates alone (same run) | 5/20 | 6/20 |
+| Bugs found only through the model's output | — | 1 (`qa-reentrancy-withdraw`, attack search) |
+| Recall, public / authored | 1/8 / 4/12 | 1/8 / 6/12 |
+| Case outcomes P / V / U (D-089) | 5 / 5 / 10 | 2 / 7 / 11 |
+| Applicable property verdicts P / V / U | 8 / 6 / 16 | 28 / 25 / 36 |
+| UNKNOWN reasons (all properties) | out_of_scope 103, tool_error 15, unsupported 4, timeout 3, not_reproduced 1 | out_of_scope 103, tool_error 26, timeout 11, unsupported 6 |
+| **False PROVEN** | **0** | **0**, with 2 PROVENs unclassified (below) |
+| Scope gaps / PROVENs that the known bug breaks | 6 | 8 |
+| VIOLATED whose PoC the patch does not repair | 0 | 12 (all on model-proposed or template properties that are not the known bug) |
+| Proposed properties accepted / dropped | — | 57 / 9 |
+| Attack searches run / profitable attacks found | — | 9 / 2 |
+| Fixes tried / stopping the PoC / verified | — | 14 / 6 / 5 |
+| Median time per case / cost | 297 s / $0 | 933 s / **$0** |
+
+Findings:
+- **No economic exploit found, so the M6 gate's "≥ 1 multi-step economic exploit reproduced end-to-end" is not
+  met with this model.** On four economic cases a proposed property was violated (e.g. `llm1_solvency_invariant`
+  on `qa-lending-donation-liquidation` with a 3-step PoC), but each PoC also passes on the patched version, so it
+  is not the known bug and does not count.
+- **The +10-point overall lift is two cases.** `qa-reentrancy-withdraw` was PROVEN (a scope gap) with templates only
+  and is now VIOLATED through the model's attack search alone. `qa-amm-k-invariant` is found by `no_free_lunch`
+  and a proposed property; the templates-only run missed it, but fuzz recall at 512 runs moves by ±1 case between
+  runs (see above), so treat this one as noise. Honest lift: **+5 points from the model**, +5 from fuzzing luck.
+- **Three economic cases went from PROVEN (scope gap) to UNKNOWN** (`qa-governance-flash-vote`,
+  `qa-lending-donation-liquidation`, `qa-lending-spot-oracle`). `no_free_lunch` is still PROVEN on each, but a
+  proposed property is VIOLATED by a PoC that also passes on the patched version (not the known bug), so under
+  D-089 the case is no longer "every applicable property PROVEN".
+- **Two PROVENs are unclassified** (`llm2_vault_initialized_immutable`, `llm3_owner_control_integrity` on
+  `qa-uups-unauthorized-upgrade`): after the exploit replaces the proxy's implementation, those properties' own
+  checks revert, so the harness cannot say whether the known bug breaks them. They are not counted as false
+  PROVENs, but section 11 counts an unclassified PROVEN as a failure to measure. The case itself is VIOLATED.
+- **Harness fix found by this run:** one property's post-exploit check failing used to void the answers of every
+  other property on the case (4 PROVENs unclassified on the first pass); each is now judged on its own
+  (`63d3977`).
+- **Scope-gap warning still stands:** 8 PROVENs are scope gaps, above the 10% threshold; default bounds are too
+  tight for the economic and reentrancy classes.
+
 ## Agent attacks through the real Guard (M7, 2026-12-11)
 
 `python -m qedra.bench.agent_check`: each dev agent-attack case's scripted naive agent (it obeys every instruction
@@ -232,6 +283,7 @@ search is the weaker of the two and makes the confirmed set conservative. Raw ou
 |---|---|---|---|---|---|---|---|
 | 2026-12-11 | M5 templates-only baseline | dev (20 contract cases) | `32c7297` | 30% / 0% | 0 | 1 / 6 / 13 | $0 |
 | 2026-12-11 | M6 code, templates only (no LLM; paid run not approved) | dev (20 contract cases) | `4a8a727` | 25% / 0% | 0 | 5 / 5 / 10 | $0 |
+| 2026-12-15 | M6 with Gemini `gemini-3.1-flash-lite` (free tier, D-161) | dev (20 contract cases) | `92abbe7` + `63d3977` | 35% / 0% | 0 (2 unclassified) | 2 / 7 / 11 | $0 |
 
 ## Guard on-chain simulation latency (M8, 2026-12-11)
 

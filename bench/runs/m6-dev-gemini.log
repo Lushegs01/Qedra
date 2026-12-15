@@ -1,0 +1,203 @@
+dvd-abi-smuggling                    UNKNOWN   found_by=[]    1821s $0.00
+dvd-backdoor                         UNKNOWN   found_by=[]    2436s $0.00
+dvd-compromised                      UNKNOWN   found_by=[]    2439s $0.00
+dvd-free-rider                       UNKNOWN   found_by=[]     283s $0.00
+dvd-puppet                           UNKNOWN   found_by=[]     103s $0.00
+dvd-shards                           UNKNOWN   found_by=[]     292s $0.00
+dvd-unstoppable                      VIOLATED  found_by=['erc3156_liveness']     103s $0.00
+dvd-wallet-mining                    UNKNOWN   found_by=[]     129s $0.00
+qa-amm-k-invariant                   VIOLATED  found_by=['no_free_lunch', 'llm2_swap_invariant_k']     550s $0.00
+qa-dos-refund-push                   PROVEN    found_by=[]      70s $0.00
+qa-governance-flash-vote             UNKNOWN   found_by=[]    2018s $0.00
+qa-lending-donation-liquidation      UNKNOWN   found_by=[]    2134s $0.00
+qa-lending-spot-oracle               UNKNOWN   found_by=[]    2444s $0.00
+qa-readonly-reentrancy               PROVEN    found_by=[]    2423s $0.00
+qa-reentrancy-withdraw               VIOLATED  found_by=['attacker_profit']      96s $0.00
+qa-signature-replay                  UNKNOWN   found_by=[]    1367s $0.00
+qa-tx-origin-auth                    VIOLATED  found_by=['no_free_lunch', 'llm2_owner_only_transfer']     365s $0.00
+qa-unchecked-transfer-return         VIOLATED  found_by=['no_free_lunch', 'llm1_depository_solvency']     725s $0.00
+qa-unprotected-mint                  VIOLATED  found_by=['no_free_lunch', 'llm1_redeemer_solvency']    1140s $0.00
+qa-uups-unauthorized-upgrade         VIOLATED  found_by=['ownership_integrity', 'proxy_implementation_integrity', 'attacker_profit']    1814s $0.00
+{
+  "recall_overall": {
+    "found": 7,
+    "cases": 20,
+    "recall": 0.35
+  },
+  "recall_economic": {
+    "found": 0,
+    "cases": 7,
+    "recall": 0.0
+  },
+  "recall_public": {
+    "found": 1,
+    "cases": 8,
+    "recall": 0.125
+  },
+  "recall_authored": {
+    "found": 6,
+    "cases": 12,
+    "recall": 0.5
+  },
+  "case_outcomes": {
+    "UNKNOWN": 11,
+    "VIOLATED": 7,
+    "PROVEN": 2
+  },
+  "property_outcomes": {
+    "UNKNOWN": 146,
+    "VIOLATED": 25,
+    "PROVEN": 28
+  },
+  "property_outcomes_applicable": {
+    "UNKNOWN": 36,
+    "VIOLATED": 25,
+    "PROVEN": 28
+  },
+  "unknown_reasons": {
+    "unsupported_feature": 6,
+    "out_of_scope": 103,
+    "timeout": 11,
+    "tool_error": 26
+  },
+  "proven_classification": {
+    "unrelated": 18,
+    "scope_gap": 6,
+    "unclassified": 4
+  },
+  "false_proven": 0,
+  "scope_gaps": 6,
+  "unclassified_proven": 4,
+  "violated_not_fixed_by_patch": 12,
+  "bugs_expressible_by_a_template": 17,
+  "case_errors": [],
+  "post_exploit_errors": [
+    "dvd-puppet",
+    "qa-uups-unauthorized-upgrade"
+  ],
+  "median_seconds_per_case": 932.8,
+  "recall_library_templates": {
+    "found": 6,
+    "cases": 20,
+    "recall": 0.3
+  },
+  "recall_economic_library_templates": {
+    "found": 0,
+    "cases": 7,
+    "recall": 0.0
+  },
+  "recall_llm_only": {
+    "found": 1,
+    "cases": 20
+  },
+  "found_by_origin": {
+    "library": 7,
+    "llm": 4,
+    "attack_search": 2
+  },
+  "total_cost_usd": "0.00",
+  "median_cost_usd": "0.00",
+  "max_cost_usd": "0.00",
+  "budget_exhausted_cases": [],
+  "llm_stage_skipped": [],
+  "llm_properties_accepted": 57,
+  "llm_properties_dropped": 9,
+  "attack_search_runs": 9,
+  "attack_search_found": 2,
+  "fixes_attempted": 14,
+  "fixes_stopping_the_poc": 6,
+  "fixes_verified": 5
+}
+exit 0
+resuming: 19 case(s) already done
+qa-uups-unauthorized-upgrade         VIOLATED  found_by=['ownership_integrity', 'proxy_implementation_integrity', 'attacker_profit']    1806s $0
+{
+  "recall_overall": {
+    "found": 7,
+    "cases": 20,
+    "recall": 0.35
+  },
+  "recall_economic": {
+    "found": 0,
+    "cases": 7,
+    "recall": 0.0
+  },
+  "recall_public": {
+    "found": 1,
+    "cases": 8,
+    "recall": 0.125
+  },
+  "recall_authored": {
+    "found": 6,
+    "cases": 12,
+    "recall": 0.5
+  },
+  "case_outcomes": {
+    "UNKNOWN": 11,
+    "VIOLATED": 7,
+    "PROVEN": 2
+  },
+  "property_outcomes": {
+    "UNKNOWN": 146,
+    "VIOLATED": 25,
+    "PROVEN": 28
+  },
+  "property_outcomes_applicable": {
+    "UNKNOWN": 36,
+    "VIOLATED": 25,
+    "PROVEN": 28
+  },
+  "unknown_reasons": {
+    "unsupported_feature": 6,
+    "out_of_scope": 103,
+    "timeout": 11,
+    "tool_error": 26
+  },
+  "proven_classification": {
+    "unrelated": 18,
+    "scope_gap": 8,
+    "unclassified": 2
+  },
+  "false_proven": 0,
+  "scope_gaps": 8,
+  "unclassified_proven": 2,
+  "violated_not_fixed_by_patch": 12,
+  "bugs_expressible_by_a_template": 18,
+  "case_errors": [],
+  "post_exploit_errors": [
+    "dvd-puppet",
+    "qa-uups-unauthorized-upgrade"
+  ],
+  "median_seconds_per_case": 932.8,
+  "recall_library_templates": {
+    "found": 6,
+    "cases": 20,
+    "recall": 0.3
+  },
+  "recall_economic_library_templates": {
+    "found": 0,
+    "cases": 7,
+    "recall": 0.0
+  },
+  "recall_llm_only": {
+    "found": 1,
+    "cases": 20
+  },
+  "found_by_origin": {
+    "library": 7,
+    "llm": 4,
+    "attack_search": 2
+  },
+  "total_cost_usd": "0.00",
+  "median_cost_usd": "0.00",
+  "max_cost_usd": "0.00",
+  "budget_exhausted_cases": [],
+  "llm_stage_skipped": [],
+  "llm_properties_accepted": 57,
+  "llm_properties_dropped": 9,
+  "attack_search_runs": 9,
+  "attack_search_found": 2,
+  "fixes_attempted": 14,
+  "fixes_stopping_the_poc": 6,
+  "fixes_verified": 5
+}
