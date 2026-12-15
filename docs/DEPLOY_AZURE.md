@@ -148,6 +148,19 @@ Retention (`retention` in `deploy/config/guard.json`; by default audit entries o
 echo "17 3 * * * root cd $HOME/qedra && docker compose -f deploy/compose.yml run --rm retain >> /var/log/qedra-retain.log 2>&1" | sudo tee /etc/cron.d/qedra-retain
 ```
 
+Anchor the audit log every hour, so a rewrite of the whole log in the database is detected later (see
+docs/DEPLOYMENT.md, "Audit export, anchoring and retention"), and check the anchors daily:
+
+```bash
+echo "7 * * * * root cd $HOME/qedra && docker compose -f deploy/compose.yml run --rm anchor >> /var/log/qedra-anchor.log 2>&1" | sudo tee /etc/cron.d/qedra-anchor
+```
+
+```bash
+echo "37 3 * * * root cd $HOME/qedra && docker compose -f deploy/compose.yml run --rm anchor audit check-anchors --file /anchors/audit-anchors.jsonl >> /var/log/qedra-anchor-check.log 2>&1" | sudo tee /etc/cron.d/qedra-anchor-check
+```
+
+Copy `/var/lib/qedra/audit-anchors/audit-anchors.jsonl` off the VM with your backups: on the VM, root could edit it.
+
 Back up the database and the audit exports somewhere off the VM (for example an Azure Storage account):
 
 ```bash

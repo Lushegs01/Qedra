@@ -84,7 +84,7 @@ def main() -> int:
         return 1
 
     data = Path(args.data)
-    for sub in ("projects", "work", "audit-exports"):
+    for sub in ("projects", "work", "audit-exports", "audit-anchors"):
         d = data / sub
         d.mkdir(parents=True, exist_ok=True)
         own(d, APP_UID, 0o750 if sub != "projects" else 0o755)
@@ -101,6 +101,7 @@ def main() -> int:
         "QEDRA_DOCKER_GID": str(docker_gid),
         "QEDRA_PG_PASSWORD": pg_password,
         "QEDRA_API_DATABASE": f"postgresql+psycopg://qedra:{pg_password}@postgres:5432/qedra_api",
+        "QEDRA_GUARD_DATABASE": f"postgresql+psycopg://qedra:{pg_password}@postgres:5432/qedra_guard",  # anchor job
         "QEDRA_DASHBOARD_SECRET": secrets.token_urlsafe(48),
         **tokens,
     }

@@ -1629,3 +1629,29 @@ Decisions made: D-162, D-163.
 Open questions for the user: still open: D-124, D-115, M12 approach and budget.
 Known issues: limits are per process and reset on restart; not yet re-checked through the Compose stack (needs an image rebuild).
 Next session starts at: remaining M13 items: an external audit anchor (#21), dashboard SSO/MFA (#17).
+
+## Session 29 — 2026-12-15
+Milestone: M13 Hardening — status: in progress (external audit anchor done; v1.0.0 tag still blocked by M6 (D-162) and M12)
+Gate evidence:
+```
+$ pytest -q tests/unit                    -> 699 passed  (tests/unit/test_audit_anchor.py: 8)
+$ ruff check . ; mypy qedra               -> clean
+Compose stack (Postgres 17, rebuilt qedra:local), throwaway data dir:
+  3 Guard decisions; `compose run --rm anchor` x3  -> seq 3 written, seq 4 written, seq 4 not written (unchanged)
+  `compose run --rm anchor audit check-anchors --file /anchors/audit-anchors.jsonl`
+      -> {"ok": true, "anchors": 2, "checked": 2, "pruned": 0}            exit 0
+  rewrite every entry from seq 2 in Postgres, re-hashing the chain consistently
+      -> Store.verify_audit(): []   (the chain alone sees nothing)
+      -> check-anchors: ok false, seq 3 and seq 4 "anchored entry's hash changed (the chain was rewritten?)"   exit 1
+  guard / api / dashboard mount audit-anchors: False / False / False
+$ docker compose -f deploy/compose.yml down -v   # test data removed
+```
+Work done:
+- `qedra/core/runtime/anchor.py`: record (skips an unchanged head, refuses to extend a tampered file) and check (database, retention checkpoint, pruned anchors; anchor-file links and line hashes).
+- CLI `qedra audit anchor` / `qedra audit check-anchors` (`QEDRA_GUARD_DATABASE` as the default database).
+- Compose `anchor` job and `audit-anchors/` data directory; `deploy/init.py` writes `QEDRA_GUARD_DATABASE`.
+- Docs: DEPLOYMENT.md, DEPLOY_AZURE.md (hourly anchor, daily check), SECURITY.md, COMPLIANCE.md, SECURITY_REVIEW.md #21 (done).
+Decisions made: D-164.
+Open questions for the user: still open: D-124, D-115, M12 approach and budget.
+Known issues: root on the host can edit the anchor file, so it must be copied off the host; the Windows guide has no scheduled anchor yet (no cron in WSL by default).
+Next session starts at: the last open M13 item, dashboard SSO/MFA (#17), or the owner's next request.

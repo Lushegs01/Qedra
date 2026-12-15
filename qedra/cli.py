@@ -157,6 +157,54 @@ def audit_verify_export(
     raise typer.Exit(1 if problems else 0)
 
 
+@audit_app.command("anchor")
+def audit_anchor(
+    *,
+    database: Annotated[
+        str, typer.Option(envvar="QEDRA_GUARD_DATABASE", help="Guard database URL or SQLite file path")
+    ],
+    file: Annotated[Path, typer.Option(dir_okay=False, help="Anchor file (JSON Lines) outside the database's reach")],
+) -> None:
+    """Append the audit log's current head to the anchor file (run on a schedule; see docs/DEPLOYMENT.md)."""
+    from datetime import UTC, datetime  # noqa: PLC0415
+
+    from qedra.core.runtime.anchor import AnchorFileError, record_anchor  # noqa: PLC0415
+    from qedra.core.runtime.store import Store, make_engine  # noqa: PLC0415
+
+    try:
+        a, written = record_anchor(Store(make_engine(_db_url(database))), file, datetime.now(UTC))
+    except AnchorFileError as e:
+        typer.echo(f"qedra audit: anchor file does not check out, not extending it: {e}", err=True)
+        raise typer.Exit(1) from e
+    typer.echo(json.dumps({"file": str(file), "seq": a.seq, "head": a.hash, "at": a.at, "written": written}))
+
+
+@audit_app.command("check-anchors")
+def audit_check_anchors(
+    *,
+    database: Annotated[
+        str, typer.Option(envvar="QEDRA_GUARD_DATABASE", help="Guard database URL or SQLite file path")
+    ],
+    file: Annotated[Path, typer.Option(exists=True, dir_okay=False, help="Anchor file written by `audit anchor`")],
+) -> None:
+    """Check that the database still holds every anchored entry unchanged. Exit 0 if so, 1 if not."""
+    from qedra.core.runtime.anchor import AnchorFileError, check_anchors  # noqa: PLC0415
+    from qedra.core.runtime.store import Store, make_engine  # noqa: PLC0415
+
+    store = Store(make_engine(_db_url(database)))
+    try:
+        res = check_anchors(store, file)
+    except AnchorFileError as e:
+        typer.echo(json.dumps({"ok": False, "problems": [{"seq": None, "problem": f"anchor file: {e}"}]}, indent=1))
+        raise typer.Exit(1) from e
+    chain = store.verify_audit()
+    problems = [*res.problems, *chain]
+    typer.echo(json.dumps({"ok": not problems, "anchors": res.anchors, "checked": res.checked, "pruned": res.pruned,
+                           "problems": [{"seq": p.seq, "problem": p.problem} for p in problems]},
+                          indent=1))  # fmt: skip
+    raise typer.Exit(1 if problems else 0)
+
+
 @api.command("serve")
 def api_serve(
     *,

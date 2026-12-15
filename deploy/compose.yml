@@ -106,6 +106,22 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
 
+  # One-off: `docker compose -f deploy/compose.yml run --rm anchor` (run hourly from cron; see the guide). Copies the
+  # audit log's head into audit-anchors/, which no other service mounts; copy that file off the VM too.
+  anchor:
+    image: qedra:${QEDRA_IMAGE_TAG:-local}
+    profiles: [tools]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp"]
+    command: ["audit", "anchor", "--file", "/anchors/audit-anchors.jsonl"]
+    env_file: [.env]
+    volumes:
+      - ${QEDRA_DATA}/audit-anchors:/anchors
+    depends_on:
+      postgres: {condition: service_healthy}
+
 volumes:
   pgdata:
   caddy_data:

@@ -80,6 +80,10 @@ the analyser under gVisor (`--runtime runsc`) or in a dedicated VM. This is a pl
   never overwrites an earlier export, reads it back and verifies it before deleting anything, and re-checks under
   the decision lock that the log did not change meanwhile. Keeping the export files safe (integrity and
   retention) is the customer's responsibility once they leave Guard's database.
+- **Audit anchors (M13).** The hash chain alone cannot detect someone with database write access rewriting the
+  whole log consistently. `qedra audit anchor` copies the head to a self-chained file the database cannot reach
+  (in Compose, only the `anchor` job mounts it); `qedra audit check-anchors` reports any anchored entry that
+  changed or disappeared. Root on the host can edit that file too, so copy it off the host. See docs/DEPLOYMENT.md.
 
 ## Guard for on-chain transactions (implemented, M8)
 

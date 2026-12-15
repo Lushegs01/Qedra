@@ -202,9 +202,24 @@ an export with `qedra audit verify-export <file>`, without access to the databas
 tenant's entries from the gateway (`GET /v1/audit/export?format=json|csv`).
 
 The hash chain detects a partly edited, reordered or deleted log. Someone who can write to the database could
-instead rewrite the whole chain consistently. To detect that, keep the current head hash somewhere the database
-user cannot write (the `head` printed by each export, or `GET /v1/audit/verify`, recorded on a schedule), and pass
-it later as `--expected-head` or to `verify_audit(anchor=...)`.
+instead rewrite the whole chain consistently. **Anchors** detect that:
+
+```bash
+qedra audit anchor        --database <url> --file /anchors/audit-anchors.jsonl   # on a schedule, e.g. hourly
+qedra audit check-anchors --database <url> --file /anchors/audit-anchors.jsonl   # exit 1 if anything is off
+```
+
+`anchor` appends the log's current head (sequence number and hash) to the file, skipping it when nothing changed.
+`check-anchors` confirms the database still holds every anchored entry with the same hash, and also re-checks the
+chain: a rewrite changes those hashes, a truncation removes the entries. Each anchor line carries the hash of the
+line before it, so an edited or removed anchor is reported too, and `anchor` refuses to extend a file that does
+not check out. Both read the database URL from `QEDRA_GUARD_DATABASE` if `--database` is not given.
+
+The file only helps if the people and processes that can write to the database cannot write to it. In the Compose
+stack the `anchor` job is the only service that mounts `audit-anchors/`; also copy the file off the VM regularly
+(or point `--file` at storage the VM can append to but not rewrite), because someone with root on the VM can change
+both. Anchors on entries that retention later prunes are reported as `pruned`: the retention export that removed
+them names its own head and verifies that part.
 
 Retention is set in the Guard config and applied by running `qedra guard retain -c guard.json` from your
 scheduler (for example daily):
