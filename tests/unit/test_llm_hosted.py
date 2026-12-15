@@ -12,7 +12,8 @@ from typing import Any
 
 import pytest
 
-from qedra.bench.verify_check import CaseResult, PropertyRow, case_from_json, quota_hit
+from qedra.adapters.evm_code.templates import TEMPLATES
+from qedra.bench.verify_check import CaseResult, PropertyRow, case_from_json, post_results, quota_hit
 from qedra.core.llm.client import DEFAULT_TIERS, tiers_from_env
 from qedra.core.llm.providers import OpenAICompatibleProvider, ProviderError, Request, daily_quota, retry_delay
 
@@ -199,3 +200,19 @@ def test_case_results_round_trip_through_json() -> None:
     r = CaseResult("c1", "x", economic=False, origin="dvd", found=True, found_by=["t"],
                    rows=[PropertyRow("t", True, "VIOLATED", None, "foundry-invariant", "d")])  # fmt: skip
     assert case_from_json(json.loads(json.dumps(asdict(r)))) == r
+
+
+def test_one_inconclusive_post_exploit_test_leaves_the_others_classified() -> None:
+    # M6 Gemini run: one proposed property's test reverted outside the property after the exploit, which used to
+    # void the post-exploit answers of every other property on the case.
+    a, b, c, d = TEMPLATES[:4]
+    res = {
+        f"test_QEDRA_post_{a.id}": {"status": "Failure", "reason": f"QEDRA:{a.id} broken"},
+        f"test_QEDRA_post_{b.id}": {"status": "Success"},
+        f"test_QEDRA_post_{c.id}": {"status": "Failure", "reason": "EvmError: Revert"},
+        f"test_QEDRA_post_{d.id}": {"status": "Skipped"},
+    }
+    out, problems = post_results(res, (a, b, c, d))
+    assert out == {a.id: True, b.id: False, d.id: None}
+    assert len(problems) == 1
+    assert c.id in problems[0]

@@ -143,8 +143,13 @@ def _patched_replay(
     return result
 
 
-def _post_exploit(exploit: Path, test_path: str, test_name: str, cfg: ScanConfig) -> dict[str, bool | None]:
-    """Template id -> the known exploit breaks its property (None: template does not apply)."""
+def _post_exploit(
+    exploit: Path, test_path: str, test_name: str, cfg: ScanConfig
+) -> tuple[dict[str, bool | None], list[str]]:
+    """Template id -> the known exploit breaks its property (None: template does not apply).
+
+    Each property runs as its own test, so one that fails outside its property is left out (its PROVEN stays
+    unclassified) and reported in the second value instead of voiding the others (seen in the M6 Gemini run)."""
     model = ingest(exploit, solc=cfg.solc, image=cfg.image, paths=(test_path,))
     fx = _fixture(model, test_path, test_name)
     fn = fx.fn(test_name)
@@ -155,9 +160,14 @@ def _post_exploit(exploit: Path, test_path: str, test_name: str, cfg: ScanConfig
                                                           external=fn.visibility == "external"))  # fmt: skip
     run = forge_test(ws.root, match_contract="^QedraPostExploit$", image=cfg.image, timeout_s=cfg.forge_timeout_s,
                      extra_env={"FOUNDRY_SOLC": cfg.solc}, seed=cfg.seed, memory_mb=6144)  # fmt: skip
-    res = _raw_results(run.sandbox.stdout)
+    return post_results(_raw_results(run.sandbox.stdout), cfg.templates)
+
+
+def post_results(res: dict[str, Any], templates: tuple[Template, ...]) -> tuple[dict[str, bool | None], list[str]]:
+    """Read the post-exploit harness's per-test results (see ``_post_exploit``)."""
     out: dict[str, bool | None] = {}
-    for t in cfg.templates:
+    problems: list[str] = []
+    for t in templates:
         r = res.get(f"test_QEDRA_post_{t.id}")
         if r is None:
             raise ForgeOutputError(f"post-exploit check did not report {t.id}")
@@ -168,9 +178,9 @@ def _post_exploit(exploit: Path, test_path: str, test_name: str, cfg: ScanConfig
             out[t.id] = False
         elif f"QEDRA:{t.id}" in reason:
             out[t.id] = True
-        else:  # the exploit itself failed inside the harness: no conclusion
-            raise ForgeOutputError(f"post-exploit run of {t.id} failed outside the property: {reason[:300]}")
-    return out
+        else:  # the exploit failed inside this property's own test: no conclusion for it, the others stand
+            problems.append(f"post-exploit run of {t.id} failed outside the property: {reason[:300]}")
+    return out, problems
 
 
 @contextmanager
@@ -226,7 +236,10 @@ def check_case(
             return res
         broken: dict[str, bool | None] = {}
         try:
-            broken = _post_exploit(exploit, test_path, test_name, replace(cfg, templates=cfg.templates + accepted))
+            broken, problems = _post_exploit(exploit, test_path, test_name,
+                                             replace(cfg, templates=cfg.templates + accepted))  # fmt: skip
+            if problems:
+                res.post_exploit_error = "; ".join(problems)[:2000]
         except Exception as e:
             res.post_exploit_error = f"{type(e).__name__}: {e}"[:2000]
     for r in report.results:
@@ -243,7 +256,7 @@ def check_case(
                 res.found_by.append(r.template.id)
         if v.outcome is Outcome.PROVEN:
             assert v.scope is not None  # noqa: S101 - Verdict enforces it
-            known = res.post_exploit_error is None and r.template.id in broken
+            known = r.template.id in broken  # left out when its post-exploit test could not conclude
             row.classification = classify_proven(v.scope, case.ground_truth.requirement,
                                                  broken[r.template.id] if known else None, checked=known)  # fmt: skip
         res.rows.append(row)
