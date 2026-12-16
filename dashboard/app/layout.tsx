@@ -31,7 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <main className="min-w-0 flex-1">{children}</main>
           </div>
         ) : (
-          <main className="grid min-h-screen place-items-center bg-ink p-6">{children}</main>
+          <main className="min-h-screen">{children}</main>
         )}
       </body>
     </html>

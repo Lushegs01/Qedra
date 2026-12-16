@@ -39,3 +39,6 @@
 body { @apply bg-paper text-text antialiased; font-feature-settings: "tnum" 1, "cv11" 1; }
 :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 ::selection { background: var(--color-lime); color: var(--color-ink); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

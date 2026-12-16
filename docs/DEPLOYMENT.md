@@ -103,6 +103,7 @@ The dashboard signs people in itself. Configure it with:
 | `QEDRA_API_URL`, `QEDRA_API_TOKEN` | the REST API and its token (shared by all users; access is limited by role) |
 | `QEDRA_GUARD_URL` | the Guard gateway |
 | one variable per approver or auditor | that person's own Guard approver token, named in the users file |
+| `QEDRA_SITE_URL` | optional: your public website (http or https); the sign-in page then shows a "Back to website" link |
 
 Users file (`users.json`; keep it readable only by the dashboard's service user):
 
