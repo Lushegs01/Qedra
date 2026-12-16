@@ -1,31 +1,41 @@
 @import "tailwindcss";
 
-/* Design tokens: a near-black sidebar, a deep forest green for selection, one lime accent for the primary action,
-   and three status colours that mean the same thing everywhere (green proven/allow, red violated/deny,
-   amber unknown/hold). Secondary text is kept at 4.5:1 or better on white. */
+/* Design tokens, taken from the QEDRA mark: its near-black ink (#0C0C0C) and warm paper (#F6F5F1), with square,
+   unrounded geometry. Lime is the single accent, kept for the one primary action and the current page. Status
+   colours mean the same thing everywhere (green proven/allow, red violated/deny, amber unknown/hold).
+   Secondary text is kept at 4.5:1 or better on its background. */
 @theme {
-  --color-ink: #070d0b;
-  --color-ink-2: #121a17;
-  --color-forest: #183530;
-  --color-forest-2: #22463f;
+  --color-ink: #0c0c0c;
+  --color-ink-2: #1b1b1a;
+  --color-forest: #1d1d1b;
+  --color-forest-2: #2e2e2b;
   --color-lime: #c8f366;
   --color-lime-2: #b6e64c;
-  --color-canvas: #f4f6f4;
-  --color-panel: #ffffff;
-  --color-line: #e3e8e5;
-  --color-text: #0e1714;
-  --color-muted: #56625d;
-  --color-faint: #7a8680;
+  --color-paper: #f6f5f1;
+  --color-canvas: #eeede7;
+  --color-panel: #fdfdfb;
+  --color-line: #e1e0d9;
+  --color-text: #0c0c0c;
+  --color-muted: #57564f;
+  --color-faint: #75746c;
   --color-good: #1d7a4c;
-  --color-good-bg: #e3f4ea;
+  --color-good-bg: #e2f1e6;
   --color-bad: #c03a2b;
-  --color-bad-bg: #fbe7e4;
-  --color-warn: #9a5b00;
-  --color-warn-bg: #fdf0d9;
-  --color-chart: #2f6b5c;
+  --color-bad-bg: #f9e5e1;
+  --color-warn: #8f5500;
+  --color-warn-bg: #faefd9;
+  --color-chart: #2b2b28;
   --font-sans: "Inter", "SF Pro Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* The mark has no rounded corners, so neither does the interface. */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 1px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
 }
 
 :root { color-scheme: light; }
-body { @apply bg-canvas text-text antialiased; font-feature-settings: "tnum" 1, "cv11" 1; }
-:focus-visible { outline: 2px solid var(--color-forest); outline-offset: 2px; }
+body { @apply bg-paper text-text antialiased; font-feature-settings: "tnum" 1, "cv11" 1; }
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+::selection { background: var(--color-lime); color: var(--color-ink); }

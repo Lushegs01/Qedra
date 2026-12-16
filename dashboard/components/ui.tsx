@@ -39,7 +39,7 @@ const DOT: Record<Tone, string> = { good: "bg-good", bad: "bg-bad", warn: "bg-wa
 
 /** A status dot with a text label for screen readers (colour is never the only signal: rows also carry text). */
 export function Dot({ tone, label }: { tone: Tone; label: string }) {
-  return <span role="img" aria-label={label} title={label} className={`inline-block size-2.5 shrink-0 rounded-full ${DOT[tone]}`} />;
+  return <span role="img" aria-label={label} title={label} className={`inline-block size-2.5 shrink-0 ${DOT[tone]}`} />;
 }
 
 export function Card({ title, children, right }: { title?: ReactNode; children: ReactNode; right?: ReactNode }) {
@@ -100,7 +100,7 @@ export const btnDanger = `${base} border border-bad/40 bg-panel text-bad hover:b
 /** Dark action, used on light panels where lime is already taken. */
 export const btnDark = `${base} bg-forest text-white hover:bg-forest-2`;
 
-export const input = "mt-1.5 block w-full rounded-md border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-forest";
+export const input = "mt-1.5 block w-full rounded-md border border-line bg-panel px-3 py-2 text-sm outline-none focus:border-ink";
 
 export function Forbidden({ role }: { role: string }) {
   return <Notice kind="warn">Your account does not have the <b>{role}</b> role needed for this page.</Notice>;
@@ -127,8 +127,8 @@ export function Meter({ label, value, max, tone = "neutral" }: { label: string; 
   return (
     <div>
       <div className="mb-1.5 flex justify-between text-sm text-muted"><span>{label}</span><span className="text-text">{value}</span></div>
-      <div className="h-1 rounded-full bg-line" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-label={label}>
-        <div className={`h-1 rounded-full ${fill}`} style={{ width: `${pct}%` }} />
+      <div className="h-1 bg-line" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-label={label}>
+        <div className={`h-1 ${fill}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -141,8 +141,8 @@ export function Gauge({ value, total, label, sub }: { value: number; total: numb
   return (
     <figure className="relative mx-auto size-48" aria-label={`${label}: ${Math.round(share * 100)}%`}>
       <svg viewBox="0 0 140 140" className="size-48 rotate-[135deg]">
-        <circle cx="70" cy="70" r={r} fill="none" stroke="var(--color-line)" strokeWidth="9" strokeDasharray={`${arc} ${c}`} strokeLinecap="round" />
-        {total > 0 && share > 0 && <circle cx="70" cy="70" r={r} fill="none" stroke="var(--color-forest)" strokeWidth="9" strokeDasharray={`${arc * share} ${c}`} strokeLinecap="round" />}
+        <circle cx="70" cy="70" r={r} fill="none" stroke="var(--color-line)" strokeWidth="9" strokeDasharray={`${arc} ${c}`} />
+        {total > 0 && share > 0 && <circle cx="70" cy="70" r={r} fill="none" stroke="var(--color-ink)" strokeWidth="9" strokeDasharray={`${arc * share} ${c}`} />}
       </svg>
       <figcaption className="absolute inset-0 flex flex-col items-center justify-center text-center">
         <div className="text-[34px] font-medium leading-none">{total > 0 ? `${Math.round(share * 100)}%` : "–"}</div>

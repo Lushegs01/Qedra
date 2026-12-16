@@ -76,7 +76,7 @@ export default function Feed() {
       <section className="overflow-hidden rounded-xl border border-line bg-panel">
         <div className="flex items-center justify-between border-b border-line px-7 py-5">
           <h2 className="text-[17px] font-semibold">Newest first</h2>
-          <span className="flex items-center gap-2 text-sm text-muted"><span className="size-2 animate-pulse rounded-full bg-good" />Live, every 2 s</span>
+          <span className="flex items-center gap-2 text-sm text-muted"><span className="size-2 animate-pulse bg-good" />Live, every 2 s</span>
         </div>
         <table className="w-full text-sm">
           <thead className="bg-canvas text-left text-xs uppercase tracking-wider text-muted">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "./icons";
+import { Logo } from "./logo";
 
 export type NavItem = { href: string; label: string; icon: IconName; add?: { href: string; label: string } };
 
@@ -40,7 +41,7 @@ export default function Sidebar({ items, user, approver }: { items: NavItem[]; u
 
   return (
     <nav aria-label="Main" className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-ink text-white">
-      <div className="px-8 pb-8 pt-9 text-[26px] font-extrabold italic tracking-tight text-white/60">qedra</div>
+      <Link href="/" className="px-8 pb-9 pt-9 text-paper"><Logo /></Link>
       <ul className="space-y-1">
         {items.map((it) => {
           const on = active(it.href);
@@ -50,7 +51,7 @@ export default function Sidebar({ items, user, approver }: { items: NavItem[]; u
                 <Icon name={it.icon} />
                 <span className="flex-1">{it.label}</span>
                 {it.href === "/approvals" && held !== null && held > 0 && (
-                  <span aria-label={`${held} held`} className="mr-2 grid min-w-6 place-items-center rounded-full bg-bad px-1.5 text-xs font-semibold text-white">{held}</span>
+                  <span aria-label={`${held} held`} className="mr-2 grid h-6 min-w-6 place-items-center bg-bad px-1.5 text-xs font-semibold text-white">{held}</span>
                 )}
               </Link>
               {it.add && (
@@ -72,7 +73,7 @@ export default function Sidebar({ items, user, approver }: { items: NavItem[]; u
           </form>
         )}
         <button onClick={() => setMenu(!menu)} aria-expanded={menu} className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-ink-2">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-forest text-sm font-semibold text-lime">{initials}</span>
+          <span className="grid size-11 shrink-0 place-items-center bg-paper text-sm font-semibold text-ink">{initials}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[16px]">{user.name}</span>
             <span className="block truncate text-sm text-white/60">{user.id}</span>

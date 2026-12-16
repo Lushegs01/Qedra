@@ -1,3 +1,4 @@
+import { Mark } from "@/components/logo";
 import { btn, btnGhost, input, Notice } from "@/components/ui";
 import { safeNext, sso } from "@/lib/auth";
 
@@ -19,8 +20,11 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
   const provider = sso();
   return (
     <div className="w-full max-w-sm">
-      <div className="mb-8 text-center text-[32px] font-extrabold italic tracking-tight text-white/60">qedra</div>
-      <div className="rounded-xl bg-panel p-8">
+      <div className="mb-10 flex flex-col items-center gap-4 text-paper">
+        <Mark className="size-16" title="QEDRA" />
+        <span className="text-[28px] font-semibold leading-none tracking-[-0.04em]">qedra</span>
+      </div>
+      <div className="bg-panel p-8">
         <h1 className="mb-6 text-[24px] font-semibold tracking-tight">Sign in</h1>
         {error && <Notice kind="error">{error}</Notice>}
         <form method="post" action="/auth/login" className="space-y-4">

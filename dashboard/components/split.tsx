@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Mark } from "./logo";
 import { Dot, type Tone } from "./ui";
 
 /** The list-and-detail layout: a list column of grouped rows, and a detail pane beside it. */
@@ -70,7 +71,8 @@ export function Tabs<T extends string>({ tabs, value, onChange, right }: { tabs:
 export function EmptyPane({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="grid h-full min-h-[60vh] place-items-center p-10 text-center">
-      <div className="max-w-sm">
+      <div className="flex max-w-sm flex-col items-center">
+        <Mark className="mb-6 size-12 text-line" />
         <h2 className="text-lg font-semibold">{title}</h2>
         {children && <div className="mt-2 text-sm text-muted">{children}</div>}
       </div>
