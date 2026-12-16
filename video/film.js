@@ -665,7 +665,10 @@ chrome.innerHTML = `<div class="brand" style="left:${M}px;top:${pick(54, 96)}px"
   <svg class="rule" width="${W}" height="${H}"><path d="M${M} ${pick(118, 160)} H${W * 0.56} l14 14 H${W - M}" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="1.2"/></svg>`;
 const LABELS = [["s6", "Guard · live demo"], ["s7", "Guard · policy analysis"], ["s8", "Guard · approvals"], ["s9", "Verify · contracts"], ["s10", "Evidence"]];
 function renderChrome(t) {
-  const on = E.out(seg(t, SC.s5.a, SC.s5.a + 0.5)) * (1 - E.out(seg(t, SC.s10.a, SC.s10.a + 0.3)));
+  // the brand bar steps aside while the camera pushes in, so zoomed content never runs under it
+  const away = [["s5", 2.9, 5.6], ["s6", 3.4, 6.0], ["s8", 2.0, 4.3]].reduce((m, [id, a, b]) =>
+    Math.max(m, E.inout(seg(t, SC[id].a + a, SC[id].a + a + 0.35)) * (1 - E.inout(seg(t, SC[id].a + b, SC[id].a + b + 0.35)))), 0);
+  const on = E.out(seg(t, SC.s5.a, SC.s5.a + 0.5)) * (1 - E.out(seg(t, SC.s10.a, SC.s10.a + 0.3))) * (1 - away);
   chrome.style.opacity = on;
   chrome.style.color = t > SC.s7.a + 0.3 && t < SC.s8.a + 0.25 ? "#080808" : "#F5F5F2";
   const lab = LABELS.find(([id]) => t < SC[id].a);
