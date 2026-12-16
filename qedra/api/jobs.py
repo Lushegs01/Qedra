@@ -116,5 +116,25 @@ class JobQueue:
 
 def _row(r: dict[str, Any], *, with_result: bool = True) -> dict[str, Any]:
     r["params"] = json.loads(r["params"])
-    r["result"] = json.loads(r["result"]) if (with_result and r["result"]) else None
+    result = json.loads(r["result"]) if r["result"] else None
+    r["result"] = result if with_result else None
+    if not with_result:
+        r["summary"] = summarise(result)
     return r
+
+
+def summarise(result: Any) -> dict[str, int] | None:
+    """Verdict counts of a scan's applicable properties, so a job list can show each job's outcome without its
+    full result. None when the result holds no scan reports (another job kind, or not finished).
+
+    Only ``applies is False`` excludes a property: ``None`` (the applicability probe failed) stays in, as UNKNOWN,
+    the same rule the reports themselves use. Never let a failed probe make a scan look proven."""
+    reports = result.get("reports") if isinstance(result, dict) else None
+    if not isinstance(reports, list):
+        return None
+    counts = {"PROVEN": 0, "VIOLATED": 0, "UNKNOWN": 0}
+    for rep in reports:
+        for p in rep.get("properties", []) if isinstance(rep, dict) else []:
+            if isinstance(p, dict) and p.get("applies") is not False and p.get("outcome") in counts:
+                counts[p["outcome"]] += 1
+    return counts

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { Forbidden, H1 } from "@/components/ui";
+import { Forbidden, H1, Page } from "@/components/ui";
 import { requirePage } from "@/lib/auth";
 import Editor, { type Preset } from "./editor";
 
@@ -31,11 +31,11 @@ async function presets(): Promise<Preset[]> {
 
 export default async function PolicyPage() {
   const { ok } = await requirePage("policy_editor", "/policy");
-  if (!ok) return (<><H1>Policy editor</H1><Forbidden role="policy_editor" /></>);
+  if (!ok) return <Page><H1>Policy editor</H1><Forbidden role="policy_editor" /></Page>;
   return (
-    <>
+    <Page>
       <H1>Policy editor</H1>
       <Editor presets={await presets()} />
-    </>
+    </Page>
   );
 }
