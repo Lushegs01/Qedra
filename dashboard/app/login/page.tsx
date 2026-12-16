@@ -1,4 +1,4 @@
-import { H1, Notice } from "@/components/ui";
+import { btn, btnGhost, input, Notice } from "@/components/ui";
 import { safeNext, sso } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -18,29 +18,32 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
   const next = safeNext(sp.next);
   const provider = sso();
   return (
-    <div className="max-w-sm">
-      <H1>Sign in</H1>
-      {error && <Notice kind="error">{error}</Notice>}
-      <form method="post" action="/auth/login" className="space-y-3">
-        <input type="hidden" name="next" value={next} />
-        <label className="block text-sm">User id
-          <input name="id" autoComplete="username" required className="mt-1 block w-full rounded border px-2 py-1" />
-        </label>
-        <label className="block text-sm">Password
-          <input name="password" type="password" autoComplete="current-password" required className="mt-1 block w-full rounded border px-2 py-1" />
-        </label>
-        <label className="block text-sm">Two-factor code <span className="text-slate-500">(if enrolled)</span>
-          <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} className="mt-1 block w-full rounded border px-2 py-1" />
-        </label>
-        <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 text-sm text-white">Sign in</button>
-      </form>
-      {provider && (
-        <div className="mt-6 border-t pt-4">
-          <a href={`/auth/sso/start?next=${encodeURIComponent(next)}`} className="inline-block rounded border px-3 py-1.5 text-sm">
-            Sign in with {provider.label}
-          </a>
-        </div>
-      )}
+    <div className="w-full max-w-sm">
+      <div className="mb-8 text-center text-[32px] font-extrabold italic tracking-tight text-white/60">qedra</div>
+      <div className="rounded-xl bg-panel p-8">
+        <h1 className="mb-6 text-[24px] font-semibold tracking-tight">Sign in</h1>
+        {error && <Notice kind="error">{error}</Notice>}
+        <form method="post" action="/auth/login" className="space-y-4">
+          <input type="hidden" name="next" value={next} />
+          <label className="block text-sm font-medium">User id
+            <input name="id" autoComplete="username" required className={input} />
+          </label>
+          <label className="block text-sm font-medium">Password
+            <input name="password" type="password" autoComplete="current-password" required className={input} />
+          </label>
+          <label className="block text-sm font-medium">Two-factor code <span className="font-normal text-muted">(if enrolled)</span>
+            <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} className={input} />
+          </label>
+          <button type="submit" className={`${btn} w-full py-3.5`}>Sign in</button>
+        </form>
+        {provider && (
+          <div className="mt-6 border-t border-line pt-6">
+            <a href={`/auth/sso/start?next=${encodeURIComponent(next)}`} className={`${btnGhost} w-full`}>
+              Sign in with {provider.label}
+            </a>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

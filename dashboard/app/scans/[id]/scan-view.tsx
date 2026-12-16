@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Badge, Card, H1, Notice, btnGhost } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { EmptyPane, Tabs } from "@/components/split";
+import { Badge, btnGhost, Gauge, Info, Meter, Notice, Panel } from "@/components/ui";
 import { scopeText } from "@/lib/scope";
 import type { Job, Property, VerifyReport } from "@/lib/types";
 
@@ -10,79 +12,132 @@ function tooltip(p: Property): string {
   return "A concrete counterexample that reproduces as a Foundry test.";
 }
 
+const ORDER = { VIOLATED: 0, UNKNOWN: 1, PROVEN: 2 } as const;
+
 function PropertyRow({ p }: { p: Property }) {
   const [open, setOpen] = useState(p.outcome === "VIOLATED");
   return (
-    <div className="border-t border-slate-100 py-3">
-      <button className="flex w-full items-start gap-3 text-left" onClick={() => setOpen(!open)}>
-        <Badge value={p.outcome} title={tooltip(p)} />
-        <div className="flex-1">
-          <div className="font-mono text-sm">{p.id}{p.economic && <span className="ml-2 text-xs text-violet-700">economic</span>}</div>
-          <div className="text-sm text-slate-600">{p.statement}</div>
-        </div>
-        <span className="text-xs text-slate-400">{p.checker ?? ""}</span>
+    <li className="border-b border-line last:border-0">
+      <button className="flex w-full items-start gap-4 px-7 py-4 text-left hover:bg-canvas" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="w-24 shrink-0 pt-0.5"><Badge value={p.outcome} title={tooltip(p)} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-mono text-sm">{p.id}{p.economic && <span className="ml-2 rounded bg-canvas px-1.5 py-0.5 font-sans text-[11px] text-muted">economic</span>}</span>
+          <span className="mt-1 block text-[15px] text-muted">{p.statement}</span>
+        </span>
+        <span className="shrink-0 text-xs text-faint">{p.checker ?? ""}</span>
+        <Icon name="chevron" className={`size-5 shrink-0 text-faint transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="mt-2 ml-20 text-sm space-y-2">
-          {p.detail && <p className="text-slate-600">{p.detail}</p>}
-          {p.outcome === "PROVEN" && <pre className="whitespace-pre-wrap rounded bg-emerald-50 p-2 text-xs">{scopeText(p.scope)}</pre>}
+        <div className="space-y-3 pb-5 pl-[9.75rem] pr-7 text-sm">
+          {p.detail && <p className="text-muted">{p.detail}</p>}
+          {p.outcome === "PROVEN" && <pre className="whitespace-pre-wrap rounded-md bg-good-bg p-3 text-xs text-good">{scopeText(p.scope)}</pre>}
+          {p.outcome === "UNKNOWN" && <p className="text-warn">Not established ({p.unknown_reason ?? "unknown"}). Never treated as safe.</p>}
           {p.poc_steps.length > 0 && (
             <div>
-              <div className="font-medium mb-1">Attack trace ({p.poc_steps.length} steps)</div>
-              <ol className="list-decimal pl-5 space-y-1">
+              <div className="mb-2 font-medium">Attack trace ({p.poc_steps.length} steps)</div>
+              <ol className="list-decimal space-y-2 pl-5">
                 {p.poc_steps.map((s, i) => (
-                  <li key={i}><span>{s.english}</span><div className="font-mono text-xs text-slate-400 break-all">{s.call}</div></li>
+                  <li key={i}><span>{s.english}</span><div className="break-all font-mono text-xs text-faint">{s.call}</div></li>
                 ))}
               </ol>
             </div>
           )}
         </div>
       )}
-    </div>
+    </li>
   );
 }
 
-function Report({ id, r, index }: { id: string; r: VerifyReport; index: number }) {
-  const counts = { PROVEN: 0, VIOLATED: 0, UNKNOWN: 0 } as Record<string, number>;
-  r.properties.filter((p) => p.applies).forEach((p) => (counts[p.outcome] += 1));
-  const base = `/api/api/v1/jobs/${id}`;
+function fmtTime(s: string | null | undefined): string {
+  if (!s) return "–";
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? s : d.toISOString().replace("T", " ").slice(0, 19) + " UTC";
+}
+
+function Overview({ job, r, base, index, show }: { job: Job; r: VerifyReport; base: string; index: number; show: () => void }) {
+  const applicable = r.properties.filter((p) => p.applies);
+  const n = (o: Property["outcome"]) => applicable.filter((p) => p.outcome === o).length;
+  const attention = applicable.filter((p) => p.outcome !== "PROVEN").sort((a, b) => ORDER[a.outcome] - ORDER[b.outcome]);
   return (
     <>
-      <Card title={`${r.project} · ${r.fixture}`} right={
-        <div className="flex gap-2">
-          {r.poc_source && <a className={btnGhost} href={`${base}/poc?index=${index}`}>Download PoC</a>}
-          {(["html", "md", "sarif", "json"] as const).map((f) => (
-            <a key={f} className={btnGhost} href={`${base}/report?format=${f}&index=${index}`} target="_blank" rel="noreferrer">{f.toUpperCase()}</a>
-          ))}
-        </div>}>
-        <div className="flex gap-4 text-sm mb-2">
-          {Object.entries(counts).map(([k, v]) => <span key={k}><Badge value={k} /> {v}</span>)}
-          <span className="text-slate-500">{r.seconds.toFixed(0)} s · ${r.cost_usd}</span>
-        </div>
-        {r.properties.filter((p) => p.applies).map((p) => <PropertyRow key={p.id} p={p} />)}
-        {r.properties.some((p) => !p.applies) && (
-          <p className="text-xs text-slate-500 mt-3">Not checked (template does not apply): {r.properties.filter((p) => !p.applies).map((p) => p.id).join(", ")}</p>
-        )}
-      </Card>
-      {r.fix && (
-        <Card title="Fix">
-          <p className="text-sm mb-2">{r.fix.explanation}</p>
-          <ul className="text-sm mb-3 space-y-0.5">
-            <li>Applied: <b>{r.fix.applied ? "yes" : "no"}</b> · compiles: <b>{r.fix.compiles ? "yes" : "no"}</b> · PoC passes on the fixed code: <b>{r.fix.poc_passes ? "yes" : "no"}</b></li>
-            <li>Re-check of <span className="font-mono">{r.fix.finding}</span>: {r.fix.recheck_outcome ? <Badge value={r.fix.recheck_outcome} /> : "not run"} <span className="text-slate-600">{r.fix.recheck_detail}</span></li>
-            <li>{r.fix.verified ? <b className="text-emerald-700">Fix PROVEN within the re-check&apos;s scope.</b> : <b className="text-amber-700">Fix not proven: the PoC no longer works, but that is evidence, not a proof.</b>}</li>
-            {r.fix.error && <li className="text-red-700">{r.fix.error}</li>}
-          </ul>
-          <pre className="overflow-x-auto rounded bg-slate-900 p-3 text-xs text-slate-100">{r.fix.diff}</pre>
-        </Card>
-      )}
+      <div className="grid grid-cols-1 xl:grid-cols-[1.1fr_1fr]">
+        <Panel title="Info" className="xl:border-r">
+          <Info rows={[
+            ["Project", <span key="p" className="font-mono text-sm">{r.project}</span>],
+            ["Fixture", <span key="f" className="font-mono text-sm">{r.fixture}</span>],
+            ["Job", <span key="j" className="font-mono text-sm">{job.id.slice(0, 18)}</span>],
+            ["Finished", fmtTime(job.finished_at)],
+            ["Duration", `${r.seconds.toFixed(0)} s`],
+            ["Cost", `$${r.cost_usd}`],
+          ]} />
+          <div className="mt-7 flex flex-wrap gap-2">
+            {r.poc_source && <a className={btnGhost} href={`${base}/poc?index=${index}`}><Icon name="download" className="size-4" />PoC test</a>}
+            {(["html", "sarif", "json", "md"] as const).map((f) => (
+              <a key={f} className={btnGhost} href={`${base}/report?format=${f}&index=${index}`} target="_blank" rel="noreferrer">{f}</a>
+            ))}
+          </div>
+        </Panel>
+        <Panel title="Proven">
+          <Gauge value={n("PROVEN")} total={applicable.length} label="Properties proven" sub="within scope" />
+        </Panel>
+      </div>
+      <div className="grid grid-cols-1 xl:grid-cols-[1.1fr_1fr]">
+        <Panel title="Verdicts" className="xl:border-r">
+          <div className="space-y-5">
+            <Meter label="Violated (reproducing exploit)" value={n("VIOLATED")} max={applicable.length} tone="bad" />
+            <Meter label="Unknown (never treated as safe)" value={n("UNKNOWN")} max={applicable.length} tone="warn" />
+            <Meter label="Proven (within scope)" value={n("PROVEN")} max={applicable.length} tone="good" />
+          </div>
+          {r.properties.some((p) => !p.applies) && (
+            <p className="mt-5 text-xs text-muted">Not checked (template does not apply): {r.properties.filter((p) => !p.applies).map((p) => p.id).join(", ")}</p>
+          )}
+        </Panel>
+        <Panel title="Needs attention" right={attention.length > 0 && <button className="text-sm text-muted underline hover:text-text" onClick={show}>All properties</button>}>
+          {attention.length === 0 ? <p className="text-sm text-muted">Every applicable property is proven within its scope.</p> : (
+            <ul className="space-y-3">
+              {attention.slice(0, 5).map((p) => (
+                <li key={p.id} className="flex items-start gap-3">
+                  <span className="w-24 shrink-0"><Badge value={p.outcome} title={tooltip(p)} /></span>
+                  <span className="min-w-0"><span className="block truncate font-mono text-sm">{p.id}</span><span className="block truncate text-sm text-muted">{p.statement}</span></span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
     </>
   );
 }
 
+function Fix({ f }: { f: NonNullable<VerifyReport["fix"]> }) {
+  const yes = (b: boolean) => <b className={b ? "text-good" : "text-bad"}>{b ? "yes" : "no"}</b>;
+  return (
+    <Panel title="Suggested fix">
+      <p className="mb-5 text-[15px]">{f.explanation}</p>
+      <Info rows={[
+        ["Applied", yes(f.applied)],
+        ["Compiles", yes(f.compiles)],
+        ["PoC still passes", <b key="poc" className={f.poc_passes ? "text-bad" : "text-good"}>{f.poc_passes ? "yes (exploit still works)" : "no"}</b>],
+        ["Re-check", <span key="rc">{f.recheck_outcome ? <Badge value={f.recheck_outcome} /> : "not run"} <span className="text-muted">{f.recheck_detail}</span></span>],
+      ]} />
+      <div className="my-5">
+        {f.verified ? <Notice>Fix <b>PROVEN</b> within the re-check&apos;s scope.</Notice>
+          : <Notice kind="warn">Fix not proven: the PoC no longer works, but that is evidence, not a proof.</Notice>}
+        {f.error && <Notice kind="error">{f.error}</Notice>}
+      </div>
+      <pre className="overflow-x-auto rounded-lg bg-ink p-4 text-xs leading-relaxed text-white/90">{f.diff}</pre>
+    </Panel>
+  );
+}
+
+type Tab = "overview" | "properties" | "fix";
+
 export default function ScanView({ id }: { id: string }) {
   const [job, setJob] = useState<Job | null>(null);
   const [err, setErr] = useState("");
+  const [tab, setTab] = useState<Tab>("overview");
+  const [index, setIndex] = useState(0);
+
   useEffect(() => {
     let stop = false;
     async function tick() {
@@ -97,14 +152,31 @@ export default function ScanView({ id }: { id: string }) {
     return () => { stop = true; };
   }, [id]);
 
-  const reports = (job?.result?.reports ?? []) as VerifyReport[];
+  if (err) return <div className="p-7"><Notice kind="error">{err}</Notice></div>;
+  if (!job) return <EmptyPane title="Loading scan…" />;
+  if (job.status === "failed") return <div className="p-7"><Notice kind="error"><b>Scan failed.</b> {job.error}</Notice></div>;
+  if (job.status !== "done") {
+    return <EmptyPane title={job.status === "queued" ? "Queued" : "Scanning…"}>This pane refreshes every 3 s. Symbolic checks can take minutes.</EmptyPane>;
+  }
+
+  const reports = (job.result?.reports ?? []) as VerifyReport[];
+  const r = reports[Math.min(index, reports.length - 1)];
+  if (!r) return <EmptyPane title="No reports">The scan finished without producing a report.</EmptyPane>;
+  const applicable = r.properties.filter((p) => p.applies).sort((a, b) => ORDER[a.outcome] - ORDER[b.outcome]);
+  const tabs: [Tab, string, number?][] = [["overview", "Overview"], ["properties", "Properties", applicable.length]];
+  if (r.fix) tabs.push(["fix", "Fix"]);
+  const base = `/api/api/v1/jobs/${id}`;
+
   return (
     <>
-      <H1>Scan <span className="font-mono text-lg">{id.slice(0, 12)}</span> {job && <Badge value={job.status} />}</H1>
-      {err && <Notice kind="error">{err}</Notice>}
-      {job?.status === "failed" && <Notice kind="error">{job.error}</Notice>}
-      {(job?.status === "queued" || job?.status === "running") && <Notice>Scanning… this page refreshes every 3 s. Halmos can take minutes.</Notice>}
-      {reports.map((r, i) => <Report key={i} id={id} r={r} index={i} />)}
+      <Tabs tabs={tabs} value={tab} onChange={setTab} right={reports.length > 1 && (
+        <select aria-label="Report" value={index} onChange={(e) => setIndex(Number(e.target.value))} className="rounded-md border border-line bg-panel px-2 py-1.5 text-sm">
+          {reports.map((x, i) => <option key={i} value={i}>{x.fixture}</option>)}
+        </select>
+      )} />
+      {tab === "overview" && <Overview job={job} r={r} base={base} index={index} show={() => setTab("properties")} />}
+      {tab === "properties" && <ul>{applicable.map((p) => <PropertyRow key={p.id} p={p} />)}</ul>}
+      {tab === "fix" && r.fix && <Fix f={r.fix} />}
     </>
   );
 }

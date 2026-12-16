@@ -1,43 +1,38 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Sidebar, { type NavItem } from "@/components/sidebar";
 import { currentUser } from "@/lib/auth";
 import { hasRole, type Role } from "@/lib/session";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "QEDRA", description: "Verify and Guard" };
 
-const NAV: [string, string, Role | null][] = [
-  ["/", "Overview", null],
-  ["/scans", "Scans", "viewer"],
-  ["/policy", "Policy editor", "policy_editor"],
-  ["/approvals", "Approvals", "approver"],
-  ["/decisions", "Decision feed", "auditor"],
-  ["/audit", "Audit log", "auditor"],
+const NAV: (NavItem & { role: Role | null; addRole?: Role })[] = [
+  { href: "/", label: "Overview", icon: "overview", role: null },
+  { href: "/scans", label: "Scans", icon: "scans", role: "viewer", add: { href: "/scans", label: "New scan" }, addRole: "scanner" },
+  { href: "/approvals", label: "Approvals", icon: "approvals", role: "approver" },
+  { href: "/decisions", label: "Decision feed", icon: "decisions", role: "auditor" },
+  { href: "/policy", label: "Policy editor", icon: "policy", role: "policy_editor" },
+  { href: "/audit", label: "Audit log", icon: "audit", role: "auditor" },
 ];
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
+  const items: NavItem[] = user
+    ? NAV.filter((n) => n.role === null || hasRole(user, n.role)).map(({ href, label, icon, add, addRole }) => ({
+        href, label, icon, add: add && addRole && hasRole(user, addRole) ? add : undefined,
+      }))
+    : [];
   return (
     <html lang="en">
       <body className="min-h-screen">
-        <div className="flex min-h-screen">
-          <nav className="w-56 shrink-0 bg-slate-900 text-slate-200 p-4 space-y-1">
-            <div className="text-lg font-semibold tracking-wide text-white mb-4">QEDRA</div>
-            {user &&
-              NAV.filter(([, , role]) => role === null || hasRole(user, role)).map(([href, label]) => (
-                <Link key={href} href={href} className="block rounded px-2 py-1.5 text-sm hover:bg-slate-800">
-                  {label}
-                </Link>
-              ))}
-            {user && (
-              <form method="post" action="/auth/logout" className="pt-6 text-xs text-slate-400">
-                <div>Signed in as {user.id}</div>
-                <button type="submit" className="mt-1 underline hover:text-white">Sign out</button>
-              </form>
-            )}
-          </nav>
-          <main className="flex-1 p-8 max-w-6xl">{children}</main>
-        </div>
+        {user ? (
+          <div className="flex min-h-screen">
+            <Sidebar items={items} user={{ id: user.id, name: user.name, roles: user.roles }} approver={hasRole(user, "approver")} />
+            <main className="min-w-0 flex-1">{children}</main>
+          </div>
+        ) : (
+          <main className="grid min-h-screen place-items-center bg-ink p-6">{children}</main>
+        )}
       </body>
     </html>
   );

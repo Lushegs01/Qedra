@@ -44,7 +44,7 @@ export default function AuditView() {
     <>
       {err && <Notice kind="error">{err}</Notice>}
       <Card title="Tamper check" right={<button className={btn} onClick={verify}>Verify hash chain</button>}>
-        {!check && <p className="text-sm text-slate-500">Recomputes every entry&apos;s hash and link on the server. Record the head hash elsewhere to detect truncation later.</p>}
+        {!check && <p className="text-sm text-muted">Recomputes every entry&apos;s hash and link on the server. Record the head hash elsewhere to detect truncation later.</p>}
         {check?.ok && <Notice kind="info">Chain intact. Head hash <span className="font-mono">{check.head}</span></Notice>}
         {check && !check.ok && (
           <Notice kind="error">
@@ -61,19 +61,19 @@ export default function AuditView() {
           <button className={btnGhost} disabled={!rows.length} onClick={() => download("csv")}>Export CSV</button>
         </div>}>
         <table className="w-full text-sm">
-          <thead className="text-left text-slate-500"><tr><th className="py-1 w-16">#</th><th className="w-48">Time (UTC)</th><th className="w-36">Kind</th><th>Detail</th><th className="w-28">Hash</th></tr></thead>
+          <thead className="text-left text-muted"><tr><th className="py-1 w-16">#</th><th className="w-48">Time (UTC)</th><th className="w-36">Kind</th><th>Detail</th><th className="w-28">Hash</th></tr></thead>
           <tbody>
             {rows.map((e) => (
               <Fragment key={e.seq}>
-                <tr className="border-t border-slate-100 align-top cursor-pointer hover:bg-slate-50" onClick={() => setOpen(open === e.seq ? null : e.seq)}>
-                  <td className="py-1.5 font-mono text-slate-400">{e.seq}</td>
+                <tr className="border-t border-line align-top cursor-pointer hover:bg-canvas" onClick={() => setOpen(open === e.seq ? null : e.seq)}>
+                  <td className="py-1.5 font-mono text-faint">{e.seq}</td>
                   <td className="font-mono text-xs">{when(e.at_us)}</td>
                   <td className="text-xs">{e.kind}</td>
                   <td>{describe(e)}</td>
-                  <td className="font-mono text-xs text-slate-400">{e.hash.slice(0, 10)}</td>
+                  <td className="font-mono text-xs text-faint">{e.hash.slice(0, 10)}</td>
                 </tr>
                 {open === e.seq && (
-                  <tr><td colSpan={5}><pre className="overflow-x-auto rounded bg-slate-50 p-2 text-xs">{JSON.stringify(e, null, 2)}</pre></td></tr>
+                  <tr><td colSpan={5}><pre className="overflow-x-auto rounded bg-canvas p-2 text-xs">{JSON.stringify(e, null, 2)}</pre></td></tr>
                 )}
               </Fragment>
             ))}

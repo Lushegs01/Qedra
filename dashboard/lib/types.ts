@@ -19,3 +19,5 @@ export type Job = {
   id: string; kind: string; status: "queued" | "running" | "done" | "failed"; params: Record<string, unknown>;
   result: Record<string, unknown> | null; error: string | null; created_at: string; finished_at: string | null;
 };
+/** A job as the list endpoint returns it: no result, but a verdict summary for finished scans. */
+export type JobRow = Omit<Job, "result"> & { summary?: { PROVEN: number; VIOLATED: number; UNKNOWN: number } | null };

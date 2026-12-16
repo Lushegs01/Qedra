@@ -132,3 +132,22 @@ def test_policy_runner_rejects_a_policy_for_an_unknown_tool() -> None:
     body = {**_payout("naive.plx"), "source": 'policy p for tool "nope" {\n  allow when true\n}'}
     with pytest.raises(ValueError, match="nope"):
         policy_runner(body)
+
+
+def test_job_list_carries_a_verdict_summary_but_not_the_result(tmp_path: Path) -> None:
+    report = {"properties": [{"outcome": "PROVEN", "applies": True}, {"outcome": "VIOLATED", "applies": True},
+                             {"outcome": "UNKNOWN", "applies": False}]}  # fmt: skip
+    q = JobQueue(
+        make_engine(f"sqlite:///{tmp_path / 'jobs.db'}"),
+        {"scan": lambda _: {"reports": [report, report]}, "x": lambda _: {}},
+    )
+    scan, other = q.submit("scan", {}), q.submit("x", {})
+    end = time.monotonic() + 10
+    while time.monotonic() < end and any(j["status"] != "done" for j in q.list()):
+        time.sleep(0.02)
+    by_id = {j["id"]: j for j in q.list()}
+    assert by_id[scan]["summary"] == {"PROVEN": 2, "VIOLATED": 2, "UNKNOWN": 0}
+    assert by_id[scan]["result"] is None
+    assert by_id[other]["summary"] is None
+    assert "summary" not in (q.get(scan) or {})
+    q.shutdown()

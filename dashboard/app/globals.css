@@ -1,4 +1,31 @@
 @import "tailwindcss";
 
+/* Design tokens: a near-black sidebar, a deep forest green for selection, one lime accent for the primary action,
+   and three status colours that mean the same thing everywhere (green proven/allow, red violated/deny,
+   amber unknown/hold). Secondary text is kept at 4.5:1 or better on white. */
+@theme {
+  --color-ink: #070d0b;
+  --color-ink-2: #121a17;
+  --color-forest: #183530;
+  --color-forest-2: #22463f;
+  --color-lime: #c8f366;
+  --color-lime-2: #b6e64c;
+  --color-canvas: #f4f6f4;
+  --color-panel: #ffffff;
+  --color-line: #e3e8e5;
+  --color-text: #0e1714;
+  --color-muted: #56625d;
+  --color-faint: #7a8680;
+  --color-good: #1d7a4c;
+  --color-good-bg: #e3f4ea;
+  --color-bad: #c03a2b;
+  --color-bad-bg: #fbe7e4;
+  --color-warn: #9a5b00;
+  --color-warn-bg: #fdf0d9;
+  --color-chart: #2f6b5c;
+  --font-sans: "Inter", "SF Pro Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
 :root { color-scheme: light; }
-body { @apply bg-slate-50 text-slate-900 antialiased; }
+body { @apply bg-canvas text-text antialiased; font-feature-settings: "tnum" 1, "cv11" 1; }
+:focus-visible { outline: 2px solid var(--color-forest); outline-offset: 2px; }
