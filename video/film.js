@@ -704,8 +704,9 @@ const BED = [
   { kind: "outro", a: SC.s11.a, b: END },
 ];
 const CUT = [
-  [SC.s1.a, SC.s1.a + 6.0], [SC.s2.a, SC.s2.a + 3.5], [SC.s3.a, SC.s3.a + 2.9], [SC.s7.a, SC.s7.a + 7.6],
-  [SC.s10.a, SC.s10.a + SC.s10.d], [SC.s11.a, END],
+  // cuts land after each scene's colour wipe, so nothing shows the black behind it
+  [SC.s1.a, SC.s1.a + 6.0], [SC.s2.a, SC.s2.a + 3.5], [SC.s3.a, SC.s3.a + 2.9], [SC.s7.a + 0.5, SC.s7.a + 7.6],
+  [SC.s10.a + 0.45, SC.s10.a + SC.s10.d], [SC.s11.a, END],
 ];
 window.FILM = { renderAt, END, W, H, CUES: CUES.sort((a, b) => a.t - b.t), VO: place(VO_AT), VO_CUT: place(VO_CUT), BED, CUT, SC };
 document.fonts.ready.then(() => document.fonts.load('500 16px "IBM Plex Mono"')).then(() => { renderAt(+(Q.get("t") ?? 0)); window.READY = true; });

@@ -18,7 +18,8 @@ const VODIR = path.resolve(arg("vo", path.join(OUT, "vo")));
 const NAME = arg("name", `qedra-film-${FMT === "v" ? "9x16" : "16x9"}${CUTDOWN ? "-30s" : ""}${DPR > 1 ? "-4k" : ""}`);
 const FPS = 60, WORKERS = +(process.env.WORKERS || 4);
 const VW = FMT === "v" ? 1080 : 1920, VH = FMT === "v" ? 1920 : 1080;
-const ENC = ["-c:v", "libx264", "-preset", "slow", "-tune", "animation", "-crf", DPR > 1 ? "16" : "14", "-pix_fmt", "yuv420p",
+// at 4K each encoder keeps a short lookahead and few threads, so that 3 workers fit in 16 GB
+const ENC = ["-c:v", "libx264", "-preset", DPR > 1 ? "medium" : "slow", ...(DPR > 1 ? ["-threads", "3", "-x264-params", "rc-lookahead=20"] : []), "-tune", "animation", "-crf", DPR > 1 ? "16" : "14", "-pix_fmt", "yuv420p",
   "-profile:v", "high", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"];
 const tmp = path.join(OUT, `tmp-${NAME}`);
 fs.mkdirSync(tmp, { recursive: true });

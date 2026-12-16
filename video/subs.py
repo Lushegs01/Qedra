@@ -16,17 +16,27 @@ from pathlib import Path
 FIX = {"Kedra": "Qedra", "Kedra.": "Qedra.", "Kedra,": "Qedra,"}
 
 
+WEAK = {"a", "an", "and", "the", "to", "on", "of", "in", "for", "with", "its", "it", "is", "be", "can", "from"}
+
+
 def chunks(words: list[dict], limit: int) -> list[tuple[float, float, str]]:
+    """Single-line captions that break at punctuation, and never end on a small word when a break is forced."""
     out, cur = [], []
     for k, w in enumerate(words):
         cur.append(w)
         text = " ".join(x["w"] for x in cur)
         nxt = words[k + 1]["w"] if k + 1 < len(words) else ""
         stop = re.search(r"[.,:;?!]$", w["w"]) and len(text) >= 12
-        if stop or not nxt or len(text) + 1 + len(nxt) > limit:
-            out.append((cur[0]["s"], cur[-1]["e"], text))
+        if stop or not nxt:
+            out.append(cur)
             cur = []
-    return out
+        elif len(text) + 1 + len(nxt) > limit:
+            keep = len(cur)
+            while keep > 2 and cur[keep - 1]["w"].lower() in WEAK:
+                keep -= 1
+            out.append(cur[:keep])
+            cur = cur[keep:]
+    return [(c[0]["s"], c[-1]["e"], " ".join(x["w"] for x in c)) for c in out]
 
 
 def ts(t: float, srt: bool) -> str:
