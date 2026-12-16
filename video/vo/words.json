@@ -1,0 +1,1393 @@
+{
+ "01a": {
+  "prompt": "An AI agent receives an instruction. It looks legitimate. It sounds urgent.",
+  "dur": 6,
+  "words": [
+   {
+    "text": "An",
+    "type": "word",
+    "start": 0,
+    "end": 0.18
+   },
+   {
+    "text": "AI",
+    "type": "word",
+    "start": 0.24,
+    "end": 0.48
+   },
+   {
+    "text": "agent",
+    "type": "word",
+    "start": 0.64,
+    "end": 1.2
+   },
+   {
+    "text": "receives",
+    "type": "word",
+    "start": 1.28,
+    "end": 1.68
+   },
+   {
+    "text": "an",
+    "type": "word",
+    "start": 1.76,
+    "end": 1.84
+   },
+   {
+    "text": "instruction.",
+    "type": "word",
+    "start": 2.2,
+    "end": 2.8
+   },
+   {
+    "text": "It",
+    "type": "word",
+    "start": 3.04,
+    "end": 3.2
+   },
+   {
+    "text": "looks",
+    "type": "word",
+    "start": 3.32,
+    "end": 3.44
+   },
+   {
+    "text": "legitimate.",
+    "type": "word",
+    "start": 3.56,
+    "end": 4.36
+   },
+   {
+    "text": "It",
+    "type": "word",
+    "start": 4.56,
+    "end": 4.72
+   },
+   {
+    "text": "sounds",
+    "type": "word",
+    "start": 4.8,
+    "end": 5.12
+   },
+   {
+    "text": "urgent.",
+    "type": "word",
+    "start": 5.2,
+    "end": 6.08
+   }
+  ]
+ },
+ "01b": {
+  "prompt": "An AI agent receives an instruction. It looks legitimate. It sounds urgent.",
+  "dur": 6,
+  "words": [
+   {
+    "text": "An",
+    "type": "word",
+    "start": 0,
+    "end": 0.12
+   },
+   {
+    "text": "AI",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.48
+   },
+   {
+    "text": "agent",
+    "type": "word",
+    "start": 0.64,
+    "end": 1.2
+   },
+   {
+    "text": "receives",
+    "type": "word",
+    "start": 1.28,
+    "end": 1.68
+   },
+   {
+    "text": "an",
+    "type": "word",
+    "start": 1.72,
+    "end": 1.76
+   },
+   {
+    "text": "instruction.",
+    "type": "word",
+    "start": 1.84,
+    "end": 2.56
+   },
+   {
+    "text": "It",
+    "type": "word",
+    "start": 3.04,
+    "end": 3.2
+   },
+   {
+    "text": "looks",
+    "type": "word",
+    "start": 3.32,
+    "end": 3.44
+   },
+   {
+    "text": "legitimate.",
+    "type": "word",
+    "start": 3.56,
+    "end": 4.36
+   },
+   {
+    "text": "It",
+    "type": "word",
+    "start": 4.56,
+    "end": 4.72
+   },
+   {
+    "text": "sounds",
+    "type": "word",
+    "start": 4.8,
+    "end": 5.12
+   },
+   {
+    "text": "urgent.",
+    "type": "word",
+    "start": 5.28,
+    "end": 6.08
+   }
+  ]
+ },
+ "02a": {
+  "prompt": "But an instruction is not authorization.",
+  "dur": 3.12,
+  "words": [
+   {
+    "text": "But",
+    "type": "word",
+    "start": 0,
+    "end": 0.24
+   },
+   {
+    "text": "an",
+    "type": "word",
+    "start": 0.32,
+    "end": 0.4
+   },
+   {
+    "text": "instruction",
+    "type": "word",
+    "start": 0.48,
+    "end": 1.2
+   },
+   {
+    "text": "is",
+    "type": "word",
+    "start": 1.36,
+    "end": 1.52
+   },
+   {
+    "text": "not",
+    "type": "word",
+    "start": 1.6,
+    "end": 1.92
+   },
+   {
+    "text": "authorization.",
+    "type": "word",
+    "start": 2,
+    "end": 3.2
+   }
+  ]
+ },
+ "02b": {
+  "prompt": "But an instruction is not authorization.",
+  "dur": 3.36,
+  "words": [
+   {
+    "text": "But",
+    "type": "word",
+    "start": 0,
+    "end": 0.2
+   },
+   {
+    "text": "an",
+    "type": "word",
+    "start": 0.24,
+    "end": 0.44
+   },
+   {
+    "text": "instruction",
+    "type": "word",
+    "start": 0.48,
+    "end": 1.28
+   },
+   {
+    "text": "is",
+    "type": "word",
+    "start": 1.44,
+    "end": 1.6
+   },
+   {
+    "text": "not",
+    "type": "word",
+    "start": 1.68,
+    "end": 2
+   },
+   {
+    "text": "authorization.",
+    "type": "word",
+    "start": 2.08,
+    "end": 3.36
+   }
+  ]
+ },
+ "03a": {
+  "prompt": "Before the action executes, Kedra evaluates the decision. If it violates the enforced policy, it is denied.",
+  "dur": 7.68,
+  "words": [
+   {
+    "text": "Before",
+    "type": "word",
+    "start": 0,
+    "end": 0.4
+   },
+   {
+    "text": "the",
+    "type": "word",
+    "start": 0.44,
+    "end": 0.48
+   },
+   {
+    "text": "action",
+    "type": "word",
+    "start": 0.56,
+    "end": 0.88
+   },
+   {
+    "text": "executes,",
+    "type": "word",
+    "start": 0.96,
+    "end": 1.92
+   },
+   {
+    "text": "Kedra",
+    "type": "word",
+    "start": 1.96,
+    "end": 2.4
+   },
+   {
+    "text": "evaluates",
+    "type": "word",
+    "start": 2.6,
+    "end": 3.12
+   },
+   {
+    "text": "the",
+    "type": "word",
+    "start": 3.16,
+    "end": 3.2
+   },
+   {
+    "text": "decision.",
+    "type": "word",
+    "start": 3.28,
+    "end": 3.84
+   },
+   {
+    "text": "If",
+    "type": "word",
+    "start": 4.24,
+    "end": 4.4
+   },
+   {
+    "text": "it",
+    "type": "word",
+    "start": 4.44,
+    "end": 4.48
+   },
+   {
+    "text": "violates",
+    "type": "word",
+    "start": 4.64,
+    "end": 5.12
+   },
+   {
+    "text": "the",
+    "type": "word",
+    "start": 5.16,
+    "end": 5.2
+   },
+   {
+    "text": "enforced",
+    "type": "word",
+    "start": 5.32,
+    "end": 5.68
+   },
+   {
+    "text": "policy,",
+    "type": "word",
+    "start": 5.76,
+    "end": 6.56
+   },
+   {
+    "text": "it",
+    "type": "word",
+    "start": 6.6,
+    "end": 6.64
+   },
+   {
+    "text": "is",
+    "type": "word",
+    "start": 6.72,
+    "end": 6.8
+   },
+   {
+    "text": "denied.",
+    "type": "word",
+    "start": 6.88,
+    "end": 7.76
+   }
+  ]
+ },
+ "03b": {
+  "prompt": "Before the action executes, Kedra evaluates the decision. If it violates the enforced policy, it is denied.",
+  "dur": 7.68,
+  "words": [
+   {
+    "text": "Before",
+    "type": "word",
+    "start": 0,
+    "end": 0.4
+   },
+   {
+    "text": "the",
+    "type": "word",
+    "start": 0.44,
+    "end": 0.48
+   },
+   {
+    "text": "action",
+    "type": "word",
+    "start": 0.64,
+    "end": 0.96
+   },
+   {
+    "text": "executes,",
+    "type": "word",
+    "start": 1.04,
+    "end": 1.92
+   },
+   {
+    "text": "Kedra",
+    "type": "word",
+    "start": 2,
+    "end": 2.4
+   },
+   {
+    "text": "evaluates",
+    "type": "word",
+    "start": 2.6,
+    "end": 3.12
+   },
+   {
+    "text": "the",
+    "type": "word",
+    "start": 3.2,
+    "end": 3.28
+   },
+   {
+    "text": "decision.",
+    "type": "word",
+    "start": 3.56,
+    "end": 4.04
+   },
+   {
+    "text": "If",
+    "type": "word",
+    "start": 4.24,
+    "end": 4.4
+   },
+   {
+    "text": "it",
+    "type": "word",
+    "start": 4.44,
+    "end": 4.48
+   },
+   {
+    "text": "violates",
+    "type": "word",
+    "start": 4.64,
+    "end": 5.12
+   },
+   {
+    "text": "the",
+    "type": "word",
+    "start": 5.16,
+    "end": 5.2
+   },
+   {
+    "text": "enforced",
+    "type": "word",
+    "start": 5.32,
+    "end": 5.68
+   },
+   {
+    "text": "policy,",
+    "type": "word",
+    "start": 5.76,
+    "end": 6.56
+   },
+   {
+    "text": "it",
+    "type": "word",
+    "start": 6.6,
+    "end": 6.64
+   },
+   {
+    "text": "is",
+    "type": "word",
+    "start": 6.72,
+    "end": 6.8
+   },
+   {
+    "text": "denied.",
+    "type": "word",
+    "start": 6.88,
+    "end": 7.76
+   }
+  ]
+ },
+ "04b": {
+  "prompt": "Meet Kedra. Security infrastructure for autonomous execution.",
+  "dur": 4.56,
+  "words": [
+   {
+    "text": "Meet",
+    "type": "word",
+    "start": 0,
+    "end": 0.32
+   },
+   {
+    "text": "Kedra.",
+    "type": "word",
+    "start": 0.4,
+    "end": 1.08
+   },
+   {
+    "text": "Security",
+    "type": "word",
+    "start": 1.28,
+    "end": 1.76
+   },
+   {
+    "text": "infrastructure",
+    "type": "word",
+    "start": 1.84,
+    "end": 2.64
+   },
+   {
+    "text": "for",
+    "type": "word",
+    "start": 2.72,
+    "end": 2.88
+   },
+   {
+    "text": "autonomous",
+    "type": "word",
+    "start": 2.96,
+    "end": 3.6
+   },
+   {
+    "text": "execution.",
+    "type": "word",
+    "start": 3.68,
+    "end": 4.64
+   }
+  ]
+ },
+ "05a": {
+  "prompt": "Every consequential action is evaluated against explicit security constraints before execution.",
+  "dur": 6.64,
+  "words": [
+   {
+    "text": "Every",
+    "type": "word",
+    "start": 0,
+    "end": 0.32
+   },
+   {
+    "text": "consequential",
+    "type": "word",
+    "start": 0.4,
+    "end": 1.12
+   },
+   {
+    "text": "action",
+    "type": "word",
+    "start": 1.2,
+    "end": 1.68
+   },
+   {
+    "text": "is",
+    "type": "word",
+    "start": 1.76,
+    "end": 1.92
+   },
+   {
+    "text": "evaluated",
+    "type": "word",
+    "start": 2.12,
+    "end": 2.72
+   },
+   {
+    "text": "against",
+    "type": "word",
+    "start": 2.8,
+    "end": 3.2
+   },
+   {
+    "text": "explicit",
+    "type": "word",
+    "start": 3.52,
+    "end": 3.84
+   },
+   {
+    "text": "security",
+    "type": "word",
+    "start": 3.92,
+    "end": 4.4
+   },
+   {
+    "text": "constraints",
+    "type": "word",
+    "start": 4.48,
+    "end": 5.12
+   },
+   {
+    "text": "before",
+    "type": "word",
+    "start": 5.2,
+    "end": 5.6
+   },
+   {
+    "text": "execution.",
+    "type": "word",
+    "start": 5.68,
+    "end": 6.72
+   }
+  ]
+ },
+ "05b": {
+  "prompt": "Every consequential action is evaluated against explicit security constraints before execution.",
+  "dur": 6.64,
+  "words": [
+   {
+    "text": "Every",
+    "type": "word",
+    "start": 0,
+    "end": 0.32
+   },
+   {
+    "text": "consequential",
+    "type": "word",
+    "start": 0.4,
+    "end": 1.12
+   },
+   {
+    "text": "action",
+    "type": "word",
+    "start": 1.2,
+    "end": 1.68
+   },
+   {
+    "text": "is",
+    "type": "word",
+    "start": 1.76,
+    "end": 1.92
+   },
+   {
+    "text": "evaluated",
+    "type": "word",
+    "start": 2.12,
+    "end": 2.72
+   },
+   {
+    "text": "against",
+    "type": "word",
+    "start": 2.8,
+    "end": 3.12
+   },
+   {
+    "text": "explicit",
+    "type": "word",
+    "start": 3.2,
+    "end": 3.84
+   },
+   {
+    "text": "security",
+    "type": "word",
+    "start": 3.92,
+    "end": 4.4
+   },
+   {
+    "text": "constraints",
+    "type": "word",
+    "start": 4.48,
+    "end": 5.12
+   },
+   {
+    "text": "before",
+    "type": "word",
+    "start": 5.2,
+    "end": 5.6
+   },
+   {
+    "text": "execution.",
+    "type": "word",
+    "start": 5.68,
+    "end": 6.72
+   }
+  ]
+ },
+ "06a": {
+  "prompt": "Because a policy can appear correct and still contain exploitable gaps. Kedra examines the constraints, exposes violations, and provides evidence for its decisions.",
+  "dur": 11.44,
+  "words": [
+   {
+    "text": "Because",
+    "type": "word",
+    "start": 0,
+    "end": 0.32
+   },
+   {
+    "text": "a",
+    "type": "word",
+    "start": 0.48,
+    "end": 0.56
+   },
+   {
+    "text": "policy",
+    "type": "word",
+    "start": 0.64,
+    "end": 1.04
+   },
+   {
+    "text": "can",
+    "type": "word",
+    "start": 1.12,
+    "end": 1.2
+   },
+   {
+    "text": "appear",
+    "type": "word",
+    "start": 1.4,
+    "end": 1.6
+   },
+   {
+    "text": "correct",
+    "type": "word",
+    "start": 1.88,
+    "end": 2.16
+   },
+   {
+    "text": "and",
+    "type": "word",
+    "start": 2.32,
+    "end": 2.56
+   },
+   {
+    "text": "still",
+    "type": "word",
+    "start": 2.72,
+    "end": 2.88
+   },
+   {
+    "text": "contain",
+    "type": "word",
+    "start": 2.96,
+    "end": 3.36
+   },
+   {
+    "text": "exploitable",
+    "type": "word",
+    "start": 3.56,
+    "end": 4.08
+   },
+   {
+    "text": "gaps.",
+    "type": "word",
+    "start": 4.16,
+    "end": 4.96
+   },
+   {
+    "text": "Kedra",
+    "type": "word",
+    "start": 5.28,
+    "end": 5.76
+   },
+   {
+    "text": "examines",
+    "type": "word",
+    "start": 5.96,
+    "end": 6.32
+   },
+   {
+    "text": "the",
+    "type": "word",
+    "start": 6.36,
+    "end": 6.4
+   },
+   {
+    "text": "constraints,",
+    "type": "word",
+    "start": 6.48,
+    "end": 7.36
+   },
+   {
+    "text": "exposes",
+    "type": "word",
+    "start": 7.44,
+    "end": 8
+   },
+   {
+    "text": "violations,",
+    "type": "word",
+    "start": 8.08,
+    "end": 9.04
+   },
+   {
+    "text": "and",
+    "type": "word",
+    "start": 9.12,
+    "end": 9.2
+   },
+   {
+    "text": "provides",
+    "type": "word",
+    "start": 9.28,
+    "end": 9.68
+   },
+   {
+    "text": "evidence",
+    "type": "word",
+    "start": 9.76,
+    "end": 10.24
+   },
+   {
+    "text": "for",
+    "type": "word",
+    "start": 10.28,
+    "end": 10.32
+   },
+   {
+    "text": "its",
+    "type": "word",
+    "start": 10.44,
+    "end": 10.56
+   },
+   {
+    "text": "decisions.",
+    "type": "word",
+    "start": 10.64,
+    "end": 11.52
+   }
+  ]
+ },
+ "06b": {
+  "prompt": "Because a policy can appear correct and still contain exploitable gaps. Kedra examines the constraints, exposes violations, and provides evidence for its decisions.",
+  "dur": 11.2,
+  "words": [
+   {
+    "text": "Because",
+    "type": "word",
+    "start": 0,
+    "end": 0.4
+   },
+   {
+    "text": "a",
+    "type": "word",
+    "start": 0.48,
+    "end": 0.56
+   },
+   {
+    "text": "policy",
+    "type": "word",
+    "start": 0.64,
+    "end": 1.04
+   },
+   {
+    "text": "can",
+    "type": "word",
+    "start": 1.12,
+    "end": 1.2
+   },
+   {
+    "text": "appear",
+    "type": "word",
+    "start": 1.4,
+    "end": 1.6
+   },
+   {
+    "text": "correct",
+    "type": "word",
+    "start": 1.88,
+    "end": 2.16
+   },
+   {
+    "text": "and",
+    "type": "word",
+    "start": 2.24,
+    "end": 2.48
+   },
+   {
+    "text": "still",
+    "type": "word",
+    "start": 2.64,
+    "end": 2.8
+   },
+   {
+    "text": "contain",
+    "type": "word",
+    "start": 2.88,
+    "end": 3.28
+   },
+   {
+    "text": "exploitable",
+    "type": "word",
+    "start": 3.48,
+    "end": 4
+   },
+   {
+    "text": "gaps.",
+    "type": "word",
+    "start": 4.08,
+    "end": 4.88
+   },
+   {
+    "text": "Kedra",
+    "type": "word",
+    "start": 5.2,
+    "end": 5.6
+   },
+   {
+    "text": "examines",
+    "type": "word",
+    "start": 5.68,
+    "end": 6.16
+   },
+   {
+    "text": "the",
+    "type": "word",
+    "start": 6.24,
+    "end": 6.32
+   },
+   {
+    "text": "constraints,",
+    "type": "word",
+    "start": 6.68,
+    "end": 7.2
+   },
+   {
+    "text": "exposes",
+    "type": "word",
+    "start": 7.28,
+    "end": 7.84
+   },
+   {
+    "text": "violations,",
+    "type": "word",
+    "start": 7.92,
+    "end": 8.8
+   },
+   {
+    "text": "and",
+    "type": "word",
+    "start": 8.88,
+    "end": 8.96
+   },
+   {
+    "text": "provides",
+    "type": "word",
+    "start": 9.04,
+    "end": 9.44
+   },
+   {
+    "text": "evidence",
+    "type": "word",
+    "start": 9.52,
+    "end": 10
+   },
+   {
+    "text": "for",
+    "type": "word",
+    "start": 10.08,
+    "end": 10.16
+   },
+   {
+    "text": "its",
+    "type": "word",
+    "start": 10.24,
+    "end": 10.32
+   },
+   {
+    "text": "decisions.",
+    "type": "word",
+    "start": 10.4,
+    "end": 11.28
+   }
+  ]
+ },
+ "07a": {
+  "prompt": "And when an action cannot be allowed on its own, it is held for human review.",
+  "dur": 4.96,
+  "words": [
+   {
+    "text": "And",
+    "type": "word",
+    "start": 0,
+    "end": 0.24
+   },
+   {
+    "text": "when",
+    "type": "word",
+    "start": 0.32,
+    "end": 0.4
+   },
+   {
+    "text": "an",
+    "type": "word",
+    "start": 0.48,
+    "end": 0.56
+   },
+   {
+    "text": "action",
+    "type": "word",
+    "start": 0.64,
+    "end": 0.96
+   },
+   {
+    "text": "cannot",
+    "type": "word",
+    "start": 1.12,
+    "end": 1.44
+   },
+   {
+    "text": "be",
+    "type": "word",
+    "start": 1.52,
+    "end": 1.56
+   },
+   {
+    "text": "allowed",
+    "type": "word",
+    "start": 1.6,
+    "end": 2
+   },
+   {
+    "text": "on",
+    "type": "word",
+    "start": 2.04,
+    "end": 2.08
+   },
+   {
+    "text": "its",
+    "type": "word",
+    "start": 2.16,
+    "end": 2.32
+   },
+   {
+    "text": "own,",
+    "type": "word",
+    "start": 2.4,
+    "end": 2.96
+   },
+   {
+    "text": "it",
+    "type": "word",
+    "start": 3.04,
+    "end": 3.12
+   },
+   {
+    "text": "is",
+    "type": "word",
+    "start": 3.2,
+    "end": 3.28
+   },
+   {
+    "text": "held",
+    "type": "word",
+    "start": 3.36,
+    "end": 3.68
+   },
+   {
+    "text": "for",
+    "type": "word",
+    "start": 3.76,
+    "end": 3.84
+   },
+   {
+    "text": "human",
+    "type": "word",
+    "start": 3.92,
+    "end": 4.24
+   },
+   {
+    "text": "review.",
+    "type": "word",
+    "start": 4.32,
+    "end": 5.04
+   }
+  ]
+ },
+ "11a": {
+  "prompt": "Trust execution to verification. Build with Kedra.",
+  "dur": 4.24,
+  "words": [
+   {
+    "text": "Trust",
+    "type": "word",
+    "start": 0,
+    "end": 0.32
+   },
+   {
+    "text": "execution",
+    "type": "word",
+    "start": 0.4,
+    "end": 1.2
+   },
+   {
+    "text": "to",
+    "type": "word",
+    "start": 1.28,
+    "end": 1.36
+   },
+   {
+    "text": "verification.",
+    "type": "word",
+    "start": 1.44,
+    "end": 2.56
+   },
+   {
+    "text": "Build",
+    "type": "word",
+    "start": 2.8,
+    "end": 3.12
+   },
+   {
+    "text": "with",
+    "type": "word",
+    "start": 3.28,
+    "end": 3.44
+   },
+   {
+    "text": "Kedra.",
+    "type": "word",
+    "start": 3.52,
+    "end": 4.32
+   }
+  ]
+ },
+ "04a": {
+  "prompt": "Meet Kedra. Security infrastructure for autonomous execution.",
+  "dur": 4.56,
+  "words": [
+   {
+    "text": "Meet",
+    "start": 0,
+    "end": 0.32
+   },
+   {
+    "text": "Kedra.",
+    "start": 0.48,
+    "end": 0.96
+   },
+   {
+    "text": "Security",
+    "start": 1.28,
+    "end": 1.76
+   },
+   {
+    "text": "infrastructure",
+    "start": 1.92,
+    "end": 2.64
+   },
+   {
+    "text": "for",
+    "start": 2.72,
+    "end": 2.88
+   },
+   {
+    "text": "autonomous",
+    "start": 2.96,
+    "end": 3.6
+   },
+   {
+    "text": "execution.",
+    "start": 3.68,
+    "end": 4.64
+   }
+  ]
+ },
+ "08a": {
+  "prompt": "The same commitment to evidence extends to smart contracts: expose the exploit, reproduce the failure, and test the fix.",
+  "dur": 8.32,
+  "words": [
+   {
+    "text": "The",
+    "type": "word",
+    "start": 0,
+    "end": 0.16
+   },
+   {
+    "text": "same",
+    "type": "word",
+    "start": 0.24,
+    "end": 0.4
+   },
+   {
+    "text": "commitment",
+    "type": "word",
+    "start": 0.48,
+    "end": 0.96
+   },
+   {
+    "text": "to",
+    "type": "word",
+    "start": 1.04,
+    "end": 1.12
+   },
+   {
+    "text": "evidence",
+    "type": "word",
+    "start": 1.2,
+    "end": 1.68
+   },
+   {
+    "text": "extends",
+    "type": "word",
+    "start": 1.96,
+    "end": 2.24
+   },
+   {
+    "text": "to",
+    "type": "word",
+    "start": 2.28,
+    "end": 2.32
+   },
+   {
+    "text": "smart",
+    "type": "word",
+    "start": 2.4,
+    "end": 2.72
+   },
+   {
+    "text": "contracts:",
+    "type": "word",
+    "start": 2.8,
+    "end": 3.84
+   },
+   {
+    "text": "expose",
+    "type": "word",
+    "start": 3.92,
+    "end": 4.4
+   },
+   {
+    "text": "the",
+    "type": "word",
+    "start": 4.48,
+    "end": 4.52
+   },
+   {
+    "text": "exploit,",
+    "type": "word",
+    "start": 4.56,
+    "end": 5.36
+   },
+   {
+    "text": "reproduce",
+    "type": "word",
+    "start": 5.44,
+    "end": 6
+   },
+   {
+    "text": "the",
+    "type": "word",
+    "start": 6.04,
+    "end": 6.08
+   },
+   {
+    "text": "failure,",
+    "type": "word",
+    "start": 6.16,
+    "end": 6.88
+   },
+   {
+    "text": "and",
+    "type": "word",
+    "start": 7,
+    "end": 7.12
+   },
+   {
+    "text": "test",
+    "type": "word",
+    "start": 7.28,
+    "end": 7.44
+   },
+   {
+    "text": "the",
+    "type": "word",
+    "start": 7.52,
+    "end": 7.6
+   },
+   {
+    "text": "fix.",
+    "type": "word",
+    "start": 7.68,
+    "end": 8.4
+   }
+  ]
+ },
+ "09a": {
+  "prompt": "Measured, not promised. From low-latency guard decisions to reproducible policy and contract verification results.",
+  "dur": 8.16,
+  "words": [
+   {
+    "text": "Measured,",
+    "type": "word",
+    "start": 0,
+    "end": 0.88
+   },
+   {
+    "text": "not",
+    "type": "word",
+    "start": 1.04,
+    "end": 1.28
+   },
+   {
+    "text": "promised.",
+    "type": "word",
+    "start": 1.36,
+    "end": 2.16
+   },
+   {
+    "text": "From",
+    "type": "word",
+    "start": 2.4,
+    "end": 2.56
+   },
+   {
+    "text": "low-latency",
+    "type": "word",
+    "start": 2.64,
+    "end": 3.36
+   },
+   {
+    "text": "guard",
+    "type": "word",
+    "start": 3.44,
+    "end": 3.68
+   },
+   {
+    "text": "decisions",
+    "type": "word",
+    "start": 3.8,
+    "end": 4.32
+   },
+   {
+    "text": "to",
+    "type": "word",
+    "start": 4.4,
+    "end": 4.48
+   },
+   {
+    "text": "reproducible",
+    "type": "word",
+    "start": 4.56,
+    "end": 5.28
+   },
+   {
+    "text": "policy",
+    "type": "word",
+    "start": 5.36,
+    "end": 5.92
+   },
+   {
+    "text": "and",
+    "type": "word",
+    "start": 6,
+    "end": 6.16
+   },
+   {
+    "text": "contract",
+    "type": "word",
+    "start": 6.24,
+    "end": 6.64
+   },
+   {
+    "text": "verification",
+    "type": "word",
+    "start": 6.72,
+    "end": 7.36
+   },
+   {
+    "text": "results.",
+    "type": "word",
+    "start": 7.44,
+    "end": 8.24
+   }
+  ]
+ },
+ "10a": {
+  "prompt": "The L L M proposes. The solver decides.",
+  "dur": 4.24,
+  "words": [
+   {
+    "text": "The",
+    "type": "word",
+    "start": 0,
+    "end": 0.16
+   },
+   {
+    "text": "L",
+    "type": "word",
+    "start": 0.32,
+    "end": 0.48
+   },
+   {
+    "text": "L",
+    "type": "word",
+    "start": 0.56,
+    "end": 0.72
+   },
+   {
+    "text": "M",
+    "type": "word",
+    "start": 0.96,
+    "end": 1.2
+   },
+   {
+    "text": "proposes.",
+    "type": "word",
+    "start": 1.28,
+    "end": 2.28
+   },
+   {
+    "text": "The",
+    "type": "word",
+    "start": 2.48,
+    "end": 2.56
+   },
+   {
+    "text": "solver",
+    "type": "word",
+    "start": 2.72,
+    "end": 3.12
+   },
+   {
+    "text": "decides.",
+    "type": "word",
+    "start": 3.28,
+    "end": 4.32
+   }
+  ]
+ }
+}

@@ -1,11 +1,11 @@
-"""Sound design for the Qedra launch film, synthesised from scratch (numpy only) and synced to the film's cues.
+"""Sound for the Qedra flagship film: synthesised from scratch (numpy only), synced to the film, with the narration.
 
-usage: python3 audio.py cues.json sound.wav
+usage: python3 audio.py timeline.json sound.wav [--no-vo]
 
-film.js exports every cue (keystrokes, verdicts, wipes, impacts) with its time; this script places a synthesised
-sound at each, lays a low drone under the cold open, a 75 BPM pulse under the product scenes (one beat per row of the
-live scenario, 0.8 s), drops out for the closing line, and ends on a resolved chord. The result is loudness-normalised
-to -14 LUFS with ffmpeg.
+timeline.json (written by render.cjs from window.FILM) holds the cues (keystrokes, verdicts, wipes, impacts), the
+music regions (tension, pulse, peak, outro), the narration placements and the folder of narration wavs (prep_vo.py).
+Three buses: narration on top; music ducked hard under it; effects ducked lightly. The mix is loudness-normalised to
+-14 LUFS with ffmpeg, true peak -1.5 dB.
 """
 
 from __future__ import annotations
@@ -195,101 +195,229 @@ def s_hat(v: float) -> np.ndarray:
     return band(int(0.08 * SR), 6000, 14000) * env(0.08, 0.0005, 0.012) * v
 
 
+# ---- V2 additions to the palette -------------------------------------------------------------------------------
+def blip(m: float, d: float = 0.18, decay: float = 0.05, bright: float = 0.25) -> np.ndarray:
+    return (sine(note(m), d) + bright * sine(note(m) * 2.003, d)) * env(d, 0.002, decay)
+
+
+def seq(parts: list[tuple[float, np.ndarray]], d: float) -> np.ndarray:
+    x = np.zeros(int(d * SR))
+    for t, p in parts:
+        i = int(t * SR)
+        j = min(len(x), i + len(p))
+        x[i:j] += p[: j - i]
+    return x
+
+
+def s_signature() -> np.ndarray:
+    """Qedra's motif: A, E, B rising a fifth each time, bell-like, over a soft low A. Used at the reveal and the end."""
+    bell = lambda m: (sine(note(m), 2.4) + 0.35 * sine(note(m) * 2.76, 2.4) * env(2.4, 0.001, 0.25) + 0.2 * sine(note(m) * 4.07, 2.4) * env(2.4, 0.001, 0.08)) * env(2.4, 0.002, 0.9)
+    x = seq([(0.0, bell(69) * 0.5), (0.16, bell(76) * 0.42), (0.32, bell(83) * 0.36)], 3.0)
+    x += seq([(0.0, warm(note(45), 2.6, 0.002) * env(2.6, 0.05, 1.0) * 0.5)], 3.0)
+    return x
+
+
+def s_notify() -> np.ndarray:
+    return seq([(0, blip(88, 0.2, 0.05)), (0.09, blip(95, 0.3, 0.08))], 0.5) * 0.5
+
+
+def s_initiate() -> np.ndarray:
+    d = 0.35
+    t = t_axis(d)
+    return (sine(500 + 900 * (t / d), d) * env(d, 0.003, 0.08) + 0.3 * band(len(t), 2000, 6000) * env(d, 0.001, 0.01)) * 0.5
+
+
+def s_reject() -> np.ndarray:
+    d = 0.5
+    x = sum(sine(f, d) / k for k, f in ((1, 185), (2, 196), (3, 370)))
+    return x * env(d, 0.003, 0.14) * (0.7 + 0.3 * np.sign(np.sin(2 * np.pi * 22 * t_axis(d)))) * 0.45
+
+
+def s_warn() -> np.ndarray:
+    d = 1.0
+    return (warm(note(64), d, 0.002) + 0.8 * warm(note(65), d, 0.002)) * env(d, 0.01, 0.3) * 0.5
+
+
+def s_click() -> np.ndarray:
+    d = 0.08
+    return band(int(d * SR), 1200, 4500) * env(d, 0.0005, 0.008) + 0.5 * sine(1100, d) * env(d, 0.0005, 0.015)
+
+
+def s_confirm() -> np.ndarray:
+    return seq([(0, blip(81, 0.7, 0.2)), (0.07, blip(85, 0.7, 0.2)), (0.14, blip(88, 0.9, 0.3)), (0.0, s_sub(110, 55, 0.6, 0.12) * 0.6)], 1.2) * 0.6
+
+
+def s_metric(i: int) -> np.ndarray:
+    m = (76, 79, 81, 84)[i % 4]
+    return seq([(0, blip(m, 0.9, 0.22, 0.4)), (0, 0.4 * blip(m + 12, 0.6, 0.1))], 0.9) * 0.5
+
+
+def s_line(n: int) -> np.ndarray:
+    return seq([(0, s_sub(130, 55, 0.9, 0.2) * 0.5), (0, blip(69 if n == 1 else 76, 1.0, 0.3, 0.1) * 0.25)], 1.0)
+
+
+def s_focus() -> np.ndarray:
+    d = 0.5
+    return seq([(0, band(int(d * SR), 3000, 9000) * env(d, 0.12, 0.08) * 0.25), (0, blip(93, 0.3, 0.06) * 0.2)], d)
+
+
 # ---- arrangement ----------------------------------------------------------------------------------------------
-def build(cues: list[dict], end: float) -> tuple[np.ndarray, np.ndarray]:
-    m = Mix(end + 2)
+def build(spec: dict, with_vo: bool) -> tuple[np.ndarray, np.ndarray]:
+    end = spec["end"]
+    n = int((end + 3) * SR)
+    music, sfx = Mix(end + 3), Mix(end + 3)
+    vo = np.zeros(n)
 
-    # cold open: a low drone with a slow swell into the verdict
-    d0 = 11.0
-    drone = (0.6 * sine(55, d0) + 0.3 * sine(82.41, d0) + 0.12 * sine(110.3, d0)) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.21 * t_axis(d0)))
-    drone *= np.minimum(1, t_axis(d0) / 2.5) * np.minimum(1, (d0 - t_axis(d0)) / 0.3) * (1 + 0.8 * (t_axis(d0) / d0) ** 3)
-    m.add(0, drone, 0.085, verb=0.05)
+    if with_vo:
+        vdir = Path(spec["vodir"])
+        for p in spec["vo"]:
+            f = vdir / f"vo_{p['id']}.wav"
+            if not f.exists():
+                print("narration missing:", f.name)
+                continue
+            with wave.open(str(f)) as w:
+                x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float64) / 32768
+            x *= 0.25 / (np.sqrt(np.mean(x[np.abs(x) > 0.02] ** 2)) + 1e-9)  # level every take alike
+            i = int(p["t"] * SR)
+            j = min(n, i + len(x))
+            vo[i:j] += x[: j - i]
 
-    # the mark: a pad that carries into the product scenes
-    m.add(17.45, s_pad((45, 52, 59, 60, 64), 5.0, 1.2, 1.8), 0.17, verb=0.4)
+    for b in spec["bed"]:
+        a, z, kind, g = b["a"], b["b"], b["kind"], b.get("gain", 1.0)
+        d = z - a
+        if d <= 0.05:
+            continue
+        t = t_axis(d + 1.0)
+        out_env = np.minimum(1, np.maximum(0, (d + 1.0 - t) / 1.0))
+        if kind == "tension":
+            x = (0.6 * sine(55, d + 1) + 0.3 * sine(82.41, d + 1) + 0.15 * sine(110.3, d + 1)) * (0.65 + 0.35 * np.sin(2 * np.pi * 0.21 * t))
+            x *= np.minimum(1, t / 1.2) * (1 + 0.9 * (np.minimum(t, d) / d) ** 3)
+            x += 0.08 * band(len(t), 150, 700) * np.minimum(1, t / 2)
+            music.add(a, x * out_env, 0.11 * g, verb=0.05)
+        elif kind == "pulse":
+            beat = 0.8
+            k = 0
+            while k * beat < d:
+                tb = a + k * beat
+                music.add(tb, s_kick(), 0.2 * g, verb=0.03)
+                for h in (1, 2, 3):
+                    music.add(tb + h * beat / 4, s_hat(0.6 if h == 2 else 0.3), 0.12 * g, pan=0.25 if h % 2 else -0.25, verb=0.02)
+                k += 1
+            prog = [(45, 57, 60, 64), (41, 57, 60, 65), (48, 55, 60, 64), (43, 55, 59, 62)]
+            i = 0
+            while i * 6.4 < d:
+                dd = min(6.4 + 0.8, d - i * 6.4 + 0.8)
+                music.add(a + i * 6.4, s_pad(prog[i % 4], dd, 1.2, 0.8), 0.09 * g, verb=0.35)
+                i += 1
+        elif kind == "peak":
+            x = s_pad((45, 52, 57, 60, 64, 71), d + 1.0, 0.4, 1.0)
+            music.add(a, x * (0.7 + 0.6 * np.minimum(1, t / d)), 0.14 * g, verb=0.5)
+        elif kind == "outro":
+            music.add(a, s_pad((45, 52, 57, 61, 64, 71), d + 0.5, 1.2, 1.6), 0.12 * g, verb=0.5)
 
-    # the pulse: 75 BPM, locked to the scenario rows (22.0 + 0.8 k)
-    beat, start, stop = 0.8, 21.2, 58.4
-    k = 0
-    while start + k * beat < stop:
-        tb = start + k * beat
-        ducked = any(c["kind"] == "impact" and 0 <= tb - c["t"] < 1.5 for c in cues)
-        m.add(tb, s_kick(), 0.3 * (0.35 if ducked else 1), verb=0.03)
-        for h in (1, 2, 3):
-            m.add(tb + h * beat / 4, s_hat(0.6 if h == 2 else 0.3), 0.18, pan=0.25 if h % 2 else -0.25, verb=0.02)
-        k += 1
-    # harmony under the pulse: four bars per chord, Am - F - C - G - Am
-    prog = [(45, 57, 60, 64), (41, 57, 60, 65), (48, 55, 60, 64), (43, 55, 59, 62), (45, 57, 60, 64), (41, 57, 60, 65)]
-    for i, ch in enumerate(prog):
-        t0 = start + i * 4 * beat * 2
-        if t0 >= stop:
-            break
-        m.add(t0, s_pad(ch, min(8 * beat + 0.6, stop - t0 + 0.6), 1.4, 1.0), 0.07, verb=0.35)
-
-    # the close: silence for the line, then the resolved chord
-    m.add(62.9, s_pad((45, 52, 57, 61, 64, 71), end - 62.9 + 0.5, 1.6, 1.6), 0.15, verb=0.5)
-
-    for c in cues:
+    for c in spec["cues"]:
         t, kind, v = c["t"], c["kind"], c.get("v", 1.0)
         pan = float(rng.uniform(-0.3, 0.3))
         if kind == "key":
-            m.add(t, s_key(v, bool(c.get("soft"))), 0.16, pan=pan * 0.5, verb=0.04)
-        elif kind == "mark":
-            m.add(t, band(int(0.5 * SR), 800, 3000) * env(0.5, 0.18, 0.12), 0.05, verb=0.1)
+            sfx.add(t, s_key(v, bool(c.get("soft"))), 0.13, pan=pan * 0.5, verb=0.04)
+        elif kind == "notify":
+            sfx.add(t, s_notify(), 0.5, verb=0.3)
+        elif kind == "initiate":
+            sfx.add(t, s_initiate(), 0.45, verb=0.2)
         elif kind == "tick":
-            m.add(t, s_tick(v), 0.11, pan=pan, verb=0.15)
+            sfx.add(t, s_tick(v), 0.11, pan=pan, verb=0.15)
         elif kind == "whoosh":
-            m.add(t - 0.3, s_whoosh(v), 0.3, pan=-0.2, verb=0.25)
+            sfx.add(t - 0.3, s_whoosh(v), 0.26, pan=-0.2, verb=0.25)
         elif kind == "riser":
-            m.add(t, s_riser(c.get("d", 1.0)), 0.18, verb=0.2)
+            sfx.add(t, s_riser(c.get("d", 1.0)), 0.16, verb=0.2)
         elif kind == "thud":
-            m.add(t, s_sub(120, 50, 0.8, 0.18), 0.5 * v, verb=0.1)
+            sfx.add(t, s_sub(120, 50, 0.8, 0.18), 0.45 * v, verb=0.1)
         elif kind == "impact":
-            m.add(t, s_impact(v, c.get("tone", 0)), 0.62, verb=0.35)
+            sfx.add(t, s_impact(v, 0), 0.62, verb=0.35)
+        elif kind == "reject":
+            sfx.add(t, s_reject(), 0.5, verb=0.2)
+        elif kind == "holdhit":
+            sfx.add(t, s_impact(0.6, 1), 0.5, verb=0.35)
         elif kind in ("allow", "deny", "hold"):
-            m.add(t, s_verdict(kind, v), 0.42, pan=pan, verb=0.2)
+            sfx.add(t, s_verdict(kind, v), 0.36, pan=pan, verb=0.2)
+        elif kind == "fail":
+            sfx.add(t, s_verdict("deny", 1.0), 0.45, verb=0.2)
+        elif kind == "confirm":
+            sfx.add(t, s_confirm(), 0.6, verb=0.35)
         elif kind == "tone":
             d = c.get("d", 1.0)
-            m.add(t, warm(c.get("f", 220), d) * env(d, 0.3, 0.5), 0.1, verb=0.3)
+            sfx.add(t, warm(c.get("f", 220), d) * env(d, 0.3, 0.5), 0.1, verb=0.3)
         elif kind == "glint":
-            m.add(t, s_glint(), 0.35, pan=0.3, verb=0.4)
-        elif kind == "chord":
-            pass  # carried by the pad placed above
+            sfx.add(t, s_glint(), 0.3, pan=0.3, verb=0.4)
+        elif kind == "signature":
+            sfx.add(t, s_signature(), 0.3, verb=0.5)
+        elif kind == "focus":
+            sfx.add(t, s_focus(), 0.5, verb=0.2)
+        elif kind == "warn":
+            sfx.add(t, s_warn(), 0.3, verb=0.3)
+        elif kind == "click":
+            sfx.add(t, s_click(), 0.4, pan=pan, verb=0.1)
+        elif kind == "metric":
+            sfx.add(t, s_metric(c.get("i", 0)), 0.4, verb=0.3)
+        elif kind == "line":
+            sfx.add(t, s_line(c.get("n", 1)), 0.5, verb=0.3)
+        elif kind == "peak":
+            sfx.add(t, s_impact(0.8, 2), 0.45, verb=0.5)
         elif kind == "swell":
             d = c.get("d", 1.5)
-            m.add(t, band(int(d * SR), 200, 2000) * (t_axis(d) / d) ** 2 * np.minimum(1, (d - t_axis(d)) / 0.1), 0.06, verb=0.3)
+            sfx.add(t, band(int(d * SR), 200, 2000) * (t_axis(d) / d) ** 2 * np.minimum(1, (d - t_axis(d)) / 0.1), 0.05, verb=0.3)
         elif kind == "resolve":
-            m.add(t, s_resolve(), 0.6, verb=0.35)
+            sfx.add(t, s_resolve(), 0.5, verb=0.35)
         elif kind == "shimmer":
-            m.add(t, s_shimmer(c.get("d", 1.2)), 0.5, verb=0.45)
+            sfx.add(t, s_shimmer(c.get("d", 1.2)), 0.4, verb=0.45)
         elif kind == "final":
-            m.add(t, s_impact(0.9, 2), 0.55, verb=0.5)
+            sfx.add(t, s_signature(), 0.4, verb=0.5)
+            sfx.add(t, s_impact(0.5, 2), 0.3, verb=0.5)
 
-    # reverb: a decorrelated exponential tail, convolved in the frequency domain
-    n_ir = int(2.4 * SR)
-    t_ir = t_axis(2.4)
-    decay = np.exp(-t_ir / 0.55)
-    irs = [band(n_ir, 200, 6000) * decay for _ in range(2)]
-    L, R = m.L.copy(), m.R.copy()
-    size = 1 << int(np.ceil(np.log2(len(m.verb) + n_ir)))
-    V = np.fft.rfft(m.verb, size)
-    for out, ir in ((L, irs[0]), (R, irs[1])):
-        wet = np.fft.irfft(V * np.fft.rfft(ir, size), size)[: len(out)]
-        out += 0.09 * wet
+    # reverb per bus, then ducking: a smoothed narration envelope (fast attack, slow release)
+    def verb(m: Mix) -> tuple[np.ndarray, np.ndarray]:
+        n_ir = int(2.4 * SR)
+        decay = np.exp(-t_axis(2.4) / 0.55)
+        L, R = m.L.copy(), m.R.copy()
+        size = 1 << int(np.ceil(np.log2(len(m.verb) + n_ir)))
+        Vf = np.fft.rfft(m.verb, size)
+        for out in (L, R):
+            wet = np.fft.irfft(Vf * np.fft.rfft(band(n_ir, 200, 6000) * decay, size), size)[: len(out)]
+            out += 0.09 * wet
+        return L[:n], R[:n]
+
+    mL, mR = verb(music)
+    sL, sR = verb(sfx)
+    hop = 480
+    rms = np.sqrt(np.convolve(vo[: len(vo) // hop * hop].reshape(-1, hop).__pow__(2).mean(1), np.ones(3) / 3, "same"))
+    on = np.clip(rms / 0.08, 0, 1)
+    sm = np.zeros_like(on)
+    for i in range(len(on)):  # attack ~30 ms, release ~400 ms
+        prev = sm[i - 1] if i else 0.0
+        sm[i] = prev + (on[i] - prev) * (0.5 if on[i] > prev else 0.025)
+    duck = np.interp(np.arange(n), np.arange(len(sm)) * hop, sm)
+    gm, gs = 1.9 * (1 - 0.62 * duck), 1 - 0.35 * duck
+    if "--levels" in sys.argv:  # narration vs the ducked music and effects, per line
+        db = lambda x: 20 * np.log10(np.sqrt(np.mean(x**2)) + 1e-9)
+        for p in spec["vo"]:
+            i, j = int(p["t"] * SR), int((p["t"] + p["dur"]) * SR)
+            print(f"{p['id']:>4}  vo {db(vo[i:j]):6.1f}  music {db(mL[i:j] * gm[i:j]):6.1f}  fx {db(sL[i:j] * gs[i:j]):6.1f}")
+    L = mL * gm + sL * gs + vo
+    R = mR * gm + sR * gs + vo
     n_end = int((end + 0.05) * SR)
     L, R = L[:n_end], R[:n_end]
-    fade = int(0.5 * SR)
+    fade = int(0.6 * SR)
     for x in (L, R):
         x[-fade:] *= np.linspace(1, 0, fade) ** 2
     peak = max(np.abs(L).max(), np.abs(R).max())
-    L, R = np.tanh(1.2 * L / peak) / np.tanh(1.2), np.tanh(1.2 * R / peak) / np.tanh(1.2)
+    L, R = np.tanh(1.1 * L / peak) / np.tanh(1.1), np.tanh(1.1 * R / peak) / np.tanh(1.1)
     return L, R
 
 
 def main() -> None:
-    cues_path, out_path = Path(sys.argv[1]), Path(sys.argv[2])
-    spec = json.loads(cues_path.read_text())
-    L, R = build(spec["cues"], spec["end"])
+    spec_path, out_path = Path(sys.argv[1]), Path(sys.argv[2])
+    spec = json.loads(spec_path.read_text())
+    L, R = build(spec, "--no-vo" not in sys.argv)
     raw = out_path.with_suffix(".raw.wav")
     pcm = (np.stack([L, R], axis=1) * 0.89 * 32767).astype(np.int16)
     with wave.open(str(raw), "wb") as w:
@@ -298,6 +426,7 @@ def main() -> None:
         w.setframerate(SR)
         w.writeframes(pcm.tobytes())
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", str(SR), str(out_path)], check=True)
+    raw.unlink()
     print("wrote", out_path)
 
 
