@@ -136,7 +136,8 @@ def test_policy_runner_rejects_a_policy_for_an_unknown_tool() -> None:
 
 def test_job_list_carries_a_verdict_summary_but_not_the_result(tmp_path: Path) -> None:
     report = {"properties": [{"outcome": "PROVEN", "applies": True}, {"outcome": "VIOLATED", "applies": True},
-                             {"outcome": "UNKNOWN", "applies": False}]}  # fmt: skip
+                             {"outcome": "UNKNOWN", "applies": False},
+                             {"outcome": "UNKNOWN", "applies": None}]}  # fmt: skip
     q = JobQueue(
         make_engine(f"sqlite:///{tmp_path / 'jobs.db'}"),
         {"scan": lambda _: {"reports": [report, report]}, "x": lambda _: {}},
@@ -146,7 +147,8 @@ def test_job_list_carries_a_verdict_summary_but_not_the_result(tmp_path: Path) -
     while time.monotonic() < end and any(j["status"] != "done" for j in q.list()):
         time.sleep(0.02)
     by_id = {j["id"]: j for j in q.list()}
-    assert by_id[scan]["summary"] == {"PROVEN": 2, "VIOLATED": 2, "UNKNOWN": 0}
+    # applies=None (the probe failed) counts as UNKNOWN; only applies=False is left out.
+    assert by_id[scan]["summary"] == {"PROVEN": 2, "VIOLATED": 2, "UNKNOWN": 2}
     assert by_id[scan]["result"] is None
     assert by_id[other]["summary"] is None
     assert "summary" not in (q.get(scan) or {})

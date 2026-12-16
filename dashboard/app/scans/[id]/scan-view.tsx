@@ -14,6 +14,9 @@ function tooltip(p: Property): string {
 
 const ORDER = { VIOLATED: 0, UNKNOWN: 1, PROVEN: 2 } as const;
 
+/** Only applies === false leaves a property out; null (the probe failed) stays in as UNKNOWN, as in the reports. */
+const applies = (p: Property) => p.applies !== false;
+
 function PropertyRow({ p }: { p: Property }) {
   const [open, setOpen] = useState(p.outcome === "VIOLATED");
   return (
@@ -55,7 +58,7 @@ function fmtTime(s: string | null | undefined): string {
 }
 
 function Overview({ job, r, base, index, show }: { job: Job; r: VerifyReport; base: string; index: number; show: () => void }) {
-  const applicable = r.properties.filter((p) => p.applies);
+  const applicable = r.properties.filter(applies);
   const n = (o: Property["outcome"]) => applicable.filter((p) => p.outcome === o).length;
   const attention = applicable.filter((p) => p.outcome !== "PROVEN").sort((a, b) => ORDER[a.outcome] - ORDER[b.outcome]);
   return (
@@ -88,8 +91,8 @@ function Overview({ job, r, base, index, show }: { job: Job; r: VerifyReport; ba
             <Meter label="Unknown (never treated as safe)" value={n("UNKNOWN")} max={applicable.length} tone="warn" />
             <Meter label="Proven (within scope)" value={n("PROVEN")} max={applicable.length} tone="good" />
           </div>
-          {r.properties.some((p) => !p.applies) && (
-            <p className="mt-5 text-xs text-muted">Not checked (template does not apply): {r.properties.filter((p) => !p.applies).map((p) => p.id).join(", ")}</p>
+          {r.properties.some((p) => p.applies === false) && (
+            <p className="mt-5 text-xs text-muted">Not checked (template does not apply): {r.properties.filter((p) => p.applies === false).map((p) => p.id).join(", ")}</p>
           )}
         </Panel>
         <Panel title="Needs attention" right={attention.length > 0 && <button className="text-sm text-muted underline hover:text-text" onClick={show}>All properties</button>}>
@@ -162,7 +165,7 @@ export default function ScanView({ id }: { id: string }) {
   const reports = (job.result?.reports ?? []) as VerifyReport[];
   const r = reports[Math.min(index, reports.length - 1)];
   if (!r) return <EmptyPane title="No reports">The scan finished without producing a report.</EmptyPane>;
-  const applicable = r.properties.filter((p) => p.applies).sort((a, b) => ORDER[a.outcome] - ORDER[b.outcome]);
+  const applicable = r.properties.filter(applies).sort((a, b) => ORDER[a.outcome] - ORDER[b.outcome]);
   const tabs: [Tab, string, number?][] = [["overview", "Overview"], ["properties", "Properties", applicable.length]];
   if (r.fix) tabs.push(["fix", "Fix"]);
   const base = `/api/api/v1/jobs/${id}`;

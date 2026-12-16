@@ -2,7 +2,9 @@ import type { Scope } from "./scope";
 
 export type Step = { sender: string; call: string; english: string };
 export type Property = {
-  id: string; statement: string; economic: boolean; applies: boolean;
+  id: string; statement: string; economic: boolean;
+  /** false: the template does not apply. null: the applicability probe failed, so the property counts (as UNKNOWN). */
+  applies: boolean | null;
   outcome: "PROVEN" | "VIOLATED" | "UNKNOWN"; unknown_reason: string | null; checker: string | null;
   detail: string; scope: Scope | null; poc_test: string | null; poc_steps: Step[];
 };
