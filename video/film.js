@@ -341,7 +341,7 @@ const ROWS = [
 scene("s5", (el, cam) => {
   const eye = mk(cam, "abs eyebrow", at(M, pick(186, 250)), "One scenario · four instructions · six calls");
   const h = mk(cam, "abs disp", at(M - 4, pick(226, 296)) + `font-size:${pick(84, 84)}px`, V ? L("Every call decided", "before it runs.") : L("Every call decided before it runs."));
-  const top = pick(430, 540), rh = pick(84, 176), rw = W - 2 * M;
+  const top = pick(430, 540), rh = pick(84, 158), rw = W - 2 * M;
   const COL = V ? null : { idx: 0, lab: 60, call: 470, dec: 1100, why: 1400 };
   const heads = V ? [] : [["Proposed action", COL.call], ["Execution decision", COL.dec], ["Policy evaluation", COL.why]].map(([s, x]) => mk(cam, "abs cap", at(M + x, top - 50), s));
   const rows = ROWS.map((r, i) => {
@@ -350,7 +350,7 @@ scene("s5", (el, cam) => {
       d.innerHTML = `<div class="hi"></div><div class="rl"></div><div class="lab" style="left:0;top:22px">${r[0]}</div>
         <div class="call" style="left:0;top:66px">${r[1]} NGN <i>→</i> ${r[2]}</div>
         <div class="dec" style="right:0;top:16px"><span class="chip ${r[3]}">${r[4]}</span><span class="chip allow alt" style="position:absolute;right:0;top:0">ALLOW</span></div>
-        <div class="why" style="left:0;top:122px">${r[5]}</div><div class="why alt2" style="left:0;top:122px;color:var(--text)">approved by finance_lead · paid once</div>`;
+        <div class="why" style="left:0;top:114px">${r[5]}</div><div class="why alt2" style="left:0;top:114px;color:var(--text)">approved by finance_lead · paid once</div>`;
     } else {
       d.innerHTML = `<div class="hi"></div><div class="rl"></div><div class="idx" style="left:0;top:31px">0${i + 1}</div><div class="lab" style="left:${COL.lab}px;top:27px">${r[0]}</div>
         <div class="call" style="left:${COL.call}px;top:23px">${r[1]} NGN <i>→</i> ${r[2]}</div>
@@ -541,7 +541,7 @@ scene("s8", (el, cam) => {
     ${STEPS.map((s, i) => `<div class="v st" style="display:flex;gap:22px;align-items:baseline;padding:15px 12px;margin:0 -12px;border-bottom:1px solid var(--line);${i ? "" : "margin-top:10px;border-top:1px solid var(--line)"}"><span class="mono" style="font:500 20px/1 var(--mono);color:var(--dim)">0${i + 1}</span><span class="mono" style="font:500 ${pick(28, 26)}px/1 var(--mono);color:var(--text)">${s}</span>${i === 2 && !V ? '<span class="mono" style="font:500 20px/1 var(--mono);color:var(--red)">← donation</span>' : ""}</div>`).join("")}
     <div class="v" style="margin-top:20px;font:500 ${pick(30, 30)}px/1.3 var(--sans);color:var(--text)">The next honest deposit rounds down to zero shares.</div>`;
   const chk = (chip, cls, a, b) => `<div class="v" style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-top:1px solid var(--line)"><div><div class="cap">${a}</div><div style="margin-top:8px;font:400 ${pick(24, 26)}px/1.3 var(--sans);color:var(--muted)">${b}</div></div><span class="chip ${cls}">${chip}</span></div>`;
-  const right = mk(cam, "abs card", at(pick(1180, M), pick(428, 1330), pick(600, W - 2 * M)) + "padding:30px 32px");
+  const right = mk(cam, "abs card", at(pick(1180, M), pick(428, 1110), pick(600, W - 2 * M)) + "padding:30px 32px");
   right.innerHTML = `<div class="v cap">Proof of concept · QedraPoc.t.sol</div>
     <div class="v mono" style="margin:14px 0 20px;font:500 ${pick(17, 19)}px/1.5 var(--mono);color:var(--text);white-space:nowrap"><b style="color:#fff">function</b> test_QEDRA_erc4626_depositor_protection()</div>
     ${chk("FAILS", "deny", "forge test, vault as written", "The bug reproduces.")}
@@ -584,7 +584,7 @@ scene("s9", (el, cam) => {
     cue("s9", 0.3 + i * 0.6, "metric", { i });
     return d;
   });
-  const note = mk(cam, "abs cap", (V ? at(M, H - 190, W - 2 * M) : at(M, H - 108, W - 2 * M)) + "line-height:1.5;color:var(--muted)",
+  const note = mk(cam, "abs cap", (V ? at(M, H - 118, W - 2 * M) : at(M, H - 108, W - 2 * M)) + "line-height:1.5;color:var(--muted)",
     "Development benchmark (dev split, Dec 2026), not a production guarantee · method and misses: bench/RESULTS.md");
   return { eye, cells, note };
 }, (u, t, c) => {

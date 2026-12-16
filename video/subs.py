@@ -62,7 +62,7 @@ def main() -> None:
     srt = "\n".join(f"{i + 1}\n{ts(a, True)} --> {ts(b, True)}\n{t}\n" for i, (a, b, t) in enumerate(caps))
     base.with_suffix(".srt").write_text(srt)
     W, H = (1920, 1080) if fmt == "h" else (1080, 1920)
-    size, mv = (44, 64) if fmt == "h" else (50, 300)
+    size, mv = (44, 64) if fmt == "h" else (48, 172)
     ass = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
