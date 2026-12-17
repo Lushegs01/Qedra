@@ -9,7 +9,8 @@
     "start": "next start -H 127.0.0.1 -p 3000",
     "test": "node --test --experimental-strip-types lib/*.test.ts",
     "hash-password": "node --experimental-strip-types scripts/hash-password.mts",
-    "totp-secret": "node --experimental-strip-types scripts/totp-secret.mts"
+    "totp-secret": "node --experimental-strip-types scripts/totp-secret.mts",
+    "accounts": "node --experimental-strip-types scripts/accounts.mts"
   },
   "dependencies": {
     "next": "16.5.1",

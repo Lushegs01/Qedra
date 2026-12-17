@@ -88,6 +88,10 @@ def main() -> int:
         d = data / sub
         d.mkdir(parents=True, exist_ok=True)
         own(d, APP_UID, 0o750 if sub != "projects" else 0o755)
+    # self-service dashboard accounts (QEDRA_DASHBOARD_ACCOUNTS_FILE); the dashboard replaces the file atomically,
+    # so it needs the directory, not just the file
+    (data / "dashboard").mkdir(exist_ok=True)
+    own(data / "dashboard", DASHBOARD_UID, 0o700)
 
     pg_password = secrets.token_urlsafe(32)
     tokens = {name: secrets.token_urlsafe(32) for name in
@@ -127,7 +131,7 @@ def main() -> int:
 
     password = secrets.token_urlsafe(18)
     users = {"users": [{"id": args.admin, "name": "QEDRA admin", "password": scrypt_hash(password),
-                        "roles": ["viewer", "scanner", "policy_editor", "approver", "auditor"],
+                        "roles": ["viewer", "scanner", "policy_editor", "approver", "auditor", "admin"],
                         "guard_token_env": "QEDRA_GUARD_TOKEN_ADMIN"}]}  # fmt: skip
     (config / "users.json").write_text(json.dumps(users, indent=2) + "\n")
     own(config / "users.json", DASHBOARD_UID, 0o400)

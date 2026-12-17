@@ -104,6 +104,8 @@ The dashboard signs people in itself. Configure it with:
 | `QEDRA_GUARD_URL` | the Guard gateway |
 | one variable per approver or auditor | that person's own Guard approver token, named in the users file |
 | `QEDRA_SITE_URL` | optional: your public website (http or https); the sign-in page then shows a "Back to website" link |
+| `QEDRA_DASHBOARD_ACCOUNTS_FILE` | optional: a file the dashboard may write, in a directory it may write; turns on self-service sign-up and reset links (below) |
+| `QEDRA_DASHBOARD_URL` | optional: the dashboard's public address, used in reset links (default: the address the admin is using) |
 
 Users file (`users.json`; keep it readable only by the dashboard's service user):
 
@@ -125,6 +127,7 @@ from the command line). Passwords must be at least 12 characters.
 | `policy_editor` | use the policy editor (parse, consistency and loophole analysis) |
 | `approver` | see the approvals inbox, approve and reject held calls (one at a time or in bulk) |
 | `auditor` | see the decision feed and the audit log, run the tamper check, export the log |
+| `admin` | approve self-service sign-ups, change their roles, disable them and issue password reset links (Accounts page); honoured only from the users file |
 
 How the pieces enforce this:
 
@@ -140,6 +143,53 @@ How the pieces enforce this:
   `QEDRA_DASHBOARD_SECRET`.
 - Five failed sign-ins for one user id lock that id for 15 minutes. The counter is in memory, per dashboard process.
 - Sign-ins and failures are logged to the dashboard's standard output (user id only, never the password).
+
+### Self-service sign-up and password reset
+
+With `QEDRA_DASHBOARD_ACCOUNTS_FILE` set, the sign-in page links to **Create one**: anyone who can reach the
+dashboard can request an account with a name, a user id and a password. Nobody gets in on their own:
+
+- A new account is **pending** and cannot sign in until someone with the `admin` role approves it on the
+  **Accounts** page and picks its roles. Rejecting removes it.
+- Self-service accounts can hold only `viewer`, `scanner` and `policy_editor`. Approvers and auditors act in Guard
+  with their own Guard token, which only the users file can name, and `admin` counts only from the users file. So no
+  dashboard action can make someone an approver or an admin; those people stay in the users file.
+- An id in the users file cannot be signed up for. If the accounts file somehow holds the same id, the users file
+  wins and the Accounts page marks the other entry as ignored.
+- Approving, changing roles, disabling and resetting a password each end that account's earlier sessions at once.
+- Limits: 20 sign-up requests an hour and at most 100 pending accounts; past either, the form says to try later.
+  Both are in memory, per dashboard process, like the sign-in lockout.
+
+**Password reset** is by a one-time link an admin issues, because the dashboard sends no email (no new providers).
+On the Accounts page, **Reset link** shows a link once; send it to the person privately. It works once, expires
+after 30 minutes, and a newer link replaces an older one. The accounts file keeps only the link's SHA-256. People in
+the users file still have their password changed there (`npm run hash-password`), because a dashboard admin must not
+be able to take over an approver's account.
+
+From a shell, for example before anyone has the `admin` role:
+
+```bash
+cd dashboard
+export QEDRA_DASHBOARD_ACCOUNTS_FILE=/path/to/accounts.json
+npm run accounts -- list
+npm run accounts -- approve ada.obi viewer,scanner
+npm run accounts -- reset-link ada.obi https://qedra.example.com
+npm run accounts -- disable ada.obi
+```
+
+Prefer the Accounts page while the dashboard runs: the tool and the dashboard each replace the file whole, so two
+changes at the same instant can lose one.
+
+The accounts file holds scrypt password hashes: keep it, like the users file, readable only by the dashboard's
+service user (the dashboard writes it with mode 0600). With `QEDRA_DASHBOARD_REQUIRE_TOTP=1`, self-service accounts
+cannot sign in, because they have no way to enrol a two-factor code yet. Sign-ups, approvals, resets and refusals are
+logged to the dashboard's standard output.
+
+In the one-VM deployment (`deploy/compose.yml`) the file is `${QEDRA_DATA}/dashboard/accounts.json`, and
+`deploy/init.py` creates that directory for the dashboard user and gives the first user the `admin` role. On a
+deployment made before this, run `sudo install -d -o 1000 -g 1000 -m 700 "$QEDRA_DATA/dashboard"` and add `"admin"`
+to your own roles in `deploy/config/users.json`. To turn sign-up off, remove `QEDRA_DASHBOARD_ACCOUNTS_FILE` from the
+dashboard's environment.
 
 ### Two-factor codes (TOTP)
 
@@ -193,7 +243,7 @@ published keys (RS256/384/512 or ES256/384 only, keys refetched once if the key 
 returns to the login page with nothing signed in. A successful sign-in starts the same 8-hour session as a
 password sign-in.
 
-Limits: no in-product user management (edit the users file); no single logout (signing out of the dashboard does
+Limits: users-file people are managed by editing the users file (self-service accounts are managed on the Accounts page); no single logout (signing out of the dashboard does
 not sign you out of the provider, and vice versa); provider sessions ended early still leave the dashboard session
 running until it expires, so remove the user from the users file to cut access at once.
 

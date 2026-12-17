@@ -2,6 +2,8 @@
 // signed session cookie and redirect back. A wrong password and a wrong code give the same answer.
 import { NextRequest, NextResponse } from "next/server";
 import { COOKIE, cookieSecure, nowS, safeNext, sameOrigin, users } from "@/lib/auth";
+import { find } from "@/lib/accounts";
+import { readStore } from "@/lib/accounts-store";
 import { ConfigError, SESSION_TTL_S, signSession, Throttle, totpRequired, verifyPassword } from "@/lib/session";
 import { matchStep, ReplayGuard } from "@/lib/totp";
 
@@ -29,7 +31,14 @@ export async function POST(req: NextRequest): Promise<Response> {
   let token: string;
   try {
     const user = users().get(id);
-    if (!verifyPassword(password, user?.password) || !user) {
+    // a self-service account that is not active: say so, but only to someone who knows its password
+    const waiting = user ? undefined : find(readStore(), id);
+    const ok = verifyPassword(password, user?.password ?? waiting?.password);
+    if (!ok || !user) {
+      if (ok && waiting) {
+        console.warn(`qedra-dashboard: login refused for ${JSON.stringify(id)}: account ${waiting.status}`);
+        return back(next, waiting.status === "pending" ? "pending" : "disabled");
+      }
       throttle.fail(key, now);
       console.warn(`qedra-dashboard: failed login for ${JSON.stringify(id)}`);
       return back(next, "invalid");
@@ -47,7 +56,7 @@ export async function POST(req: NextRequest): Promise<Response> {
         return back(next, "invalid");
       }
     }
-    token = signSession(process.env.QEDRA_DASHBOARD_SECRET ?? "", user.id, now);
+    token = signSession(process.env.QEDRA_DASHBOARD_SECRET ?? "", user.id, now, SESSION_TTL_S, !!user.selfService);
   } catch (e) {
     if (!(e instanceof ConfigError) && !(e as NodeJS.ErrnoException).code) throw e;
     console.error(`qedra-dashboard: auth configuration error: ${(e as Error).message}`);

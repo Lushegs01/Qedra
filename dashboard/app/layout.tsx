@@ -13,6 +13,7 @@ const NAV: (NavItem & { role: Role | null; addRole?: Role })[] = [
   { href: "/decisions", label: "Decision feed", icon: "decisions", role: "auditor" },
   { href: "/policy", label: "Policy editor", icon: "policy", role: "policy_editor" },
   { href: "/audit", label: "Audit log", icon: "audit", role: "auditor" },
+  { href: "/accounts", label: "Accounts", icon: "people", role: "admin" },
 ];
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

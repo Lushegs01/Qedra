@@ -3,12 +3,13 @@ import { useState } from "react";
 
 const field = "block w-full border border-line bg-panel px-4 py-3.5 text-[15px] outline-none placeholder:text-faint focus:border-ink";
 
-/** Password input with a show/hide toggle. */
-export function Password() {
+/** Password input with a show/hide toggle. `fresh` is for choosing a new password (sign-up, reset). */
+export function Password({ name = "password", fresh = false, placeholder }: { name?: string; fresh?: boolean; placeholder?: string }) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative mt-2">
-      <input name="password" type={show ? "text" : "password"} autoComplete="current-password" required placeholder="Your password" className={`${field} pr-12`} />
+      <input name={name} type={show ? "text" : "password"} autoComplete={fresh ? "new-password" : "current-password"} required
+        minLength={fresh ? 12 : undefined} maxLength={fresh ? 256 : undefined} placeholder={placeholder ?? (fresh ? "At least 12 characters" : "Your password")} className={`${field} pr-12`} />
       <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}
         className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted hover:text-ink">
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
@@ -20,14 +21,19 @@ export function Password() {
   );
 }
 
-/** "Forgot password?" there is no self-service reset: say who can reset it, instead of a dead link. */
-export function Forgot() {
+/** "Forgot password?": resets are done by an administrator, so say how instead of offering a dead link. */
+export function Forgot({ selfService = false }: { selfService?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="text-right">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-sm text-muted hover:text-ink">Forgot password?</button>
-      {open && <p role="status" className="mt-2 text-left text-sm text-muted">Passwords are set by your QEDRA administrator in the dashboard&apos;s users file. Ask them to reset yours.</p>}
+      {open && (
+        <p role="status" className="mt-2 text-left text-sm text-muted">
+          {selfService
+            ? "Ask your QEDRA administrator for a password reset link. It works once and expires after 30 minutes. If your account was set up by an administrator rather than through sign-up, they change the password in the users file instead."
+            : "Passwords are set by your QEDRA administrator in the dashboard's users file. Ask them to reset yours."}
+        </p>
+      )}
     </div>
   );
 }
-

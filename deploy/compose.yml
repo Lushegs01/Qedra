@@ -86,8 +86,11 @@ services:
       QEDRA_API_URL: http://api:8790
       QEDRA_GUARD_URL: http://guard:8787
       QEDRA_DASHBOARD_USERS_FILE: /config/users.json
+      # self-service sign-up and reset links; remove this line to turn them off
+      QEDRA_DASHBOARD_ACCOUNTS_FILE: /data/accounts.json
     volumes:
       - ./config/users.json:/config/users.json:ro
+      - ${QEDRA_DATA}/dashboard:/data
     tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
 
   # One-off: `docker compose -f deploy/compose.yml run --rm retain` (run daily from cron; see the guide).

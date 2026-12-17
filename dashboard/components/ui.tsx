@@ -71,9 +71,9 @@ export function Panel({ title, right, children, className = "" }: { title?: Reac
   );
 }
 
-export function Notice({ kind = "info", children }: { kind?: "info" | "error" | "warn"; children: ReactNode }) {
-  const c = { info: "bg-panel text-text border-line", error: "bg-bad-bg text-bad border-bad/30", warn: "bg-warn-bg text-warn border-warn/30" }[kind];
-  return <div role={kind === "error" ? "alert" : undefined} className={`mb-4 rounded-lg border px-4 py-3 text-sm ${c}`}>{children}</div>;
+export function Notice({ kind = "info", children }: { kind?: "info" | "error" | "warn" | "success"; children: ReactNode }) {
+  const c = { info: "bg-panel text-text border-line", error: "bg-bad-bg text-bad border-bad/30", warn: "bg-warn-bg text-warn border-warn/30", success: "bg-good-bg text-good border-good/30" }[kind];
+  return <div role={kind === "error" ? "alert" : kind === "success" ? "status" : undefined} className={`mb-4 rounded-lg border px-4 py-3 text-sm ${c}`}>{children}</div>;
 }
 
 export function H1({ children, count }: { children: ReactNode; count?: number }) {

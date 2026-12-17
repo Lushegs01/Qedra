@@ -58,6 +58,7 @@ an external audit or a certification (see COMPLIANCE.md).
 | 27 | Dependencies locked; images pinned by digest; CI actions pinned by commit | done | `uv.lock`, `package-lock.json`, Dockerfiles, `.github/workflows/*.yml` |
 | 28 | Known-vulnerability scan of dependencies | done | `.github/workflows/deps-audit.yml`: `pip-audit` 2.10.1 on every locked Python package (all extras) and `npm audit` for gateway and dashboard, on every push and pull request and weekly. Fails on any known vulnerability in runtime dependencies and on high or critical ones in build and test dependencies. A control run on `requests==2.19.0` exits 1 |
 | 29 | Toolchain caveats (solc, Halmos, Slither, Z3, anvil) documented and each mapped to a test or an UNKNOWN path | done | docs/TOOLCHAIN_LIMITS.md, `test_toolchain_limits_doc.py` |
+| 30 | Dashboard self-service sign-up and password reset | done | Sign-ups are pending until a users-file `admin` approves them; self-service accounts can hold only viewer, scanner and policy_editor (never approver, auditor or admin), so sign-up cannot reach Guard or grant power over money. Reset links are one-time, 30-minute, stored as SHA-256, issued only by an admin, and only for self-service accounts. Approval, role change, disable and reset end earlier sessions. Sign-up limited to 20 an hour and 100 pending, per process. `dashboard/lib/accounts.test.ts`; end-to-end in a browser (PR description) |
 
 ## Open items carried into v1.0
 

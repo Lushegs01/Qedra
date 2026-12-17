@@ -3,7 +3,7 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { base32Decode } from "./totp.ts";
 
-export const ROLES = ["viewer", "scanner", "policy_editor", "approver", "auditor"] as const;
+export const ROLES = ["viewer", "scanner", "policy_editor", "approver", "auditor", "admin"] as const;
 export type Role = (typeof ROLES)[number];
 
 export type User = {
@@ -19,6 +19,10 @@ export type User = {
   ssoEmail?: string;
   /** Name of the environment variable holding this user's own Guard approver token (never the token itself). */
   guardTokenEnv?: string;
+  /** A self-service account (lib/accounts.ts), not an entry of the users file. */
+  selfService?: boolean;
+  /** Sessions issued before this time (Unix seconds) are no longer valid for this user. */
+  since?: number;
 };
 
 export class ConfigError extends Error {}
@@ -134,7 +138,10 @@ export function verifyPassword(password: string, stored: string | undefined): bo
 
 export const SESSION_TTL_S = 8 * 3600;
 
-export type Session = { uid: string; iat: number; exp: number };
+/** `src: "self"` marks a self-service account's session (lib/accounts.ts); absent means the users file. A session is
+ *  honoured only for an account from the same source, so a self-service session never carries over to a users-file
+ *  entry later given the same id, nor the other way round. */
+export type Session = { uid: string; iat: number; exp: number; src?: "self" };
 
 function mac(secret: string, body: string): string {
   return createHmac("sha256", secret).update(body).digest("base64url");
@@ -145,8 +152,15 @@ export function checkSecret(secret: string | undefined): string {
   return secret;
 }
 
-export function signSession(secret: string, uid: string, nowS: number, ttlS = SESSION_TTL_S): string {
-  const body = Buffer.from(JSON.stringify({ uid, iat: nowS, exp: nowS + ttlS } satisfies Session)).toString("base64url");
+/** Whether a verified session still counts for this user: issued after the user's cut-off, and for an account from
+ *  the same source. */
+export function sessionFits(s: Session, user: Pick<User, "selfService" | "since">): boolean {
+  return s.iat >= (user.since ?? 0) && (s.src === "self") === !!user.selfService;
+}
+
+export function signSession(secret: string, uid: string, nowS: number, ttlS = SESSION_TTL_S, selfService = false): string {
+  const s: Session = { uid, iat: nowS, exp: nowS + ttlS, ...(selfService ? { src: "self" as const } : {}) };
+  const body = Buffer.from(JSON.stringify(s)).toString("base64url");
   return `${body}.${mac(checkSecret(secret), body)}`;
 }
 
@@ -162,6 +176,7 @@ export function verifySession(secret: string, token: string | undefined, nowS: n
   try {
     const s = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Session;
     if (typeof s.uid !== "string" || !Number.isInteger(s.iat) || !Number.isInteger(s.exp)) return null;
+    if (s.src !== undefined && s.src !== "self") return null;
     if (nowS >= s.exp || s.iat > nowS + 60 || s.exp - s.iat > SESSION_TTL_S) return null;
     return s;
   } catch {
