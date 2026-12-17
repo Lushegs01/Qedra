@@ -3,7 +3,7 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { base32Decode } from "./totp.ts";
 
-export const ROLES = ["viewer", "scanner", "policy_editor", "approver", "auditor"] as const;
+export const ROLES = ["viewer", "scanner", "policy_editor", "approver", "auditor", "admin"] as const;
 export type Role = (typeof ROLES)[number];
 
 export type User = {
@@ -19,6 +19,10 @@ export type User = {
   ssoEmail?: string;
   /** Name of the environment variable holding this user's own Guard approver token (never the token itself). */
   guardTokenEnv?: string;
+  /** A self-service account (lib/accounts.ts), not an entry of the users file. */
+  selfService?: boolean;
+  /** Sessions issued before this time (Unix seconds) are no longer valid for this user. */
+  since?: number;
 };
 
 export class ConfigError extends Error {}

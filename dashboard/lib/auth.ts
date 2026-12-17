@@ -4,19 +4,28 @@ import { readFileSync, statSync } from "node:fs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { configFromEnv, type OidcConfig, SsoError } from "./oidc";
+import { activeUsers } from "./accounts";
+import { readStore } from "./accounts-store";
 import { ConfigError, hasRole, parseUsers, type Role, type User, verifySession } from "./session";
 
 export const COOKIE = "qedra_session";
 
 let cache: { path: string; mtimeMs: number; users: Map<string, User> } | null = null;
 
-/** The users file, re-read when it changes, so removing a user or a role takes effect on their next request. */
-export function users(): Map<string, User> {
+/** The users file alone, re-read when it changes, so removing a user or a role takes effect on their next request. */
+export function fileUsers(): Map<string, User> {
   const path = process.env.QEDRA_DASHBOARD_USERS_FILE;
   if (!path) throw new ConfigError("QEDRA_DASHBOARD_USERS_FILE is not set");
   const mtimeMs = statSync(path).mtimeMs;
   if (cache?.path !== path || cache.mtimeMs !== mtimeMs) cache = { path, mtimeMs, users: parseUsers(readFileSync(path, "utf8")) };
   return cache.users;
+}
+
+/** Everyone who may sign in: the users file, plus active self-service accounts whose ids it does not hold. */
+export function users(): Map<string, User> {
+  const file = fileUsers();
+  const self = activeUsers(readStore(), new Set(file.keys()));
+  return self.size ? new Map([...file, ...self]) : file;
 }
 
 export const nowS = (): number => Math.floor(Date.now() / 1000);
@@ -25,7 +34,9 @@ export const nowS = (): number => Math.floor(Date.now() / 1000);
 export async function currentUser(): Promise<User | null> {
   try {
     const s = verifySession(process.env.QEDRA_DASHBOARD_SECRET ?? "", (await cookies()).get(COOKIE)?.value, nowS());
-    return s ? (users().get(s.uid) ?? null) : null;
+    const user = s ? users().get(s.uid) : undefined;
+    // a session from before an approval, role change, disable or password reset no longer counts
+    return user && s && s.iat >= (user.since ?? 0) ? user : null;
   } catch (e) {
     if (!(e instanceof ConfigError) && !(e as NodeJS.ErrnoException).code) throw e;
     console.error(`qedra-dashboard: auth configuration error: ${(e as Error).message}`);
