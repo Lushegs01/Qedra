@@ -15,7 +15,6 @@ export const metadata: Metadata = { referrer: "same-origin" };
 const ERRORS: Record<string, string> = {
   mismatch: "The two passwords do not match.",
   weak: "Use a password of at least 12 characters.",
-  busy: "Too many reset attempts. Try again in a few minutes.",
   config: "Password reset is not working on this server. Ask your QEDRA administrator to check the server log.",
 };
 

@@ -56,7 +56,7 @@ export async function POST(req: NextRequest): Promise<Response> {
         return back(next, "invalid");
       }
     }
-    token = signSession(process.env.QEDRA_DASHBOARD_SECRET ?? "", user.id, now);
+    token = signSession(process.env.QEDRA_DASHBOARD_SECRET ?? "", user.id, now, SESSION_TTL_S, !!user.selfService);
   } catch (e) {
     if (!(e instanceof ConfigError) && !(e as NodeJS.ErrnoException).code) throw e;
     console.error(`qedra-dashboard: auth configuration error: ${(e as Error).message}`);

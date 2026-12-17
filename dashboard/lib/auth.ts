@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { configFromEnv, type OidcConfig, SsoError } from "./oidc";
 import { activeUsers } from "./accounts";
 import { readStore } from "./accounts-store";
-import { ConfigError, hasRole, parseUsers, type Role, type User, verifySession } from "./session";
+import { ConfigError, hasRole, parseUsers, type Role, type User, sessionFits, verifySession } from "./session";
 
 export const COOKIE = "qedra_session";
 
@@ -35,8 +35,8 @@ export async function currentUser(): Promise<User | null> {
   try {
     const s = verifySession(process.env.QEDRA_DASHBOARD_SECRET ?? "", (await cookies()).get(COOKIE)?.value, nowS());
     const user = s ? users().get(s.uid) : undefined;
-    // a session from before an approval, role change, disable or password reset no longer counts
-    return user && s && s.iat >= (user.since ?? 0) ? user : null;
+    // not a session from before an approval, role change, disable or reset, nor one from the other account source
+    return user && s && sessionFits(s, user) ? user : null;
   } catch (e) {
     if (!(e instanceof ConfigError) && !(e as NodeJS.ErrnoException).code) throw e;
     console.error(`qedra-dashboard: auth configuration error: ${(e as Error).message}`);

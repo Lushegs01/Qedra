@@ -217,7 +217,7 @@ export function view(store: Store, now: number): AccountView[] {
   return store.accounts.map(({ password: _p, reset, ...rest }) => ({ ...rest, resetPending: !!reset && now < reset.exp }));
 }
 
-/** At most `limit` events in any `windowS` seconds, in memory, per process (sign-ups, reset attempts). */
+/** At most `limit` events in any `windowS` seconds, in memory, per process (sign-ups). */
 export class Window {
   private times: number[] = [];
   private limit: number;
@@ -237,4 +237,3 @@ export class Window {
 }
 
 export const SIGNUPS_PER_HOUR = 20;
-export const RESET_TRIES_PER_15M = 30;

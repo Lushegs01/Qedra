@@ -9,7 +9,7 @@ export function Password({ name = "password", fresh = false, placeholder }: { na
   return (
     <div className="relative mt-2">
       <input name={name} type={show ? "text" : "password"} autoComplete={fresh ? "new-password" : "current-password"} required
-        minLength={fresh ? 12 : undefined} maxLength={256} placeholder={placeholder ?? (fresh ? "At least 12 characters" : "Your password")} className={`${field} pr-12`} />
+        minLength={fresh ? 12 : undefined} maxLength={fresh ? 256 : undefined} placeholder={placeholder ?? (fresh ? "At least 12 characters" : "Your password")} className={`${field} pr-12`} />
       <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}
         className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted hover:text-ink">
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">

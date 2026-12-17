@@ -1,7 +1,8 @@
+import { createHmac } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ConfigError, hashPassword, LOCKOUT_S, MAX_FAILURES, parseUsers, SESSION_TTL_S, signSession, Throttle, verifyPassword, verifySession,
+  ConfigError, hashPassword, sessionFits, LOCKOUT_S, MAX_FAILURES, parseUsers, SESSION_TTL_S, signSession, Throttle, verifyPassword, verifySession,
 } from "./session.ts";
 
 const SECRET = "s".repeat(32);
@@ -89,4 +90,25 @@ test("users file: SSO-only users, TOTP secrets and duplicate SSO mappings", asyn
   assert.throws(() => parseUsers(file([
     { id: "a", roles: ["viewer"], sso_email: "x@example.com" }, { id: "b", roles: ["viewer"], sso_email: "X@example.com" },
   ])), ConfigError);
+});
+
+test("sessions: a self-service session is marked, and a forged source is refused", () => {
+  const self = signSession(SECRET, "ada", 1000, SESSION_TTL_S, true);
+  assert.equal(verifySession(SECRET, self, 1001)?.src, "self");
+  assert.equal(verifySession(SECRET, signSession(SECRET, "ada", 1000), 1001)?.src, undefined);
+  const body = Buffer.from(JSON.stringify({ uid: "ada", iat: 1000, exp: 1000 + 60, src: "file" })).toString("base64url");
+  const sig = createHmac("sha256", SECRET).update(body).digest("base64url");
+  assert.equal(verifySession(SECRET, `${body}.${sig}`, 1001), null);
+});
+
+test("sessions count only for an account from the same source, issued after its cut-off", () => {
+  const file = { selfService: undefined, since: undefined };
+  const self = { selfService: true, since: 500 };
+  const s = (src?: "self", iat = 1000) => ({ uid: "ada", iat, exp: iat + 60, ...(src ? { src } : {}) });
+  assert.equal(sessionFits(s("self"), self), true);
+  assert.equal(sessionFits(s(), file), true);
+  // a self-service session must not turn into a users-file session when that id is added to the users file
+  assert.equal(sessionFits(s("self"), file), false);
+  assert.equal(sessionFits(s(), self), false);
+  assert.equal(sessionFits(s("self", 400), self), false); // issued before approval, role change, disable or reset
 });
