@@ -28,7 +28,7 @@ from qedra.api.jobs import JobQueue, QueueFullError, Runner
 from qedra.core.plx.binding_file import binding_from_dict
 from qedra.core.plx.parser import PlxSyntaxError
 from qedra.core.plx.types import PlxTypeError
-from qedra.core.ratelimit import Limiter, Rate, RateLimits, client_address, masked
+from qedra.core.ratelimit import Rate, RateLimits, client_address, make_limiter, masked
 from qedra.report import policy as pr
 from qedra.report import verify as vr
 
@@ -128,9 +128,9 @@ def create_app(  # noqa: PLR0915 - one closure per route, next to its auth depen
     lim = limits or ApiLimits()
     queue = JobQueue(engine, runners or {"scan": scan_runner(root), "policy_analysis": policy_runner}, workers,
                      max_pending=lim.max_pending if lim.requests.enabled else None)  # fmt: skip
-    by_token = Limiter(lim.requests.per_token, max_keys=lim.requests.max_keys)
-    by_address = Limiter(lim.requests.per_address, max_keys=lim.requests.max_keys)
-    jobs_limit = Limiter(lim.submissions, max_keys=lim.requests.max_keys)
+    by_token = make_limiter(lim.requests.per_token, lim.requests, "api:token")
+    by_address = make_limiter(lim.requests.per_address, lim.requests, "api:address")
+    jobs_limit = make_limiter(lim.submissions, lim.requests, "api:jobs")
     app = FastAPI(title="QEDRA API", version=__version__, docs_url=None, redoc_url=None)
     app.state.queue = queue
     if cors_origins:

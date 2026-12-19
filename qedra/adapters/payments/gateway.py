@@ -42,7 +42,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from qedra.adapters.payments.guard import Caller, Check, GuardService, Verdict
 from qedra.core.drafting.store import DraftRefusedError, DraftStore
 from qedra.core.models.context import UserFacts
-from qedra.core.ratelimit import Limiter, RateLimits, client_address, masked
+from qedra.core.ratelimit import RateLimits, client_address, make_limiter, masked
 from qedra.core.runtime.engine import ApprovalRefusedError
 
 log = logging.getLogger(__name__)
@@ -146,8 +146,8 @@ def create_app(  # noqa: PLR0915 - one closure per route keeps each route next t
     table = {_digest(t): p for t, p in tokens.items()}
     run = dict(executors or {})
     lim = RateLimits() if limits is None else limits
-    by_token = Limiter(lim.per_token, max_keys=lim.max_keys)
-    by_address = Limiter(lim.per_address, max_keys=lim.max_keys)
+    by_token = make_limiter(lim.per_token, lim, "guard:token")
+    by_address = make_limiter(lim.per_address, lim, "guard:address")
     app = FastAPI(title="QEDRA Guard gateway", docs_url=None, redoc_url=None, openapi_url=None)
 
     def lookup(authorization: str | None) -> tuple[bytes, Principal] | None:

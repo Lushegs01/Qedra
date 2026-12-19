@@ -225,6 +225,9 @@ def api_serve(
     no_rate_limit: Annotated[
         bool, typer.Option(help="Turn rate limiting off (only when a proxy in front limits; see DEPLOYMENT.md)")
     ] = False,
+    shared_rate_limit: Annotated[
+        bool, typer.Option(help="Keep rate-limit buckets in --database, shared by every API process using it")
+    ] = False,
 ) -> None:
     """Run the REST API. Needs QEDRA_API_TOKEN (>= 16 characters) in the environment."""
     import ipaddress  # noqa: PLC0415
@@ -248,7 +251,8 @@ def api_serve(
     req = limits.requests
     if nets:
         req = replace(req, trusted_proxies=(*req.trusted_proxies, *nets))
-    limits = replace(limits, requests=replace(req, enabled=not no_rate_limit))
+    shared = _db_url(database) if shared_rate_limit else None
+    limits = replace(limits, requests=replace(req, enabled=not no_rate_limit, shared_url=shared))
     app = create_app(make_engine(_db_url(database)), token, root, workers=workers, limits=limits)
     uvicorn.run(app, **uvicorn_kwargs(listen))
 

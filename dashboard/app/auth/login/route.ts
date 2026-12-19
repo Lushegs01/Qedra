@@ -4,11 +4,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { COOKIE, cookieSecure, nowS, safeNext, sameOrigin, users } from "@/lib/auth";
 import { find } from "@/lib/accounts";
 import { readStore } from "@/lib/accounts-store";
-import { ConfigError, SESSION_TTL_S, signSession, Throttle, totpRequired, verifyPassword } from "@/lib/session";
-import { matchStep, ReplayGuard } from "@/lib/totp";
-
-const throttle = new Throttle();
-const replay = new ReplayGuard();
+import { ConfigError, SESSION_TTL_S, signSession, totpRequired, verifyPassword } from "@/lib/session";
+import { signInState } from "@/lib/signin-state";
+import { matchStep } from "@/lib/totp";
 
 function back(next: string, error?: string): NextResponse {
   const q = new URLSearchParams({ next, ...(error ? { error } : {}) });
@@ -24,7 +22,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   const next = safeNext(form.get("next"));
   const now = nowS();
   const key = `u:${id}`;
-  if (throttle.blocked(key, now)) {
+  const state = signInState();
+  if (await state.blocked(key, now)) {
     console.warn(`qedra-dashboard: login locked out for ${JSON.stringify(id)}`);
     return back(next, "locked");
   }
@@ -39,7 +38,7 @@ export async function POST(req: NextRequest): Promise<Response> {
         console.warn(`qedra-dashboard: login refused for ${JSON.stringify(id)}: account ${waiting.status}`);
         return back(next, waiting.status === "pending" ? "pending" : "disabled");
       }
-      throttle.fail(key, now);
+      await state.fail(key, now);
       console.warn(`qedra-dashboard: failed login for ${JSON.stringify(id)}`);
       return back(next, "invalid");
     }
@@ -50,8 +49,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     }
     if (user.totpKey) {
       const step = matchStep(user.totpKey, code, now);
-      if (step === null || !replay.use(user.id, step)) {
-        throttle.fail(key, now);
+      if (step === null || !(await state.useStep(user.id, step))) {
+        await state.fail(key, now);
         console.warn(`qedra-dashboard: failed login for ${JSON.stringify(id)} (two-factor code ${step === null ? "wrong" : "reused"})`);
         return back(next, "invalid");
       }
@@ -62,7 +61,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     console.error(`qedra-dashboard: auth configuration error: ${(e as Error).message}`);
     return back(next, "config");
   }
-  throttle.clear(key);
+  await state.clear(key);
   console.info(`qedra-dashboard: login ${JSON.stringify(id)}`);
   const res = new NextResponse(null, { status: 303, headers: { Location: next } });
   res.cookies.set(COOKIE, token, { httpOnly: true, sameSite: "strict", secure: cookieSecure(), path: "/", maxAge: SESSION_TTL_S });

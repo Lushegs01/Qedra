@@ -141,7 +141,7 @@ export const SESSION_TTL_S = 8 * 3600;
 /** `src: "self"` marks a self-service account's session (lib/accounts.ts); absent means the users file. A session is
  *  honoured only for an account from the same source, so a self-service session never carries over to a users-file
  *  entry later given the same id, nor the other way round. */
-export type Session = { uid: string; iat: number; exp: number; src?: "self" };
+export type Session = { uid: string; iat: number; exp: number; src?: "self"; sid?: string };
 
 function mac(secret: string, body: string): string {
   return createHmac("sha256", secret).update(body).digest("base64url");
@@ -159,7 +159,8 @@ export function sessionFits(s: Session, user: Pick<User, "selfService" | "since"
 }
 
 export function signSession(secret: string, uid: string, nowS: number, ttlS = SESSION_TTL_S, selfService = false): string {
-  const s: Session = { uid, iat: nowS, exp: nowS + ttlS, ...(selfService ? { src: "self" as const } : {}) };
+  // sid names this one session, so signing out can refuse it on every instance (lib/shared-state.ts)
+  const s: Session = { uid, iat: nowS, exp: nowS + ttlS, ...(selfService ? { src: "self" as const } : {}), sid: randomBytes(16).toString("base64url") };
   const body = Buffer.from(JSON.stringify(s)).toString("base64url");
   return `${body}.${mac(checkSecret(secret), body)}`;
 }
@@ -177,6 +178,7 @@ export function verifySession(secret: string, token: string | undefined, nowS: n
     const s = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Session;
     if (typeof s.uid !== "string" || !Number.isInteger(s.iat) || !Number.isInteger(s.exp)) return null;
     if (s.src !== undefined && s.src !== "self") return null;
+    if (s.sid !== undefined && (typeof s.sid !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(s.sid))) return null;
     if (nowS >= s.exp || s.iat > nowS + 60 || s.exp - s.iat > SESSION_TTL_S) return null;
     return s;
   } catch {

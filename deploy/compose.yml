@@ -1,6 +1,8 @@
 # QEDRA on one Linux VM (docs/DEPLOY_AZURE.md). Create deploy/.env and deploy/config/ first with
 # `sudo python3 deploy/init.py --domain <your domain>`; then `docker compose -f deploy/compose.yml up -d`.
-# Only Caddy publishes ports. Images are built on the VM from this repository (see the guide).
+# Only Caddy publishes ports. Images are either built on the VM from this repository (tag "local", the default) or
+# pulled from a published release: set QEDRA_REGISTRY=ghcr.io/<owner>/ and QEDRA_IMAGE_TAG=<version> in deploy/.env
+# (docs/RELEASES.md).
 name: qedra
 
 x-hardening: &hardening
@@ -48,7 +50,7 @@ services:
 
   guard:
     <<: *hardening
-    image: qedra:${QEDRA_IMAGE_TAG:-local}
+    image: ${QEDRA_REGISTRY:-}qedra:${QEDRA_IMAGE_TAG:-local}
     command: ["guard", "serve", "-c", "/config/guard.json", "--host", "0.0.0.0", "--port", "8787", "--behind-tls-proxy"]
     env_file: [.env]
     volumes:
@@ -58,7 +60,7 @@ services:
 
   api:
     <<: *hardening
-    image: qedra:${QEDRA_IMAGE_TAG:-local}
+    image: ${QEDRA_REGISTRY:-}qedra:${QEDRA_IMAGE_TAG:-local}
     command: ["api", "serve", "--root", "${QEDRA_DATA:?set in deploy/.env}/projects", "--host", "0.0.0.0",
               "--port", "8790", "--behind-tls-proxy",
               # Caddy reaches the API over the Compose network; believe its X-Forwarded-For for rate limiting.
@@ -68,7 +70,7 @@ services:
       # Scans start sandbox containers through the host's Docker daemon, which bind-mounts paths of the *host*.
       # The work directory is therefore mounted at the same path inside this container, and TMPDIR points there.
       TMPDIR: ${QEDRA_DATA}/work
-      QEDRA_ANALYSER_IMAGE: qedra-analyser:${QEDRA_IMAGE_TAG:-local}
+      QEDRA_ANALYSER_IMAGE: ${QEDRA_REGISTRY:-}qedra-analyser:${QEDRA_IMAGE_TAG:-local}
     # Access to the Docker socket is root-equivalent on the VM: keep the VM dedicated to QEDRA (SECURITY.md).
     group_add: ["${QEDRA_DOCKER_GID:?set in deploy/.env}"]
     volumes:
@@ -80,7 +82,7 @@ services:
 
   dashboard:
     <<: *hardening
-    image: qedra-dashboard:${QEDRA_IMAGE_TAG:-local}
+    image: ${QEDRA_REGISTRY:-}qedra-dashboard:${QEDRA_IMAGE_TAG:-local}
     env_file: [.env]
     environment:
       QEDRA_API_URL: http://api:8790
@@ -95,7 +97,7 @@ services:
 
   # One-off: `docker compose -f deploy/compose.yml run --rm retain` (run daily from cron; see the guide).
   retain:
-    image: qedra:${QEDRA_IMAGE_TAG:-local}
+    image: ${QEDRA_REGISTRY:-}qedra:${QEDRA_IMAGE_TAG:-local}
     profiles: [tools]
     read_only: true
     cap_drop: [ALL]
@@ -112,7 +114,7 @@ services:
   # One-off: `docker compose -f deploy/compose.yml run --rm anchor` (run hourly from cron; see the guide). Copies the
   # audit log's head into audit-anchors/, which no other service mounts; copy that file off the VM too.
   anchor:
-    image: qedra:${QEDRA_IMAGE_TAG:-local}
+    image: ${QEDRA_REGISTRY:-}qedra:${QEDRA_IMAGE_TAG:-local}
     profiles: [tools]
     read_only: true
     cap_drop: [ALL]

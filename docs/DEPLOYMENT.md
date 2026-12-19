@@ -106,6 +106,7 @@ The dashboard signs people in itself. Configure it with:
 | `QEDRA_SITE_URL` | optional: your public website (http or https); the sign-in page then shows a "Back to website" link |
 | `QEDRA_DASHBOARD_ACCOUNTS_FILE` | optional: a file the dashboard may write, in a directory it may write; turns on self-service sign-up and reset links (below) |
 | `QEDRA_DASHBOARD_URL` | optional: the dashboard's public address, used in reset links (default: the address the admin is using) |
+| `QEDRA_DASHBOARD_DATABASE_URL` | optional, required for more than one dashboard instance: a Postgres URL (`postgres://user:password@host:5432/db`). Failed-login counters, used two-factor codes and signed-out sessions are kept there (tables `dashboard_*`, created on first use), so they hold across instances and restarts. Unset, they are kept in memory per process |
 
 Users file (`users.json`; keep it readable only by the dashboard's service user):
 
@@ -285,7 +286,10 @@ treats it as "do not execute". Change the numbers in the Guard config:
   that is not itself trusted). Never list a network that clients can reach the gateway from directly: they could
   then choose their own address. `deploy/init.py` trusts the private ranges, because in the Compose stack Guard's
   port is reachable only on the internal network, behind Caddy, which replaces any `X-Forwarded-For` a client sends.
-- **Limits are per process.** Several Guard processes behind one address each allow the configured rate.
+- **Limits are per process unless shared.** By default several Guard processes behind one address each allow the
+  configured rate, and a restart refills the buckets. With `"shared": true` the buckets live in the Guard database
+  (table `qedra_rate_buckets`), so every process using it draws from the same ones; each request then costs one
+  small database statement. Turn it on whenever more than one gateway serves the same tokens.
 - **`"enabled": false`** turns them off; do that only when a proxy in front limits instead.
 
 The REST API (`qedra api serve`) limits requests too (on by default):
@@ -297,7 +301,16 @@ The REST API (`qedra api serve`) limits requests too (on by default):
 
 `/v1/health` is exempt. Behind a proxy, pass `--trusted-proxy <network>` (repeatable) as for Guard's
 `trusted_proxies`; the Compose stack trusts the private ranges. `--no-rate-limit` turns the limits off, only for a
-proxy that limits in front.
+proxy that limits in front. `--shared-rate-limit` keeps the API's buckets in its `--database`, shared by every API
+process using it (as Guard's `"shared": true`).
+
+### Several instances
+
+To run more than one copy of each service behind a load balancer: point every Guard at the same Postgres with
+`"rate_limit": {"shared": true}`, start every API with the same Postgres `--database` and `--shared-rate-limit`,
+and give every dashboard the same `QEDRA_DASHBOARD_SECRET` and `QEDRA_DASHBOARD_DATABASE_URL`. Signing out then
+ends the session on every instance, and lockouts and two-factor replay refusal hold across them. Self-service
+sign-up counts (20 an hour) are still per dashboard instance.
 
 ## Audit export, anchoring and retention
 

@@ -25,7 +25,9 @@ test("passwords: weak scrypt parameters are refused even if the hash matches", (
 
 test("sessions: valid, expired, forged, tampered, wrong secret, over-long", () => {
   const t = signSession(SECRET, "amaka", 1000);
-  assert.deepEqual(verifySession(SECRET, t, 1001), { uid: "amaka", iat: 1000, exp: 1000 + SESSION_TTL_S });
+  const { sid, ...rest } = verifySession(SECRET, t, 1001) ?? {};
+  assert.deepEqual(rest, { uid: "amaka", iat: 1000, exp: 1000 + SESSION_TTL_S });
+  assert.match(String(sid), /^[A-Za-z0-9_-]{22}$/);
   assert.equal(verifySession(SECRET, t, 1000 + SESSION_TTL_S), null);
   assert.equal(verifySession("x".repeat(32), t, 1001), null);
   const [body, sig] = t.split(".");

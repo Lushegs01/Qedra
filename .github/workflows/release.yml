@@ -1,0 +1,71 @@
+name: release
+
+# Publishes versioned images to GitHub Container Registry when a version tag is pushed:
+#   git tag v0.1.0 && git push origin v0.1.0
+# The tag must equal the version in pyproject.toml and dashboard/package.json (prefixed with "v"), so an image's tag
+# always names the code inside it. Images:
+#   ghcr.io/<owner>/qedra:<version>            Guard gateway, REST API, scan worker, CLI jobs
+#   ghcr.io/<owner>/qedra-dashboard:<version>  dashboard
+#   ghcr.io/<owner>/qedra-analyser:<version>   scan sandbox (Foundry, solc, Halmos, Slither)
+# Each also gets the tag "<major>.<minor>". Nothing is tagged "latest": deployments name an exact version.
+# No third-party actions: plain docker commands, logged in with the workflow's own token (D-009).
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Tag matches the code's version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          py="$(python3 -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          js="$(python3 -c 'import json;print(json.load(open("dashboard/package.json"))["version"])')"
+          echo "tag=$tag pyproject=$py dashboard=$js"
+          test "$tag" = "$py" && test "$tag" = "$js"
+      - name: Install
+        run: uv sync --locked
+      - name: Lint, types, unit tests
+        env:
+          QEDRA_SKIP_SANDBOX: "1"
+        run: uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q tests/unit
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REVISION: ${{ github.sha }}
+        run: |
+          set -eu
+          version="${GITHUB_REF_NAME#v}"
+          minor="${version%.*}"
+          registry="ghcr.io/$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          for spec in qedra:docker/qedra.Dockerfile qedra-dashboard:docker/dashboard.Dockerfile qedra-analyser:docker/analyser.Dockerfile; do
+            name="${spec%%:*}"; file="${spec#*:}"
+            DOCKER_BUILDKIT=1 docker build -f "$file" \
+              --label "org.opencontainers.image.version=$version" \
+              --label "org.opencontainers.image.revision=$REVISION" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              -t "$registry/$name:$version" -t "$registry/$name:$minor" .
+            docker push "$registry/$name:$version"
+            docker push "$registry/$name:$minor"
+            echo "$registry/$name:$version $(docker inspect --format '{{index .RepoDigests 0}}' "$registry/$name:$version")" >> "$GITHUB_STEP_SUMMARY"
+          done

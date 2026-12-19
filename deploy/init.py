@@ -107,6 +107,8 @@ def main() -> int:
         "QEDRA_API_DATABASE": f"postgresql+psycopg://qedra:{pg_password}@postgres:5432/qedra_api",
         "QEDRA_GUARD_DATABASE": f"postgresql+psycopg://qedra:{pg_password}@postgres:5432/qedra_guard",  # anchor job
         "QEDRA_DASHBOARD_SECRET": secrets.token_urlsafe(48),
+        # sign-in lockouts, two-factor replay refusal and signed-out sessions survive restarts (tables dashboard_*)
+        "QEDRA_DASHBOARD_DATABASE_URL": f"postgres://qedra:{pg_password}@postgres:5432/qedra_guard",
         **tokens,
     }
     env_file.write_text("".join(f"{k}={v}\n" for k, v in env.items()))
