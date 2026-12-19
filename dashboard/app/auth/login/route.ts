@@ -23,7 +23,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   const now = nowS();
   const key = `u:${id}`;
   const state = signInState();
-  if (await state.blocked(key, now)) {
+  // reserve the attempt before checking anything: concurrent guesses cannot all slip past the limit
+  if (!(await state.reserve(key, now))) {
     console.warn(`qedra-dashboard: login locked out for ${JSON.stringify(id)}`);
     return back(next, "locked");
   }
@@ -38,7 +39,6 @@ export async function POST(req: NextRequest): Promise<Response> {
         console.warn(`qedra-dashboard: login refused for ${JSON.stringify(id)}: account ${waiting.status}`);
         return back(next, waiting.status === "pending" ? "pending" : "disabled");
       }
-      await state.fail(key, now);
       console.warn(`qedra-dashboard: failed login for ${JSON.stringify(id)}`);
       return back(next, "invalid");
     }
@@ -50,7 +50,6 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (user.totpKey) {
       const step = matchStep(user.totpKey, code, now);
       if (step === null || !(await state.useStep(user.id, step))) {
-        await state.fail(key, now);
         console.warn(`qedra-dashboard: failed login for ${JSON.stringify(id)} (two-factor code ${step === null ? "wrong" : "reused"})`);
         return back(next, "invalid");
       }

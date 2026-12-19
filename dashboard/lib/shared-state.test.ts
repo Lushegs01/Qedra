@@ -5,15 +5,14 @@ import { LOCKOUT_S, MAX_FAILURES, signSession, verifySession } from "./session.t
 
 async function behaves(s: SignInState): Promise<void> {
   const t = 1_000_000;
-  for (let i = 0; i < MAX_FAILURES - 1; i++) await s.fail("u:a", t);
-  assert.equal(await s.blocked("u:a", t), false);
-  await s.fail("u:a", t);
-  assert.equal(await s.blocked("u:a", t + 1), true);
-  assert.equal(await s.blocked("u:b", t + 1), false, "other keys are unaffected");
-  assert.equal(await s.blocked("u:a", t + LOCKOUT_S), false, "the lockout ends");
-  await s.fail("u:c", t);
+  for (let i = 0; i < MAX_FAILURES; i++) assert.equal(await s.reserve("u:a", t), true, `attempt ${i + 1} allowed`);
+  assert.equal(await s.reserve("u:a", t + 1), false, "the next attempt is refused");
+  assert.equal(await s.reserve("u:a", t + 2), false, "and stays refused");
+  assert.equal(await s.reserve("u:b", t + 1), true, "other keys are unaffected");
+  assert.equal(await s.reserve("u:a", t + LOCKOUT_S), true, "the lockout ends");
+  for (let i = 0; i < MAX_FAILURES; i++) await s.reserve("u:c", t);
   await s.clear("u:c");
-  assert.equal(await s.blocked("u:c", t), false);
+  assert.equal(await s.reserve("u:c", t), true, "a successful sign-in clears the count");
 
   assert.equal(await s.useStep("ada", 100), true);
   assert.equal(await s.useStep("ada", 100), false, "a code is good once");
@@ -31,9 +30,16 @@ test("memory state: lockout, replay refusal, sign-out", async () => {
   await behaves(new MemoryState());
 });
 
+test("a burst of concurrent attempts gets exactly MAX_FAILURES tries", async () => {
+  for (const s of [new MemoryState(), new PgState(fakePg())]) {
+    const results = await Promise.all(Array.from({ length: 20 }, () => s.reserve("u:burst", 5)));
+    assert.equal(results.filter(Boolean).length, MAX_FAILURES);
+  }
+});
+
 // A tiny in-memory stand-in for the three tables, answering exactly the statements PgState sends.
 function fakePg(): Queryable & { statements: string[] } {
-  const fails: { key: string; at: number }[] = [];
+  const attempts = new Map<string, { start: number; n: number }>();
   const steps = new Map<string, number>();
   const revoked = new Map<string, number>();
   const statements: string[] = [];
@@ -43,16 +49,17 @@ function fakePg(): Queryable & { statements: string[] } {
       statements.push(text.trim().split(/\s+/).slice(0, 3).join(" "));
       const n = (i: number) => Number(v[i]);
       if (text.includes("CREATE TABLE")) return { rows: [], rowCount: 0 };
-      if (text.startsWith("DELETE FROM dashboard_login_failures WHERE at")) {
-        for (let i = fails.length - 1; i >= 0; i--) if (fails[i].at <= n(0)) fails.splice(i, 1);
+      if (text.startsWith("INSERT INTO dashboard_login_attempts")) {
+        const a = attempts.get(String(v[0]));
+        const next = !a || a.start <= n(1) - n(2) ? { start: n(1), n: 1 } : { start: a.start, n: a.n + 1 };
+        attempts.set(String(v[0]), next);
+        return { rows: [{ n: next.n }], rowCount: 1 };
+      }
+      if (text.startsWith("DELETE FROM dashboard_login_attempts WHERE start")) {
+        for (const [k, a] of attempts) if (a.start <= n(0)) attempts.delete(k);
         return { rows: [], rowCount: 0 };
       }
-      if (text.startsWith("SELECT count(*)")) return { rows: [{ n: fails.filter((f) => f.key === v[0] && f.at > n(1)).length }], rowCount: 1 };
-      if (text.startsWith("INSERT INTO dashboard_login_failures")) { fails.push({ key: String(v[0]), at: n(1) }); return { rows: [], rowCount: 1 }; }
-      if (text.startsWith("DELETE FROM dashboard_login_failures WHERE key")) {
-        for (let i = fails.length - 1; i >= 0; i--) if (fails[i].key === v[0]) fails.splice(i, 1);
-        return { rows: [], rowCount: 0 };
-      }
+      if (text.startsWith("DELETE FROM dashboard_login_attempts WHERE key")) { attempts.delete(String(v[0])); return { rows: [], rowCount: 0 }; }
       if (text.startsWith("INSERT INTO dashboard_totp_steps")) {
         const prev = steps.get(String(v[0]));
         if (prev !== undefined && prev >= n(1)) return { rows: [], rowCount: 0 };
@@ -81,10 +88,11 @@ test("postgres state: same behaviour, schema created once", async () => {
 
 test("postgres state: a failed schema setup is retried, never treated as success", async () => {
   let calls = 0;
-  const db: Queryable = { async query() { calls += 1; if (calls === 1) throw Object.assign(new Error("down"), { code: "ECONNREFUSED" }); return { rows: [{ n: 0 }], rowCount: 1 }; } };
+  const db: Queryable = { async query() { calls += 1; if (calls === 1) throw Object.assign(new Error("down"), { code: "ECONNREFUSED" }); return { rows: [{}], rowCount: 1 }; } };
   const s = new PgState(db);
-  await assert.rejects(s.blocked("u:a", 1));
-  assert.equal(await s.blocked("u:a", 1), false);
+  await assert.rejects(s.reserve("u:a", 1));
+  await assert.rejects(s.reserve("u:a", 1), /not recorded/, "an unreadable count never lets the attempt through");
+  assert.equal(calls, 3, "the schema was retried");
 });
 
 test("sessions carry a sid; a malformed sid is refused", () => {
@@ -93,4 +101,12 @@ test("sessions carry a sid; a malformed sid is refused", () => {
   const s = verifySession(secret, tok, 1001);
   assert.ok(s?.sid && s.sid.length >= 16);
   assert.notEqual(verifySession(secret, signSession(secret, "ada", 1000), 1001)?.sid, s.sid, "each sign-in gets its own sid");
+});
+
+test("a cookie without a sid (from before sids existed) is refused, so logout can always end a session", async () => {
+  const { createHmac } = await import("node:crypto");
+  const secret = "x".repeat(40);
+  const body = Buffer.from(JSON.stringify({ uid: "ada", iat: 1000, exp: 1060 })).toString("base64url");
+  const sig = createHmac("sha256", secret).update(body).digest("base64url");
+  assert.equal(verifySession(secret, `${body}.${sig}`, 1001), null);
 });

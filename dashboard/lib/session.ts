@@ -141,7 +141,7 @@ export const SESSION_TTL_S = 8 * 3600;
 /** `src: "self"` marks a self-service account's session (lib/accounts.ts); absent means the users file. A session is
  *  honoured only for an account from the same source, so a self-service session never carries over to a users-file
  *  entry later given the same id, nor the other way round. */
-export type Session = { uid: string; iat: number; exp: number; src?: "self"; sid?: string };
+export type Session = { uid: string; iat: number; exp: number; src?: "self"; sid: string };
 
 function mac(secret: string, body: string): string {
   return createHmac("sha256", secret).update(body).digest("base64url");
@@ -178,7 +178,9 @@ export function verifySession(secret: string, token: string | undefined, nowS: n
     const s = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Session;
     if (typeof s.uid !== "string" || !Number.isInteger(s.iat) || !Number.isInteger(s.exp)) return null;
     if (s.src !== undefined && s.src !== "self") return null;
-    if (s.sid !== undefined && (typeof s.sid !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(s.sid))) return null;
+    // every session carries a sid, so signing out can refuse it; a cookie from before sids existed is refused
+    // (its holder signs in again once) rather than left valid until it expires whatever logout does
+    if (typeof s.sid !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(s.sid)) return null;
     if (nowS >= s.exp || s.iat > nowS + 60 || s.exp - s.iat > SESSION_TTL_S) return null;
     return s;
   } catch {

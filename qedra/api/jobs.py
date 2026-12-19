@@ -7,8 +7,9 @@ Two ways to run jobs:
 * **external** (``JobQueue(..., inline=False)`` plus ``Worker``): the API only records jobs; one or more
   ``qedra api worker`` processes claim queued jobs from the same database and run them. Only the workers need the
   Docker socket for scan sandboxes, so the process that faces the internet holds no root-equivalent access. A claim
-  is one conditional UPDATE, so two workers never run the same job. A job left ``running`` longer than the workers'
-  ``stale_after`` (its worker died) is marked failed, again never re-run.
+  is one conditional UPDATE, so two workers never run the same job. A worker stamps ``heartbeat_at`` on the jobs it is
+  running every ``heartbeat_s``; a running job whose heartbeat is older than ``stale_after`` (its worker died) is
+  marked failed, again never re-run. A long scan with a live worker is never failed for its age alone.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Column, Engine, MetaData, String, Table, Text, func, insert, select, update
+from sqlalchemy import Column, Engine, MetaData, String, Table, Text, func, insert, inspect, select, text, update
 
 log = logging.getLogger("qedra.api.jobs")
 
@@ -41,7 +42,17 @@ jobs = Table(
     Column("created_at", String(40), nullable=False),
     Column("started_at", String(40)),
     Column("finished_at", String(40)),
+    Column("heartbeat_at", String(40)),  # last sign of life from the worker running it (external workers only)
 )
+
+
+def create_tables(engine: Engine) -> None:
+    """Create the jobs table, and add columns newer versions use to a table made by an older one."""
+    metadata.create_all(engine)
+    have = {c["name"] for c in inspect(engine).get_columns("api_jobs")}
+    if "heartbeat_at" not in have:
+        with engine.begin() as c:
+            c.execute(text("ALTER TABLE api_jobs ADD COLUMN heartbeat_at VARCHAR(40)"))
 
 
 class Status(StrEnum):
@@ -77,7 +88,7 @@ class JobQueue:
         self.max_pending = max_pending
         self.inline = inline
         self._submit_lock = threading.Lock()
-        metadata.create_all(engine)
+        create_tables(engine)
         if inline:  # with external workers, queued jobs belong to them and running ones may still be running
             with engine.begin() as c:
                 stale = jobs.c.status.in_([Status.RUNNING, Status.QUEUED])
@@ -152,15 +163,21 @@ class Worker:
         engine: Engine,
         runners: dict[str, Runner],
         *,
-        stale_after: timedelta = timedelta(hours=3),
+        stale_after: timedelta = timedelta(minutes=10),
         poll_s: float = 2.0,
+        heartbeat_s: float = 30.0,
     ) -> None:
+        if stale_after.total_seconds() < 3 * heartbeat_s:
+            raise ValueError("stale_after must be at least three heartbeats, or live jobs could be failed")
         self.engine = engine
         self.runners = runners
         self.stale_after = stale_after
         self.poll_s = poll_s
+        self.heartbeat_s = heartbeat_s
         self._stop = threading.Event()
-        metadata.create_all(engine)
+        self._active: set[str] = set()
+        self._active_lock = threading.Lock()
+        create_tables(engine)
 
     def claim(self) -> tuple[str, str, dict[str, Any]] | None:
         """The oldest queued job of a kind this worker runs, now marked running by us; None if there is none."""
@@ -173,28 +190,52 @@ class Worker:
                 row = c.execute(q).first()
                 if row is None:
                     return None
+                now = _now()
                 won = c.execute(update(jobs).where(jobs.c.id == row.id, jobs.c.status == Status.QUEUED)
-                                .values(status=Status.RUNNING, started_at=_now()))  # fmt: skip
+                                .values(status=Status.RUNNING, started_at=now, heartbeat_at=now))  # fmt: skip
                 if won.rowcount == 1:
                     return row.id, row.kind, json.loads(row.params)
         return None
 
     def fail_stale(self) -> int:
-        """Mark jobs running for longer than ``stale_after`` as failed (their worker stopped mid-job)."""
+        """Mark running jobs with no heartbeat for ``stale_after`` as failed (their worker stopped mid-job)."""
         before = (datetime.now(UTC) - self.stale_after).isoformat(timespec="seconds")
+        last_seen = func.coalesce(jobs.c.heartbeat_at, jobs.c.started_at)
         msg = "interrupted: the worker running it stopped"
         with self.engine.begin() as c:
-            r = c.execute(update(jobs).where(jobs.c.status == Status.RUNNING, jobs.c.started_at < before)
+            r = c.execute(update(jobs).where(jobs.c.status == Status.RUNNING, last_seen < before)
                           .values(status=Status.FAILED, error=msg, finished_at=_now()))  # fmt: skip
         return int(r.rowcount or 0)
+
+    def beat(self) -> None:
+        """Stamp the heartbeat of every job this worker is running."""
+        with self._active_lock:
+            ids = list(self._active)
+        if ids:
+            with self.engine.begin() as c:
+                c.execute(update(jobs).where(jobs.c.id.in_(ids), jobs.c.status == Status.RUNNING)
+                          .values(heartbeat_at=_now()))  # fmt: skip
 
     def run_once(self) -> bool:
         """Claim and run one job. False when nothing was waiting."""
         got = self.claim()
         if got is None:
             return False
-        run_job(self.engine, self.runners, *got)
+        with self._active_lock:
+            self._active.add(got[0])
+        try:
+            run_job(self.engine, self.runners, *got)
+        finally:
+            with self._active_lock:
+                self._active.discard(got[0])
         return True
+
+    def _heartbeat_loop(self) -> None:
+        while not self._stop.wait(self.heartbeat_s):
+            try:
+                self.beat()
+            except Exception:  # a missed beat is retried; stale_after allows several
+                log.exception("worker heartbeat error")
 
     def run(self, threads: int = 1) -> None:
         """Run until ``stop``: ``threads`` loops, each claiming one job at a time."""
@@ -213,6 +254,7 @@ class Worker:
                         self.fail_stale()
 
         ts = [threading.Thread(target=loop, name=f"qedra-worker-{i}", daemon=True) for i in range(threads)]
+        threading.Thread(target=self._heartbeat_loop, name="qedra-worker-heartbeat", daemon=True).start()
         for t in ts:
             t.start()
         try:

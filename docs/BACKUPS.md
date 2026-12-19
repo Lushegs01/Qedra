@@ -65,7 +65,9 @@ sudo deploy/restore.sh qedra-<time>.tar.gz.gpg --passphrase-file /root/qedra-bac
 ```
 
 It asks before changing anything, then stops QEDRA, replaces the databases (anything recorded after the backup is
-lost), puts the files back, starts QEDRA and runs the audit anchor check. Point your DNS at the new server if its
+lost), puts the files back, starts QEDRA and runs the audit anchor check. If the database restore reports any
+error other than the two a full dump always causes (dropping and recreating the role it runs as), it stops with
+the errors and leaves QEDRA stopped; if the anchor check fails it says so and exits non-zero. Point your DNS at the new server if its
 address changed.
 
 **Test a restore at least once**, on a throwaway VM, before you need it. A backup nobody has restored is a hope,

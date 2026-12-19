@@ -142,7 +142,12 @@ How the pieces enforce this:
 - Sessions last 8 hours, in an `HttpOnly`, `SameSite=Strict`, `Secure` cookie signed with HMAC-SHA256. Removing a
   user or a role from the users file takes effect on their next request. To end every session at once, change
   `QEDRA_DASHBOARD_SECRET`.
-- Five failed sign-ins for one user id lock that id for 15 minutes. The counter is in memory, per dashboard process.
+- Five sign-in attempts for one user id within 15 minutes without a success lock that id until the 15 minutes are
+  up. Each attempt is counted before the password is checked, in one atomic step, so a burst of simultaneous
+  guesses gets five tries in all. The counter is in Postgres with `QEDRA_DASHBOARD_DATABASE_URL` (shared by every
+  instance), otherwise in memory per dashboard process.
+- Every session cookie carries a session id that signing out revokes. Cookies from older
+  versions, which had no session id, are refused, so after upgrading everyone signs in once more.
 - Sign-ins and failures are logged to the dashboard's standard output (user id only, never the password).
 
 ### Self-service sign-up and password reset
@@ -205,7 +210,7 @@ clock drift either way). To enrol someone:
 Set `QEDRA_DASHBOARD_REQUIRE_TOTP=1` to make the code compulsory for every password user; anyone not yet enrolled
 then cannot sign in with a password (the server log says why; the page only says "invalid"). A code is accepted
 once per user: a reused code, or an older one after a newer one, is refused. A wrong code counts as a failed
-sign-in for the lockout. The replay record is in memory, per dashboard process, like the lockout counter.
+sign-in for the lockout. The replay record is kept with the lockout counter (Postgres or memory, as above).
 
 ### Single sign-on (OpenID Connect)
 

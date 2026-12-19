@@ -30,6 +30,11 @@ COMPOSE=(docker compose -f deploy/compose.yml)
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 log() { echo "qedra-restore: $*" >&2; }
+# psql error lines other than the two a --clean dump always causes when restored as its own role
+unexpected_errors() {
+  grep -E 'ERROR:|FATAL:|PANIC:' "$1" \
+    | grep -vE 'ERROR:  current user cannot be dropped|ERROR:  role "[^"]+" already exists' || true
+}
 
 TAR="$ARCHIVE"
 case "$ARCHIVE" in
@@ -71,13 +76,25 @@ for _ in $(seq 60); do
   "${COMPOSE[@]}" exec -T postgres pg_isready -U qedra -d postgres >/dev/null 2>&1 && break
   sleep 1
 done
-# the dump drops and recreates every database (pg_dumpall --clean); connect to "postgres" to do it. Errors that
-# the current user cannot be dropped or that roles already exist are expected and harmless.
-"${COMPOSE[@]}" exec -T postgres psql -U qedra -d postgres -v ON_ERROR_STOP=0 -q < "$SRC/database.sql" >/dev/null
+# the dump drops and recreates every database (pg_dumpall --clean); connect to "postgres" to do it. psql keeps
+# going after an error, because two are expected: the dump tries to drop and recreate the role we are connected as.
+# Any other error means an incomplete restore: stop here, leave QEDRA stopped, and say so.
+ERRS="$WORK/psql-errors.txt"
+"${COMPOSE[@]}" exec -T postgres psql -U qedra -d postgres -v ON_ERROR_STOP=0 -q \
+  < "$SRC/database.sql" > /dev/null 2> "$ERRS" || true
+UNEXPECTED="$(unexpected_errors "$ERRS")"
+if [ -n "$UNEXPECTED" ]; then
+  log "ERROR: the database restore reported errors; QEDRA was left stopped:"
+  printf '%s\n' "$UNEXPECTED" | head -20 >&2
+  log "fix the cause and run the restore again (the archive is unchanged)"
+  exit 1
+fi
 
 log "starting QEDRA"
 "${COMPOSE[@]}" up -d
 log "checking the restored audit chain"
-"${COMPOSE[@]}" run --rm --no-deps anchor audit check-anchors --file /anchors/audit-anchors.jsonl \
-  || log "WARNING: the audit check reported problems (see above)"
+if ! "${COMPOSE[@]}" run --rm --no-deps anchor audit check-anchors --file /anchors/audit-anchors.jsonl; then
+  log "ERROR: QEDRA is running, but the restored audit chain failed its anchor check (see above)"
+  exit 1
+fi
 log "done"

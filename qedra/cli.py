@@ -270,8 +270,8 @@ def api_worker(
     ] = "qedra-api.db",
     workers: Annotated[int, typer.Option(min=1, help="Jobs run at once (each scan runs sandboxed containers)")] = 1,
     stale_after_minutes: Annotated[
-        int, typer.Option(min=10, help="A job running longer than this is marked failed (its worker stopped)")
-    ] = 180,
+        int, typer.Option(min=2, help="A running job with no heartbeat this long is failed (its worker stopped)")
+    ] = 10,
 ) -> None:
     """Run queued API jobs (scans, policy analyses) for a `qedra api serve --external-worker`. Several may run."""
     from datetime import timedelta  # noqa: PLC0415

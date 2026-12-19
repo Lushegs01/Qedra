@@ -106,7 +106,7 @@ test("sessions: a self-service session is marked, and a forged source is refused
 test("sessions count only for an account from the same source, issued after its cut-off", () => {
   const file = { selfService: undefined, since: undefined };
   const self = { selfService: true, since: 500 };
-  const s = (src?: "self", iat = 1000) => ({ uid: "ada", iat, exp: iat + 60, ...(src ? { src } : {}) });
+  const s = (src?: "self", iat = 1000) => ({ uid: "ada", iat, exp: iat + 60, sid: "sid-aaaaaaaaaaaaaaaa", ...(src ? { src } : {}) });
   assert.equal(sessionFits(s("self"), self), true);
   assert.equal(sessionFits(s(), file), true);
   // a self-service session must not turn into a users-file session when that id is added to the users file

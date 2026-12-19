@@ -5,9 +5,13 @@
 import { LOCKOUT_S, MAX_FAILURES } from "./session.ts";
 
 export interface SignInState {
-  /** True when `key` has had MAX_FAILURES failures within LOCKOUT_S before `nowS`. */
-  blocked(key: string, nowS: number): Promise<boolean>;
-  fail(key: string, nowS: number): Promise<void>;
+  /**
+   * Reserve one sign-in attempt for `key`, atomically: true if it may go ahead, false once MAX_FAILURES attempts
+   * have been reserved in the current LOCKOUT_S window. Check and count are one step, so a burst of concurrent
+   * guesses (on one instance or several) gets at most MAX_FAILURES tries. A reserved attempt counts as a failure
+   * until `clear` (called after a successful sign-in).
+   */
+  reserve(key: string, nowS: number): Promise<boolean>;
   clear(key: string): Promise<void>;
   /** True and recorded if `step` is newer than the user's last one; false for a replayed or older code. */
   useStep(uid: string, step: number): Promise<boolean>;
@@ -17,23 +21,21 @@ export interface SignInState {
 }
 
 export class MemoryState implements SignInState {
-  private fails = new Map<string, number[]>();
+  private attempts = new Map<string, { start: number; n: number }>();
   private steps = new Map<string, number>();
   private out = new Map<string, number>();
 
-  async blocked(key: string, nowS: number): Promise<boolean> {
-    const recent = (this.fails.get(key) ?? []).filter((t) => nowS - t < LOCKOUT_S);
-    if (recent.length) this.fails.set(key, recent);
-    else this.fails.delete(key);
-    return recent.length >= MAX_FAILURES;
-  }
-
-  async fail(key: string, nowS: number): Promise<void> {
-    this.fails.set(key, [...(this.fails.get(key) ?? []), nowS]);
+  async reserve(key: string, nowS: number): Promise<boolean> {
+    // no await before the update: atomic within this process
+    for (const [k, a] of this.attempts) if (a.start <= nowS - LOCKOUT_S) this.attempts.delete(k);
+    const a = this.attempts.get(key) ?? { start: nowS, n: 0 };
+    a.n += 1;
+    this.attempts.set(key, a);
+    return a.n <= MAX_FAILURES;
   }
 
   async clear(key: string): Promise<void> {
-    this.fails.delete(key);
+    this.attempts.delete(key);
   }
 
   async useStep(uid: string, step: number): Promise<boolean> {
@@ -58,8 +60,7 @@ export class MemoryState implements SignInState {
 export type Queryable = { query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[]; rowCount: number | null }> };
 
 const SCHEMA = `
-CREATE TABLE IF NOT EXISTS dashboard_login_failures (key TEXT NOT NULL, at BIGINT NOT NULL);
-CREATE INDEX IF NOT EXISTS dashboard_login_failures_key ON dashboard_login_failures (key, at);
+CREATE TABLE IF NOT EXISTS dashboard_login_attempts (key TEXT PRIMARY KEY, start BIGINT NOT NULL, n INT NOT NULL);
 CREATE TABLE IF NOT EXISTS dashboard_totp_steps (uid TEXT PRIMARY KEY, step BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS dashboard_revoked_sessions (sid TEXT PRIMARY KEY, exp BIGINT NOT NULL);
 `;
@@ -81,18 +82,25 @@ export class PgState implements SignInState {
     return this.db.query(text, values);
   }
 
-  async blocked(key: string, nowS: number): Promise<boolean> {
-    await this.q("DELETE FROM dashboard_login_failures WHERE at <= $1", [nowS - LOCKOUT_S]);
-    const r = await this.q("SELECT count(*)::int AS n FROM dashboard_login_failures WHERE key = $1 AND at > $2", [key, nowS - LOCKOUT_S]);
-    return Number(r.rows[0]?.n ?? 0) >= MAX_FAILURES;
-  }
-
-  async fail(key: string, nowS: number): Promise<void> {
-    await this.q("INSERT INTO dashboard_login_failures (key, at) VALUES ($1, $2)", [key, nowS]);
+  async reserve(key: string, nowS: number): Promise<boolean> {
+    // One statement: the row lock taken by ON CONFLICT serialises concurrent attempts on the same key across
+    // every instance, so check and count cannot be split. A window older than LOCKOUT_S starts again at 1.
+    const r = await this.q(
+      `INSERT INTO dashboard_login_attempts AS a (key, start, n) VALUES ($1, $2, 1)
+       ON CONFLICT (key) DO UPDATE SET
+         start = CASE WHEN a.start <= $2 - $3 THEN $2 ELSE a.start END,
+         n = CASE WHEN a.start <= $2 - $3 THEN 1 ELSE a.n + 1 END
+       RETURNING n`,
+      [key, nowS, LOCKOUT_S],
+    );
+    const n = Number(r.rows[0]?.n);
+    if (!Number.isFinite(n)) throw new Error("sign-in attempt not recorded");
+    if (Math.random() < 0.01) await this.q("DELETE FROM dashboard_login_attempts WHERE start <= $1", [nowS - LOCKOUT_S]);
+    return n <= MAX_FAILURES;
   }
 
   async clear(key: string): Promise<void> {
-    await this.q("DELETE FROM dashboard_login_failures WHERE key = $1", [key]);
+    await this.q("DELETE FROM dashboard_login_attempts WHERE key = $1", [key]);
   }
 
   async useStep(uid: string, step: number): Promise<boolean> {
