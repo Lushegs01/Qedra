@@ -2,7 +2,9 @@
 
 **QEDRA is not certified** under any standard (SOC 2, ISO 27001, PCI DSS or otherwise). This document maps QEDRA's
 controls to common audit expectations so that customers can use them as evidence in their own programmes. The
-security review checklist behind it is docs/SECURITY_REVIEW.md, including the items still open.
+security review checklist behind it is docs/SECURITY_REVIEW.md, including the items still open. Company policy
+templates mapped to SOC 2 and ISO 27001 are in docs/policies/, and the buyer-facing summary is
+docs/SECURITY_OVERVIEW.md.
 
 | Expectation | QEDRA control | Status |
 |---|---|---|

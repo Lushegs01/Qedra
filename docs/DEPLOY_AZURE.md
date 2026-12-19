@@ -87,6 +87,12 @@ GIT_SSH_COMMAND="ssh -i ~/.ssh/qedra_deploy" git clone git@github.com:Lushegs01/
 cd qedra
 ```
 
+Make later `git pull`s use the same key (without this they fail with "Permission denied (publickey)"):
+
+```bash
+git config core.sshCommand "ssh -i ~/.ssh/qedra_deploy -o IdentitiesOnly=yes"
+```
+
 ## 4. Build the images (on the VM)
 
 ```bash
