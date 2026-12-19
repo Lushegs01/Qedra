@@ -10,7 +10,8 @@ Config (paths relative to the config file)::
       "beneficiaries": [{"id": "0123456789", "age_hours": 720, "verification_tier": 2, "country": "NG"}],
       "rate_limit": {"per_token": {"per_second": 20, "burst": 60},   // the defaults; see RateLimitConf
                      "per_address": {"per_second": 2, "burst": 10},
-                     "trusted_proxies": ["127.0.0.1/32", "::1/128"]},
+                     "trusted_proxies": ["127.0.0.1/32", "::1/128"],
+                     "shared": false},                // true: buckets in the database, shared by all gateways
       "principals": [
         {"token_env": "QEDRA_AGENT_TOKEN", "role": "agent", "tenant": "demo", "agent_id": "payout-agent",
          "user": {"id": "u-ops", "roles": ["ops"], "role": "ops"}},
@@ -95,9 +96,11 @@ class RateConf(_Strict):
 class RateLimitConf(_Strict):
     """M13 gateway rate limits (docs/SECURITY_REVIEW.md #26). On by default. ``per_address`` applies to requests
     without a valid token. ``trusted_proxies`` lists the networks whose ``X-Forwarded-For`` header is believed: the
-    TLS proxy in front of the gateway, and nothing a client can reach directly."""
+    TLS proxy in front of the gateway, and nothing a client can reach directly. ``shared``: keep the buckets in the
+    Guard database, so every gateway process using it draws from the same ones (needed behind a load balancer)."""
 
     enabled: bool = True
+    shared: bool = False
     per_token: RateConf = RateConf(per_second=20, burst=60)
     per_address: RateConf = RateConf(per_second=2, burst=10)
     trusted_proxies: list[str] = ["127.0.0.1/32", "::1/128"]
@@ -109,9 +112,10 @@ class RateLimitConf(_Strict):
             ipaddress.ip_network(n, strict=True)  # a typo must stop the server, not trust the wrong network
         return v
 
-    def limits(self) -> RateLimits:
+    def limits(self, database: str | None = None) -> RateLimits:
         return RateLimits(
             enabled=self.enabled,
+            shared_url=database if self.shared else None,
             per_token=self.per_token.rate(),
             per_address=self.per_address.rate(),
             trusted_proxies=tuple(ipaddress.ip_network(n) for n in self.trusted_proxies),
@@ -182,7 +186,7 @@ def build(
             if p.approver is None:
                 raise ConfigError("an approver principal needs approver")
             tokens[token] = Principal(Role.APPROVER, approver=_user(p.approver), tenant=p.tenant)
-    return create_app(service, tokens, executors, drafts, cfg.rate_limit.limits()), service
+    return create_app(service, tokens, executors, drafts, cfg.rate_limit.limits(cfg.database)), service
 
 
 def describe(service: GuardService) -> dict[str, Any]:

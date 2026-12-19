@@ -18,6 +18,12 @@ Untrusted code (analysed Solidity repositories, their build scripts and generate
 Known limits: Docker is not a hard security boundary against kernel exploits. For hostile multi-tenant use, run
 the analyser under gVisor (`--runtime runsc`) or in a dedicated VM. This is a planned hardening item (M13).
 
+**Who holds the Docker socket.** Starting sandboxes needs the Docker daemon, which is root-equivalent on its host.
+With `qedra api serve --external-worker` (the Compose stack's setting) the REST API only records scan jobs in its
+database and has no Docker access; `qedra api worker`, which listens on no port and is reachable by nothing, claims
+the jobs and starts the sandboxes. A compromise of the internet-facing API therefore does not reach the Docker
+daemon. Without the flag, the API runs jobs itself and needs the socket.
+
 ## Data handling (rules; enforced as each component lands)
 
 - Secrets only via environment variables; `.env*` is gitignored. Secrets, account numbers and full card data are
@@ -66,7 +72,7 @@ the analyser under gVisor (`--runtime runsc`) or in a dedicated VM. This is a pl
 - **Rate limits (M13).** The gateway limits each token (default 20 requests/s, bursts of 60) and, for requests
   without a valid token, each client address (2/s, bursts of 10). `X-Forwarded-For` is believed only from networks
   listed as trusted proxies. A refused request gets 429 and is never decided or recorded. Limits are in memory and
-  per process. The REST API limits its token (10/s, bursts of 30), addresses without a valid token (2/s), new
+  per process unless shared through the database (Guard `"shared": true`, API `--shared-rate-limit`). The REST API limits its token (10/s, bursts of 30), addresses without a valid token (2/s), new
   jobs (one every 5 s, bursts of 10) and refuses new jobs while 20 are pending. See docs/DEPLOYMENT.md.
 - **Dashboard.** People sign in with a user id and password (scrypt, N=2^15); sessions are 8-hour HMAC-signed
   `HttpOnly`, `SameSite=Strict`, `Secure` cookies. Every page and proxied call checks the user's role on the server;

@@ -225,6 +225,12 @@ def api_serve(
     no_rate_limit: Annotated[
         bool, typer.Option(help="Turn rate limiting off (only when a proxy in front limits; see DEPLOYMENT.md)")
     ] = False,
+    shared_rate_limit: Annotated[
+        bool, typer.Option(help="Keep rate-limit buckets in --database, shared by every API process using it")
+    ] = False,
+    external_worker: Annotated[
+        bool, typer.Option(help="Only record jobs; `qedra api worker` processes on the same --database run them")
+    ] = False,
 ) -> None:
     """Run the REST API. Needs QEDRA_API_TOKEN (>= 16 characters) in the environment."""
     import ipaddress  # noqa: PLC0415
@@ -248,9 +254,39 @@ def api_serve(
     req = limits.requests
     if nets:
         req = replace(req, trusted_proxies=(*req.trusted_proxies, *nets))
-    limits = replace(limits, requests=replace(req, enabled=not no_rate_limit))
-    app = create_app(make_engine(_db_url(database)), token, root, workers=workers, limits=limits)
+    shared = _db_url(database) if shared_rate_limit else None
+    limits = replace(limits, requests=replace(req, enabled=not no_rate_limit, shared_url=shared))
+    app = create_app(make_engine(_db_url(database)), token, root, workers=workers, limits=limits,
+                     external_worker=external_worker)  # fmt: skip
     uvicorn.run(app, **uvicorn_kwargs(listen))
+
+
+@api.command("worker")
+def api_worker(
+    *,
+    root: Annotated[Path, typer.Option(exists=True, file_okay=False, help="Projects live here (as for serve)")],
+    database: Annotated[
+        str, typer.Option(envvar="QEDRA_API_DATABASE", help="The API's job store: SQLAlchemy URL or SQLite file path")
+    ] = "qedra-api.db",
+    workers: Annotated[int, typer.Option(min=1, help="Jobs run at once (each scan runs sandboxed containers)")] = 1,
+    stale_after_minutes: Annotated[
+        int, typer.Option(min=2, help="A running job with no heartbeat this long is failed (its worker stopped)")
+    ] = 10,
+) -> None:
+    """Run queued API jobs (scans, policy analyses) for a `qedra api serve --external-worker`. Several may run."""
+    from datetime import timedelta  # noqa: PLC0415
+
+    from qedra.api.app import default_runners  # noqa: PLC0415
+    from qedra.api.jobs import Worker  # noqa: PLC0415
+    from qedra.core.runtime.store import make_engine  # noqa: PLC0415
+
+    w = Worker(make_engine(_db_url(database)), default_runners(root),
+               stale_after=timedelta(minutes=stale_after_minutes))  # fmt: skip
+    typer.echo(f"qedra api worker: running up to {workers} job(s) at once", err=True)
+    try:
+        w.run(threads=workers)
+    except KeyboardInterrupt:
+        w.stop()
 
 
 @mockbank.command("serve")

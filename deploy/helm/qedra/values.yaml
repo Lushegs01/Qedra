@@ -1,0 +1,69 @@
+# QEDRA on Kubernetes. Read docs/KUBERNETES.md first: this chart expects an external Postgres and three Secrets you
+# create yourself (no secret ever lives in values).
+
+image:
+  registry: ghcr.io/lushegs01   # where release.yml publishes; images are private unless you make them public
+  tag: ""                       # defaults to the chart's appVersion; always pin an exact version
+  pullPolicy: IfNotPresent
+imagePullSecrets: []            # e.g. [{name: ghcr-pull}] for private images
+
+secrets:
+  env: qedra-env                       # every token and URL, as in deploy/.env (kubectl create secret --from-env-file)
+  guardConfig: qedra-guard-config      # guard.json, tools.json, overlay.json and the .plx policies
+  dashboardUsers: qedra-dashboard-users  # users.json
+
+# Pod network ranges whose X-Forwarded-For is believed (your ingress controller's pods). Never a range that clients
+# outside the cluster can reach the pods from directly.
+trustedProxies: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+
+guard:
+  replicas: 2
+  resources: {requests: {cpu: 250m, memory: 256Mi}, limits: {memory: 512Mi}}
+
+api:
+  replicas: 2
+  resources: {requests: {cpu: 250m, memory: 512Mi}, limits: {memory: 2Gi}}
+  projects:
+    # Foundry projects to scan, mounted read-only at /projects in the API and the worker. A ReadOnlyMany or
+    # ReadWriteMany claim you fill yourself; empty means no projects (policy analysis still works).
+    existingClaim: ""
+
+worker:
+  # Verify scans start sandbox containers through a Docker daemon, which Kubernetes does not offer to pods. Turn this
+  # on only for a dedicated node pool that runs Docker (the socket is root-equivalent on that node), or run
+  # `qedra api worker` on a separate VM pointed at the same database instead. Off: jobs wait in the queue.
+  enabled: false
+  replicas: 1
+  concurrency: 1
+  dockerSocket: /var/run/docker.sock
+  dockerGid: 999               # the group that owns the socket on those nodes
+  workDir: /var/lib/qedra/work # a host path on those nodes, mounted at the same path (the daemon mounts host paths)
+  nodeSelector: {qedra.io/scan-node: "true"}
+  tolerations: [{key: qedra.io/scan-node, operator: Exists, effect: NoSchedule}]
+  resources: {requests: {cpu: "1", memory: 2Gi}, limits: {memory: 8Gi}}
+
+dashboard:
+  replicas: 2
+  resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {memory: 512Mi}}
+
+jobs:
+  # Both jobs need a claim you create: audit exports (retain prunes only what it exported there) and the anchor file
+  # must outlive the pods, and should be copied off the cluster too. Mounted at /exports and /anchors.
+  existingClaim: ""
+  retain: {enabled: false, schedule: "17 3 * * *"}
+  anchor: {enabled: false, schedule: "7 * * * *"}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  tls: []                       # e.g. [{secretName: qedra-tls, hosts: [qedra.example.com, guard.example.com, ...]}]
+  hosts:
+    dashboard: qedra.example.com
+    guard: guard.qedra.example.com
+    api: api.qedra.example.com
+
+podSecurityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+nodeSelector: {}
+tolerations: []
+affinity: {}

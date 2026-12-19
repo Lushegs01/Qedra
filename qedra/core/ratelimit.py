@@ -4,8 +4,9 @@ A refused request is answered before any decision is made, so it is never record
 towards a policy aggregate. That is safe in the fail-closed sense: a caller that is refused simply does not get its
 call made, and every client treats an answer other than ``allow`` as "do not execute".
 
-Limits are kept in memory, per process. With several processes behind one address, each enforces its own share,
-so the effective limit is the configured one times the number of processes.
+By default limits are kept in memory, per process: with several processes behind one address, each enforces its own
+share, so the effective limit is the configured one times the number of processes. With ``RateLimits.shared_url``
+set, every process draws from the same buckets in that database instead (``qedra.core.ratelimit_sql``).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import time
 from collections import OrderedDict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from typing import Protocol
 
 OVERFLOW = "\x00overflow"
 
@@ -40,6 +42,12 @@ class Outcome:
     allowed: bool
     retry_after: float  # seconds until one request would be allowed; 0.0 when allowed
     newly_limited: bool  # first refusal since this key was last allowed (log once, not per request)
+
+
+class Taker(Protocol):
+    """What a front door needs from a limiter: in memory (``Limiter``) or shared (``ratelimit_sql.SqlLimiter``)."""
+
+    def take(self, key: str) -> Outcome: ...
 
 
 class Limiter:
@@ -110,7 +118,8 @@ class RateLimits:
     """Rate limits for an HTTP front door (Guard gateway, REST API). ``enabled=False`` turns them off (only for a
     proxy that limits in front, see docs/DEPLOYMENT.md). Defaults (the gateway's): 20 requests/s per token with
     bursts of 60; 2/s per address without a valid token, bursts of 10. ``trusted_proxies`` are networks whose
-    ``X-Forwarded-For`` header is believed."""
+    ``X-Forwarded-For`` header is believed. ``shared_url``: a database URL whose buckets every process shares
+    (Postgres for several machines); unset keeps them in this process's memory."""
 
     enabled: bool = True
     per_token: Rate = field(default_factory=lambda: Rate(per_second=20.0, burst=60))
@@ -119,6 +128,24 @@ class RateLimits:
         default_factory=lambda: (ipaddress.ip_network("127.0.0.1/32"), ipaddress.ip_network("::1/128"))
     )
     max_keys: int = 10_000
+    shared_url: str | None = None
+
+
+_shared_engines: dict[str, object] = {}
+_shared_lock = threading.Lock()
+
+
+def make_limiter(rate: Rate, limits: RateLimits, scope: str) -> Taker:
+    """An in-memory ``Limiter``, or a ``SqlLimiter`` over ``limits.shared_url`` (one pool per URL per process)."""
+    if limits.shared_url is None:
+        return Limiter(rate, max_keys=limits.max_keys)
+    from qedra.core.ratelimit_sql import SqlLimiter, rate_engine  # noqa: PLC0415 - SQLAlchemy only when shared
+
+    with _shared_lock:
+        eng = _shared_engines.get(limits.shared_url)
+        if eng is None:
+            eng = _shared_engines[limits.shared_url] = rate_engine(limits.shared_url)
+    return SqlLimiter(rate, eng, scope)  # type: ignore[arg-type]
 
 
 def client_address(peer: str | None, forwarded_for: str | None, trusted: Sequence[IpNetwork]) -> str:

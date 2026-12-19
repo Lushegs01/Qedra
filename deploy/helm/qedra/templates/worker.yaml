@@ -1,0 +1,62 @@
+{{- if .Values.worker.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "qedra.name" . }}-worker
+  labels: {{- include "qedra.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels: {{- include "qedra.selector" (dict "root" . "component" "worker") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "qedra.labels" . | nindent 8 }}
+        app.kubernetes.io/component: worker
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+        supplementalGroups: [{{ .Values.worker.dockerGid }}]
+      containers:
+        - name: worker
+          image: {{ include "qedra.image" (dict "root" . "name" "qedra") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [api, worker, --root, /projects, --workers, {{ .Values.worker.concurrency | quote }}]
+          envFrom: [{secretRef: {name: {{ .Values.secrets.env }}}}]
+          env:
+            # the daemon mounts *host* paths into sandboxes, so the work directory has the same path on both sides
+            - {name: TMPDIR, value: {{ .Values.worker.workDir | quote }}}
+            - name: QEDRA_ANALYSER_IMAGE
+              value: {{ include "qedra.image" (dict "root" . "name" "qedra-analyser") | quote }}
+          resources: {{- toYaml .Values.worker.resources | nindent 12 }}
+          {{- include "qedra.container" . | nindent 10 }}
+            runAsUser: 10001
+          volumeMounts:
+            - {name: docker, mountPath: /var/run/docker.sock}
+            - {name: work, mountPath: {{ .Values.worker.workDir | quote }}}
+            - {name: projects, mountPath: /projects, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: docker
+          hostPath: {path: {{ .Values.worker.dockerSocket | quote }}, type: Socket}
+        - name: work
+          hostPath: {path: {{ .Values.worker.workDir | quote }}, type: DirectoryOrCreate}
+        {{- if .Values.api.projects.existingClaim }}
+        - name: projects
+          persistentVolumeClaim: {claimName: {{ .Values.api.projects.existingClaim }}, readOnly: true}
+        {{- else }}
+        - {name: projects, emptyDir: {}}
+        {{- end }}
+        - {name: tmp, emptyDir: {}}
+      {{- with .Values.worker.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.worker.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

@@ -95,7 +95,8 @@ def main() -> int:
 
     pg_password = secrets.token_urlsafe(32)
     tokens = {name: secrets.token_urlsafe(32) for name in
-              ("QEDRA_AGENT_TOKEN", "QEDRA_LEAD_TOKEN", "QEDRA_GUARD_TOKEN_ADMIN", "QEDRA_API_TOKEN")}  # fmt: skip
+              ("QEDRA_AGENT_TOKEN", "QEDRA_LEAD_TOKEN", "QEDRA_GUARD_TOKEN_ADMIN", "QEDRA_API_TOKEN",
+               "QEDRA_METRICS_TOKEN")}  # fmt: skip
     env = {
         "QEDRA_DOMAIN": args.domain,
         "QEDRA_TLS": "internal" if args.internal_tls else args.acme_email,
@@ -107,6 +108,8 @@ def main() -> int:
         "QEDRA_API_DATABASE": f"postgresql+psycopg://qedra:{pg_password}@postgres:5432/qedra_api",
         "QEDRA_GUARD_DATABASE": f"postgresql+psycopg://qedra:{pg_password}@postgres:5432/qedra_guard",  # anchor job
         "QEDRA_DASHBOARD_SECRET": secrets.token_urlsafe(48),
+        # sign-in lockouts, two-factor replay refusal and signed-out sessions survive restarts (tables dashboard_*)
+        "QEDRA_DASHBOARD_DATABASE_URL": f"postgres://qedra:{pg_password}@postgres:5432/qedra_guard",
         **tokens,
     }
     env_file.write_text("".join(f"{k}={v}\n" for k, v in env.items()))

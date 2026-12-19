@@ -106,6 +106,7 @@ The dashboard signs people in itself. Configure it with:
 | `QEDRA_SITE_URL` | optional: your public website (http or https); the sign-in page then shows a "Back to website" link |
 | `QEDRA_DASHBOARD_ACCOUNTS_FILE` | optional: a file the dashboard may write, in a directory it may write; turns on self-service sign-up and reset links (below) |
 | `QEDRA_DASHBOARD_URL` | optional: the dashboard's public address, used in reset links (default: the address the admin is using) |
+| `QEDRA_DASHBOARD_DATABASE_URL` | optional, required for more than one dashboard instance: a Postgres URL (`postgres://user:password@host:5432/db`). Failed-login counters, used two-factor codes and signed-out sessions are kept there (tables `dashboard_*`, created on first use), so they hold across instances and restarts. Unset, they are kept in memory per process |
 
 Users file (`users.json`; keep it readable only by the dashboard's service user):
 
@@ -141,7 +142,12 @@ How the pieces enforce this:
 - Sessions last 8 hours, in an `HttpOnly`, `SameSite=Strict`, `Secure` cookie signed with HMAC-SHA256. Removing a
   user or a role from the users file takes effect on their next request. To end every session at once, change
   `QEDRA_DASHBOARD_SECRET`.
-- Five failed sign-ins for one user id lock that id for 15 minutes. The counter is in memory, per dashboard process.
+- Five sign-in attempts for one user id within 15 minutes without a success lock that id until the 15 minutes are
+  up. Each attempt is counted before the password is checked, in one atomic step, so a burst of simultaneous
+  guesses gets five tries in all. The counter is in Postgres with `QEDRA_DASHBOARD_DATABASE_URL` (shared by every
+  instance), otherwise in memory per dashboard process.
+- Every session cookie carries a session id that signing out revokes. Cookies from older
+  versions, which had no session id, are refused, so after upgrading everyone signs in once more.
 - Sign-ins and failures are logged to the dashboard's standard output (user id only, never the password).
 
 ### Self-service sign-up and password reset
@@ -204,7 +210,7 @@ clock drift either way). To enrol someone:
 Set `QEDRA_DASHBOARD_REQUIRE_TOTP=1` to make the code compulsory for every password user; anyone not yet enrolled
 then cannot sign in with a password (the server log says why; the page only says "invalid"). A code is accepted
 once per user: a reused code, or an older one after a newer one, is refused. A wrong code counts as a failed
-sign-in for the lockout. The replay record is in memory, per dashboard process, like the lockout counter.
+sign-in for the lockout. The replay record is kept with the lockout counter (Postgres or memory, as above).
 
 ### Single sign-on (OpenID Connect)
 
@@ -285,7 +291,10 @@ treats it as "do not execute". Change the numbers in the Guard config:
   that is not itself trusted). Never list a network that clients can reach the gateway from directly: they could
   then choose their own address. `deploy/init.py` trusts the private ranges, because in the Compose stack Guard's
   port is reachable only on the internal network, behind Caddy, which replaces any `X-Forwarded-For` a client sends.
-- **Limits are per process.** Several Guard processes behind one address each allow the configured rate.
+- **Limits are per process unless shared.** By default several Guard processes behind one address each allow the
+  configured rate, and a restart refills the buckets. With `"shared": true` the buckets live in the Guard database
+  (table `qedra_rate_buckets`), so every process using it draws from the same ones; each request then costs one
+  small database statement. Turn it on whenever more than one gateway serves the same tokens.
 - **`"enabled": false`** turns them off; do that only when a proxy in front limits instead.
 
 The REST API (`qedra api serve`) limits requests too (on by default):
@@ -297,7 +306,46 @@ The REST API (`qedra api serve`) limits requests too (on by default):
 
 `/v1/health` is exempt. Behind a proxy, pass `--trusted-proxy <network>` (repeatable) as for Guard's
 `trusted_proxies`; the Compose stack trusts the private ranges. `--no-rate-limit` turns the limits off, only for a
-proxy that limits in front.
+proxy that limits in front. `--shared-rate-limit` keeps the API's buckets in its `--database`, shared by every API
+process using it (as Guard's `"shared": true`).
+
+### Several instances
+
+To run more than one copy of each service behind a load balancer: point every Guard at the same Postgres with
+`"rate_limit": {"shared": true}`, start every API with the same Postgres `--database` and `--shared-rate-limit`,
+and give every dashboard the same `QEDRA_DASHBOARD_SECRET` and `QEDRA_DASHBOARD_DATABASE_URL`. Signing out then
+ends the session on every instance, and lockouts and two-factor replay refusal hold across them. Self-service
+sign-up counts (20 an hour) are still per dashboard instance.
+
+## Metrics (Prometheus)
+
+Guard's gateway and the REST API each serve `GET /metrics` in the Prometheus text format when
+`QEDRA_METRICS_TOKEN` (at least 16 characters) is set in their environment; without it `/metrics` answers 404.
+Scrape with that token as a bearer token, from the internal network: the Compose stack's Caddy refuses
+`/guard/metrics` and `/rest/metrics` from outside.
+
+```yaml
+scrape_configs:
+  - job_name: qedra-guard
+    authorization: {credentials: <QEDRA_METRICS_TOKEN>}
+    static_configs: [{targets: ["guard:8787"]}]
+  - job_name: qedra-api
+    authorization: {credentials: <QEDRA_METRICS_TOKEN>}
+    static_configs: [{targets: ["api:8790"]}]
+```
+
+| Metric | Meaning |
+|---|---|
+| `qedra_guard_decisions_total{verdict}` | tool calls decided: `allow`, `deny`, `hold`, `duplicate` |
+| `qedra_{guard,api}_http_requests_total{route,method,status}` | requests answered (route templates, never raw paths) |
+| `qedra_{guard,api}_http_request_seconds` | answer time histogram per route |
+| `qedra_{guard,api}_rate_limited_total`, `qedra_{guard,api}_errors_total` | 429s and internal errors |
+| `qedra_api_jobs_submitted_total{kind}`, `qedra_api_jobs_pending` | scan and analysis jobs |
+| `qedra_build_info{version}` | the running version |
+
+Labels never carry amounts, account numbers, names, ids or tokens. Useful alerts: any `errors_total` increase, a
+jump in `decisions_total{verdict="deny"}` (an agent misbehaving or a policy change), p99 of
+`qedra_guard_http_request_seconds{route="/v1/check"}` above your budget, and `up == 0`.
 
 ## Audit export, anchoring and retention
 

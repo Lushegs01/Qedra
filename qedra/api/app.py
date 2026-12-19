@@ -25,10 +25,11 @@ from sqlalchemy import Engine
 
 from qedra import __version__
 from qedra.api.jobs import JobQueue, QueueFullError, Runner
+from qedra.core.metrics import Registry, instrument
 from qedra.core.plx.binding_file import binding_from_dict
 from qedra.core.plx.parser import PlxSyntaxError
 from qedra.core.plx.types import PlxTypeError
-from qedra.core.ratelimit import Limiter, Rate, RateLimits, client_address, masked
+from qedra.core.ratelimit import Rate, RateLimits, client_address, make_limiter, masked
 from qedra.report import policy as pr
 from qedra.report import verify as vr
 
@@ -90,6 +91,10 @@ def policy_runner(params: dict[str, Any]) -> dict[str, Any]:
     return {"report": rep.model_dump(mode="json", by_alias=True)}
 
 
+def default_runners(root: Path) -> dict[str, Runner]:
+    return {"scan": scan_runner(root), "policy_analysis": policy_runner}
+
+
 def resolve_project(root: Path, rel: str) -> Path:
     """A project directory strictly inside ``root`` (no absolute paths, no ``..``, no symlink escapes)."""
     if Path(rel).is_absolute():
@@ -121,18 +126,24 @@ class ApiLimits:
 def create_app(  # noqa: PLR0915 - one closure per route, next to its auth dependency
     engine: Engine, token: str, root: Path, *, cors_origins: tuple[str, ...] = (),
                runners: dict[str, Runner] | None = None, workers: int = 1,
-               limits: ApiLimits | None = None) -> FastAPI:  # fmt: skip
+               limits: ApiLimits | None = None, external_worker: bool = False) -> FastAPI:  # fmt: skip
+    """The REST API. With ``external_worker`` it only records jobs; ``qedra api worker`` processes run them (and
+    only they need the Docker socket)."""
     if len(token) < 16:
         raise ValueError("QEDRA_API_TOKEN must be at least 16 characters")
     digest = hashlib.sha256(token.encode()).hexdigest()
     lim = limits or ApiLimits()
-    queue = JobQueue(engine, runners or {"scan": scan_runner(root), "policy_analysis": policy_runner}, workers,
-                     max_pending=lim.max_pending if lim.requests.enabled else None)  # fmt: skip
-    by_token = Limiter(lim.requests.per_token, max_keys=lim.requests.max_keys)
-    by_address = Limiter(lim.requests.per_address, max_keys=lim.requests.max_keys)
-    jobs_limit = Limiter(lim.submissions, max_keys=lim.requests.max_keys)
+    queue = JobQueue(engine, runners or default_runners(root), workers,
+                     max_pending=lim.max_pending if lim.requests.enabled else None,
+                     inline=not external_worker)  # fmt: skip
+    by_token = make_limiter(lim.requests.per_token, lim.requests, "api:token")
+    by_address = make_limiter(lim.requests.per_address, lim.requests, "api:address")
+    jobs_limit = make_limiter(lim.submissions, lim.requests, "api:jobs")
     app = FastAPI(title="QEDRA API", version=__version__, docs_url=None, redoc_url=None)
     app.state.queue = queue
+    reg = Registry("qedra_api")
+    submitted = reg.counter("jobs_submitted_total", "Jobs accepted, by kind", ("kind",))
+    reg.gauge("jobs_pending", "Jobs queued or running", queue.pending)
     if cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=list(cors_origins), allow_methods=["GET", "POST"],
                            allow_headers=["Authorization", "Content-Type"])  # fmt: skip
@@ -168,9 +179,11 @@ def create_app(  # noqa: PLR0915 - one closure per route, next to its auth depen
 
     def submit(kind: str, params: dict[str, Any]) -> dict[str, str]:
         try:
-            return {"job": queue.submit(kind, params)}
+            out = {"job": queue.submit(kind, params)}
         except QueueFullError as e:
             raise HTTPException(429, f"queue_full: {e}", headers={"Retry-After": "60"}) from e
+        submitted.inc(kind=kind)
+        return out
 
     def auth(authorization: str | None = Header(default=None)) -> None:
         if not authorization or not authorization.startswith("Bearer "):
@@ -262,4 +275,5 @@ def create_app(  # noqa: PLR0915 - one closure per route, next to its auth depen
         return PlainTextResponse(src, media_type="text/plain",
                                  headers={"Content-Disposition": 'attachment; filename="QedraPoc.t.sol"'})  # fmt: skip
 
+    instrument(app, reg)  # last, so its timing wraps the rate limit too
     return app

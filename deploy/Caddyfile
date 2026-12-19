@@ -23,6 +23,11 @@
 		max_size 2MB
 	}
 
+	# Prometheus metrics are for the internal network only (scrape guard:8787/metrics and api:8790/metrics with
+	# QEDRA_METRICS_TOKEN); never served to the internet, token or not.
+	@metrics path /guard/metrics /rest/metrics
+	respond @metrics 404
+
 	handle_path /guard/* {
 		reverse_proxy guard:8787
 	}

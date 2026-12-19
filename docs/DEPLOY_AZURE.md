@@ -6,7 +6,7 @@ This puts the whole of QEDRA on one Ubuntu virtual machine in your Azure subscri
 internet ──443──▶ Caddy (TLS, Let's Encrypt) ──▶ /guard/*  Guard gateway   ─┐
                                               ├─▶ /rest/*   REST API (Verify) ├─▶ Postgres
                                               └─▶ /*        dashboard        ─┘
-                         REST API ──Docker socket──▶ sandbox containers (no network) for scans
+                         REST API ──job table──▶ scan worker ──Docker socket──▶ sandbox containers (no network)
 ```
 
 Everything runs in Docker Compose (`deploy/compose.yml`). Only Caddy is reachable from outside; SSH is open only to
@@ -116,16 +116,16 @@ script refuses to run again while `deploy/.env` exists, so it cannot rotate secr
 
 To add a two-factor code to the admin sign-in, or to sign people in through your company's identity provider
 (Microsoft Entra ID works), see "Two-factor codes" and "Single sign-on" in docs/DEPLOYMENT.md. Both are settings in
-`deploy/config/users.json` and `deploy/.env`, picked up after `docker compose -f deploy/compose.yml up -d dashboard`.
+`deploy/config/users.json` and `deploy/.env`, picked up after `sudo docker compose -f deploy/compose.yml up -d dashboard`.
 
 ## 6. Start it
 
 ```bash
-docker compose -f deploy/compose.yml up -d
+sudo docker compose -f deploy/compose.yml up -d
 ```
 
 ```bash
-docker compose -f deploy/compose.yml ps
+sudo docker compose -f deploy/compose.yml ps
 ```
 
 Caddy obtains a Let's Encrypt certificate on the first request (port 80 must be reachable for that). Then:
@@ -165,14 +165,11 @@ echo "37 3 * * * root cd $HOME/qedra && docker compose -f deploy/compose.yml run
 
 Copy `/var/lib/qedra/audit-anchors/audit-anchors.jsonl` off the VM with your backups: on the VM, root could edit it.
 
-Back up the database and the audit exports somewhere off the VM (for example an Azure Storage account):
-
-```bash
-docker compose -f deploy/compose.yml exec -T postgres pg_dumpall -U qedra | gzip > qedra-$(date +%F).sql.gz
-```
+Back up the databases, configuration and audit files every night and copy them off the VM with
+`deploy/backup.sh`; restore with `deploy/restore.sh`. See [BACKUPS.md](BACKUPS.md).
 
 Ubuntu installs security updates automatically. To update QEDRA itself: `git pull`, rebuild the three images, then
-`docker compose -f deploy/compose.yml up -d`.
+`sudo docker compose -f deploy/compose.yml up -d`.
 
 ## Stopping and deleting
 
@@ -194,9 +191,10 @@ az group delete --name qedra-rg
 
 ## Security notes
 
-- **Keep the VM dedicated to QEDRA.** The REST API starts scan sandboxes through the Docker socket, which is
-  root-equivalent on the VM. The analysed code itself runs with no network, read-only source and resource limits
-  (SECURITY.md); the socket is the API's, not the sandbox's.
+- **Keep the VM dedicated to QEDRA.** The scan worker starts scan sandboxes through the Docker socket, which is
+  root-equivalent on the VM. The REST API, which Caddy exposes, has no Docker access: it only records jobs in
+  Postgres, and the worker (no port, no route from Caddy) picks them up. The analysed code itself runs with no
+  network, read-only source and resource limits (SECURITY.md); the socket is the worker's, not the sandbox's.
 - Only ports 80 and 443 are open to the internet; SSH only from `sshSourceCidr`. If your IP changes, update the
   `ssh-admin-only` rule in the network security group.
 - Guard, the API, the dashboard and Postgres publish no ports; they talk to each other on a private Docker network.

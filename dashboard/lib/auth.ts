@@ -7,6 +7,7 @@ import { configFromEnv, type OidcConfig, SsoError } from "./oidc";
 import { activeUsers } from "./accounts";
 import { readStore } from "./accounts-store";
 import { ConfigError, hasRole, parseUsers, type Role, type User, sessionFits, verifySession } from "./session";
+import { signInState } from "./signin-state";
 
 export const COOKIE = "qedra_session";
 
@@ -33,12 +34,15 @@ export const nowS = (): number => Math.floor(Date.now() / 1000);
 /** The signed-in user, or null. Any configuration error also gives null (fail closed). */
 export async function currentUser(): Promise<User | null> {
   try {
-    const s = verifySession(process.env.QEDRA_DASHBOARD_SECRET ?? "", (await cookies()).get(COOKIE)?.value, nowS());
+    const now = nowS();
+    const s = verifySession(process.env.QEDRA_DASHBOARD_SECRET ?? "", (await cookies()).get(COOKIE)?.value, now);
+    if (s?.sid && (await signInState().revoked(s.sid, now))) return null; // signed out
     const user = s ? users().get(s.uid) : undefined;
     // not a session from before an approval, role change, disable or reset, nor one from the other account source
     return user && s && sessionFits(s, user) ? user : null;
   } catch (e) {
     if (!(e instanceof ConfigError) && !(e as NodeJS.ErrnoException).code) throw e;
+    // ErrnoException codes cover a missing users file and an unreachable database alike: fail closed
     console.error(`qedra-dashboard: auth configuration error: ${(e as Error).message}`);
     return null;
   }
