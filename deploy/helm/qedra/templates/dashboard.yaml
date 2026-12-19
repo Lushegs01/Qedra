@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "qedra.name" . }}-dashboard
+  labels: {{- include "qedra.labels" . | nindent 4 }}
+    app.kubernetes.io/component: dashboard
+spec:
+  replicas: {{ .Values.dashboard.replicas }}
+  selector:
+    matchLabels: {{- include "qedra.selector" (dict "root" . "component" "dashboard") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "qedra.labels" . | nindent 8 }}
+        app.kubernetes.io/component: dashboard
+    spec:
+      {{- include "qedra.pod" . | nindent 6 }}
+      containers:
+        - name: dashboard
+          image: {{ include "qedra.image" (dict "root" . "name" "qedra-dashboard") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # QEDRA_DASHBOARD_SECRET and QEDRA_DASHBOARD_DATABASE_URL (required with more than one replica) and each
+          # approver's Guard token come from the env Secret
+          envFrom: [{secretRef: {name: {{ .Values.secrets.env }}}}]
+          env:
+            - {name: QEDRA_API_URL, value: "http://{{ include "qedra.name" . }}-api:8790"}
+            - {name: QEDRA_GUARD_URL, value: "http://{{ include "qedra.name" . }}-guard:8787"}
+            - {name: QEDRA_DASHBOARD_USERS_FILE, value: /config/users.json}
+          ports: [{name: http, containerPort: 3000}]
+          readinessProbe: {httpGet: {path: /login, port: http}, periodSeconds: 10}
+          livenessProbe: {tcpSocket: {port: http}, periodSeconds: 20}
+          resources: {{- toYaml .Values.dashboard.resources | nindent 12 }}
+          {{- include "qedra.container" . | nindent 10 }}
+            runAsUser: 1000
+          volumeMounts:
+            - {name: users, mountPath: /config, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            - {name: cache, mountPath: /app/.next/cache}
+      volumes:
+        - name: users
+          secret: {secretName: {{ .Values.secrets.dashboardUsers }}, defaultMode: 0440}
+        - {name: tmp, emptyDir: {}}
+        - {name: cache, emptyDir: {}}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "qedra.name" . }}-dashboard
+  labels: {{- include "qedra.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "qedra.selector" (dict "root" . "component" "dashboard") | nindent 4 }}
+  ports: [{name: http, port: 3000, targetPort: http}]

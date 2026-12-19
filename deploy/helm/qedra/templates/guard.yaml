@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "qedra.name" . }}-guard
+  labels: {{- include "qedra.labels" . | nindent 4 }}
+    app.kubernetes.io/component: guard
+spec:
+  replicas: {{ .Values.guard.replicas }}
+  selector:
+    matchLabels: {{- include "qedra.selector" (dict "root" . "component" "guard") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "qedra.labels" . | nindent 8 }}
+        app.kubernetes.io/component: guard
+      annotations:
+        checksum/values: {{ toJson .Values.guard | sha256sum | trunc 16 }}
+    spec:
+      {{- include "qedra.pod" . | nindent 6 }}
+      containers:
+        - name: guard
+          image: {{ include "qedra.image" (dict "root" . "name" "qedra") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # guard.json sets the database, trusted proxies ("rate_limit") and policies; see docs/KUBERNETES.md
+          args: [guard, serve, -c, /config/guard.json, --host, 0.0.0.0, --port, "8787", --behind-tls-proxy]
+          envFrom: [{secretRef: {name: {{ .Values.secrets.env }}}}]
+          ports: [{name: http, containerPort: 8787}]
+          readinessProbe: {httpGet: {path: /v1/health, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /v1/health, port: http}, periodSeconds: 20, failureThreshold: 3}
+          resources: {{- toYaml .Values.guard.resources | nindent 12 }}
+          {{- include "qedra.container" . | nindent 10 }}
+            runAsUser: 10001
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          secret: {secretName: {{ .Values.secrets.guardConfig }}, defaultMode: 0440}
+        - {name: tmp, emptyDir: {}}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "qedra.name" . }}-guard
+  labels: {{- include "qedra.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "qedra.selector" (dict "root" . "component" "guard") | nindent 4 }}
+  ports: [{name: http, port: 8787, targetPort: http}]

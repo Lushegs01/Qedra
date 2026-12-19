@@ -1,0 +1,45 @@
+{{- range $name, $job := dict "retain" .Values.jobs.retain "anchor" .Values.jobs.anchor }}
+{{- if $job.enabled }}
+{{- if not $.Values.jobs.existingClaim }}
+{{- fail (printf "jobs.%s needs jobs.existingClaim: its files must outlive the pod" $name) }}
+{{- end }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "qedra.name" $ }}-{{ $name }}
+  labels: {{- include "qedra.labels" $ | nindent 4 }}
+spec:
+  schedule: {{ $job.schedule | quote }}
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          {{- include "qedra.pod" $ | nindent 10 }}
+          containers:
+            - name: {{ $name }}
+              image: {{ include "qedra.image" (dict "root" $ "name" "qedra") }}
+              {{- if eq $name "retain" }}
+              args: [guard, retain, -c, /config/guard.json]
+              {{- else }}
+              args: [audit, anchor, --file, /anchors/audit-anchors.jsonl]
+              {{- end }}
+              envFrom: [{secretRef: {name: {{ $.Values.secrets.env }}}}]
+              {{- include "qedra.container" $ | nindent 14 }}
+                runAsUser: 10001
+              volumeMounts:
+                - {name: config, mountPath: /config, readOnly: true}
+                - {name: store, mountPath: /exports, subPath: audit-exports}
+                - {name: store, mountPath: /anchors, subPath: audit-anchors}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: config
+              secret: {secretName: {{ $.Values.secrets.guardConfig }}, defaultMode: 0440}
+            - name: store
+              persistentVolumeClaim: {claimName: {{ $.Values.jobs.existingClaim }}}
+            - {name: tmp, emptyDir: {}}
+{{- end }}
+{{- end }}

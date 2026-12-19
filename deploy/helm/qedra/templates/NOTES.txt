@@ -1,0 +1,14 @@
+QEDRA {{ .Values.image.tag | default .Chart.AppVersion }} is deploying as "{{ .Release.Name }}".
+
+Inside the cluster:
+  Guard     http://{{ include "qedra.name" . }}-guard:8787     (agents: POST /v1/check with QEDRA_AGENT_TOKEN)
+  REST API  http://{{ include "qedra.name" . }}-api:8790
+  Dashboard http://{{ include "qedra.name" . }}-dashboard:3000
+{{- if not .Values.worker.enabled }}
+
+Scan worker is off: Verify scan jobs will wait in the queue. See docs/KUBERNETES.md, "Scans".
+{{- end }}
+{{- if not .Values.ingress.enabled }}
+
+No ingress: expose the three Services through your own TLS-terminating proxy only (never plain HTTP).
+{{- end }}
