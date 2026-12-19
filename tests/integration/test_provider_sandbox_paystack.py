@@ -68,7 +68,7 @@ def env() -> tuple[GuardService, PaystackProvider, Any]:
     engine.activate(check(parse_one(POLICY), rep.binding), now)
     ben = BeneficiaryRecord(id=ACCOUNT, first_seen=now - timedelta(days=30), verification_tier=2, country="NG")
     svc = GuardService(engine, static_context({ACCOUNT: ben}), idempotency_fields={"transfer_funds": "reference"})
-    provider = PaystackProvider(secret_key="sk_test_proxy_injected")
+    provider = PaystackProvider(secret_key=os.environ.get("PAYSTACK_SECRET_KEY", "sk_test_proxy_injected"))
     provider.use_recipient(ACCOUNT, BANK, os.environ["QEDRA_PAYSTACK_TEST_RECIPIENT"])
 
     @guarded("transfer_funds", service=svc, caller=Caller(tenant=CALLER.tenant, agent_id=CALLER.agent_id,
