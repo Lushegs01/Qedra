@@ -116,16 +116,16 @@ script refuses to run again while `deploy/.env` exists, so it cannot rotate secr
 
 To add a two-factor code to the admin sign-in, or to sign people in through your company's identity provider
 (Microsoft Entra ID works), see "Two-factor codes" and "Single sign-on" in docs/DEPLOYMENT.md. Both are settings in
-`deploy/config/users.json` and `deploy/.env`, picked up after `docker compose -f deploy/compose.yml up -d dashboard`.
+`deploy/config/users.json` and `deploy/.env`, picked up after `sudo docker compose -f deploy/compose.yml up -d dashboard`.
 
 ## 6. Start it
 
 ```bash
-docker compose -f deploy/compose.yml up -d
+sudo docker compose -f deploy/compose.yml up -d
 ```
 
 ```bash
-docker compose -f deploy/compose.yml ps
+sudo docker compose -f deploy/compose.yml ps
 ```
 
 Caddy obtains a Let's Encrypt certificate on the first request (port 80 must be reachable for that). Then:
@@ -168,11 +168,11 @@ Copy `/var/lib/qedra/audit-anchors/audit-anchors.jsonl` off the VM with your bac
 Back up the database and the audit exports somewhere off the VM (for example an Azure Storage account):
 
 ```bash
-docker compose -f deploy/compose.yml exec -T postgres pg_dumpall -U qedra | gzip > qedra-$(date +%F).sql.gz
+sudo docker compose -f deploy/compose.yml exec -T postgres pg_dumpall -U qedra | gzip > qedra-$(date +%F).sql.gz
 ```
 
 Ubuntu installs security updates automatically. To update QEDRA itself: `git pull`, rebuild the three images, then
-`docker compose -f deploy/compose.yml up -d`.
+`sudo docker compose -f deploy/compose.yml up -d`.
 
 ## Stopping and deleting
 

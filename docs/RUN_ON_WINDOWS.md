@@ -96,11 +96,11 @@ It prints the dashboard admin password **once**; save it in your password manage
 with anything else on Windows that uses 443.)
 
 ```bash
-docker compose -f deploy/compose.yml up -d
+sudo docker compose -f deploy/compose.yml up -d
 ```
 
 ```bash
-docker compose -f deploy/compose.yml ps
+sudo docker compose -f deploy/compose.yml ps
 ```
 
 All five services should be "running" (Postgres "healthy") after about half a minute.
@@ -169,12 +169,12 @@ a runnable exploit test (`test_QEDRA_erc4626_depositor_protection`). A scan take
 
 ## Everyday use
 
-- **Stop:** `docker compose -f deploy/compose.yml stop` (from `~/qedra`).
-- **Start again:** open the Ubuntu terminal, then `cd ~/qedra && docker compose -f deploy/compose.yml up -d`.
+- **Stop:** `sudo docker compose -f deploy/compose.yml stop` (from `~/qedra`).
+- **Start again:** open the Ubuntu terminal, then `cd ~/qedra && sudo docker compose -f deploy/compose.yml up -d`.
   Data (decisions, held approvals, the audit log) is kept between restarts.
 - **Free the memory WSL uses:** `wsl --shutdown` in PowerShell.
 - **Update to the latest code:** `git pull`, rebuild the three images (step 4), then `up -d` again.
-- **Start over completely:** `docker compose -f deploy/compose.yml down -v`, then `sudo rm -rf deploy/.env deploy/config`,
+- **Start over completely:** `sudo docker compose -f deploy/compose.yml down -v`, then `sudo rm -rf deploy/.env deploy/config`,
   then steps 5 and 6. This deletes all decisions and the audit log.
 
 ## If something goes wrong
@@ -184,10 +184,10 @@ a runnable exploit test (`test_QEDRA_erc4626_depositor_protection`). A scan take
 | `docker build` says `--mount` "requires BuildKit" | `sudo apt-get install -y docker-buildx` |
 | "port is already allocated" for 8443 or 8080 | Start over (above) and pass other ports to `init.py`, e.g. `--https-port 9443 --http-port 9080` |
 | A scan ends with every property UNKNOWN and "out of memory" or "killed" | Give WSL more memory: create `C:\Users\<you>\.wslconfig` with `[wsl2]` and `memory=10GB`, then `wsl --shutdown` |
-| The browser cannot reach `https://localhost:8443` | Check `docker compose -f deploy/compose.yml ps`; if all are running, run `wsl --shutdown` and start again (WSL's port forwarding occasionally sticks) |
+| The browser cannot reach `https://localhost:8443` | Check `sudo docker compose -f deploy/compose.yml ps`; if all are running, run `wsl --shutdown` and start again (WSL's port forwarding occasionally sticks) |
 | `init.py` says no Docker socket | Docker is not running: `sudo systemctl start docker` |
 
-Anything else: run `docker compose -f deploy/compose.yml logs --tail 50` and send the output (it contains no
+Anything else: run `sudo docker compose -f deploy/compose.yml logs --tail 50` and send the output (it contains no
 secrets; `deploy/.env` does, so never share that file).
 
 ## Safety

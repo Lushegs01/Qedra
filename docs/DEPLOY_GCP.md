@@ -77,7 +77,7 @@ Follow [DEPLOY_AZURE.md](DEPLOY_AZURE.md) sections 3 to 7 unchanged, in that SSH
 sudo python3 deploy/init.py --domain <your-name> --acme-email you@example.com
 ```
 
-6. `docker compose -f deploy/compose.yml up -d`, then open `https://<your-name>/` and sign in as `admin` with the
+6. `sudo docker compose -f deploy/compose.yml up -d`, then open `https://<your-name>/` and sign in as `admin` with the
    password `init.py` printed.
 7. Daily housekeeping (retention, audit anchors, backups). A Cloud Storage bucket is the natural place for backups
    off the VM.
