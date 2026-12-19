@@ -200,6 +200,7 @@ class Encoding:
             ):
                 raise ValueError("policies compared over one sequence must share their binding")
         self.facts = facts
+        self.ben_key = self._beneficiary_key()
         self.k = k
         self.rate_mode = rate_mode
         self.relax = relax_aggregates
@@ -360,6 +361,34 @@ class Encoding:
         if not spec.required:
             a.present[name] = q.bool_var(f"has_{name}_{i}")
 
+    def _beneficiary_key(self) -> str:
+        """The call field the policies look beneficiaries up by (``beneficiary(call.<field>)``); ``to`` if none.
+
+        The symbolic registry gives one record per value of that field, so every lookup must use the same field."""
+        keys: set[str] = set()
+
+        def walk(e: Any) -> None:
+            if isinstance(e, FuncCall) and e.func == "beneficiary" and e.args:
+                arg = e.args[0]
+                if isinstance(arg, Attr) and isinstance(arg.obj, Name) and arg.obj.id == "call":
+                    keys.add(arg.name)
+                else:
+                    keys.add("<expression>")
+            for v in _slot_values(e):
+                if isinstance(v, tuple | list):
+                    for x in v:
+                        walk(x)
+                elif hasattr(v, "span"):
+                    walk(v)
+
+        for cp in self.policies:
+            for r in cp.policy.rules:
+                walk(r.when)
+            for g in cp.policy.goals:
+                if g.ensure is not None:
+                    walk(g.ensure)
+        return keys.pop() if len(keys) == 1 else "to"
+
     def _invariant_names(self) -> set[str]:
         names: set[str] = set()
 
@@ -382,13 +411,14 @@ class Encoding:
         return names
 
     def _symbolic_registry_consistency(self) -> None:
-        """Symbolic registry: one beneficiary has one record. Keyed on call.to (the only key PLX policies use)."""
-        if self.facts.beneficiaries is not None or "to" not in self.b.fields:
+        """Symbolic registry: one beneficiary has one record, keyed on the field the policies look them up by."""
+        key = self.ben_key
+        if self.facts.beneficiaries is not None or key not in self.b.fields:
             return
         for i in range(self.k):
             for j in range(i):
                 ai, aj = self.acts[i], self.acts[j]
-                same = ai.fields["to"] == aj.fields["to"]
+                same = ai.fields[key] == aj.fields[key]
                 assert ai.ben_reg is not None  # noqa: S101 - set together above
                 assert aj.ben_reg is not None  # noqa: S101
                 same_record = z3.And(ai.ben_reg == aj.ben_reg, ai.ben_first == aj.ben_first,
@@ -527,9 +557,10 @@ class Encoding:
         a = self.acts[i]
         reg = self.facts.beneficiaries
         if reg is None:
-            if not (isinstance(call.args[0], Attr) and call.args[0].name == "to" and
+            if not (isinstance(call.args[0], Attr) and call.args[0].name == self.ben_key and
                     isinstance(call.args[0].obj, Name) and call.args[0].obj.id == "call"):  # fmt: skip
-                raise EncodingError("symbolic beneficiary registry supports beneficiary(call.to) only")
+                raise EncodingError("symbolic beneficiary registry supports one key, beneficiary(call.<field>), "
+                                    "used by every lookup")  # fmt: skip
             assert a.ben_reg is not None  # noqa: S101
             assert a.ben_first is not None  # noqa: S101
             if n == "age":

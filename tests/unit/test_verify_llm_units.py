@@ -274,6 +274,8 @@ PROMPT_OUTPUTS: dict[str, type] = {
     "propose_fix": FixProposal,
     "draft_policy": DraftOutput,
     "repair_policy": DraftOutput,
+    "draft_review": DraftOutput,
+    "repair_review": DraftOutput,
 }
 
 

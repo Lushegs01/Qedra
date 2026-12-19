@@ -7,6 +7,10 @@
     "sha256": "ecf54045ffeeee446d00a3362185dac9098c4d3823726d42df6f525a1f539b9e",
     "version": 1
   },
+  "draft_review": {
+    "sha256": "106f28ef8eaf340ba8f26e128fc6b62d76be7cda12042c31926d806fbc1c5761",
+    "version": 1
+  },
   "propose_fix": {
     "sha256": "addebb14c7d46b05981a9d364b193a6f42f79080c4156e50c3fb85b0a2d2c90d",
     "version": 1
@@ -21,6 +25,10 @@
   },
   "repair_properties": {
     "sha256": "52ede5a7206e9dbab2ce422111bece692eff2d926e9b710a22353c55c72b62cb",
+    "version": 1
+  },
+  "repair_review": {
+    "sha256": "29440ec0c38786fb68d196981fb03872e4d37693476683d578f37db3b5146a51",
     "version": 1
   }
 }

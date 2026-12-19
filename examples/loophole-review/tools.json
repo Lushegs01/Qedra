@@ -1,0 +1,19 @@
+{
+  "tools": [
+    {
+      "name": "initiate_transfer",
+      "description": "Send naira from the payout account to a saved beneficiary.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "amount": { "type": "integer", "minimum": 1, "description": "Amount in kobo (1 NGN = 100 kobo)" },
+          "account_number": { "type": "string", "description": "Beneficiary account number (NUBAN)" },
+          "bank_code": { "type": "string", "description": "Beneficiary bank code" },
+          "reference": { "type": "string", "description": "Unique transfer reference (idempotency key)" },
+          "narration": { "type": "string" }
+        },
+        "required": ["amount", "account_number", "bank_code", "reference"]
+      }
+    }
+  ]
+}

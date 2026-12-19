@@ -7,6 +7,15 @@ resolution-markers = [
 ]
 
 [[package]]
+name = "agentpay-bench"
+version = "0.1.0"
+source = { editable = "agentpay-bench" }
+
+[package.metadata]
+requires-dist = [{ name = "agentdojo", marker = "extra == 'agentdojo'", specifier = ">=0.1.35" }]
+provides-extras = ["agentdojo"]
+
+[[package]]
 name = "annotated-doc"
 version = "0.0.7"
 source = { registry = "https://pypi.org/simple" }
@@ -1028,6 +1037,7 @@ postgres = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "agentpay-bench" },
     { name = "httpx" },
     { name = "hypothesis" },
     { name = "mypy" },
@@ -1056,6 +1066,7 @@ provides-extras = ["postgres"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "agentpay-bench", editable = "agentpay-bench" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "hypothesis", specifier = ">=6.170.35" },
     { name = "mypy", specifier = ">=2.4.1" },

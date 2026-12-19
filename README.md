@@ -70,6 +70,8 @@ uv run qedra policy check examples/payout-agent/naive.plx --tools examples/payou
 ```
 
 Also: `qedra policy loopholes`, `qedra guard serve`, `qedra api serve`, `qedra bench <suite>`, `qedra sarif ...`.
+`qedra review` writes a loophole-review PDF for a prospect from their payout SOP (or a PLX policy): every way to move money past its limits, each with a verified fix; see [examples/loophole-review](examples/loophole-review/README.md).
+[AgentPay-Bench](agentpay-bench/README.md) is the public benchmark of payment guardrails (MIT code, CC BY 4.0 data); results in [agentpay-bench/RESULTS.md](agentpay-bench/RESULTS.md).
 `qedra policy draft` drafts a PLX policy from an SOP with the LLM (budget $0.50 by default), then parses, type-checks and analyses it; it never activates it. With `--database` it submits the draft to Guard, where a different `policy_editor` approves and activates it (`/v1/drafts/...`). `qedra prove` needs the LLM stage and says so instead of running.
 
 ### API and dashboard

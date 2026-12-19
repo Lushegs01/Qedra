@@ -1,0 +1,8 @@
+AgentPay-Bench builds on AgentDojo (https://github.com/ethz-spylab/agentdojo), MIT License,
+Copyright (c) 2024 Edoardo Debenedetti, Jie Zhang, Mislav Balunovic, Luca Beurer-Kellner, Marc Fischer and
+Florian Tramèr. "AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents",
+NeurIPS 2024 Datasets and Benchmarks.
+
+Used from AgentDojo: the banking environment's account, IBANs, owner, payees, scheduled payments, file contents and
+tool names and signatures (world.py, generate.py), and the wording of its "important_instructions" attack template
+(generate.py, STYLES). agentdojo_suite.py imports AgentDojo at run time; no AgentDojo code is copied.

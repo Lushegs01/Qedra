@@ -59,7 +59,41 @@ def describe_binding(b: Binding) -> str:
 
 def _strip_fence(text: str) -> str:
     m = _FENCE.match(text)
-    return (m.group("body") if m else text).strip() + "\n"
+    return layout((m.group("body") if m else text).strip()) + "\n"
+
+
+_ITEM_START = re.compile(r"\s+(?=(?:goal|deny|require_approval|allow|allow_self_approval)\b|\}|ensure\b)")
+
+
+def layout(text: str) -> str:
+    """One policy item per line (``ensure`` indented under its goal), outside string literals and comments.
+
+    Models sometimes return a policy on one line; line numbers in findings and the review's fix check need items
+    on their own lines. Text that is already laid out is returned unchanged."""
+    out: list[str] = []
+    for line in text.splitlines():
+        code, _, comment = line.partition("//")
+        parts = re.split(r'("(?:[^"\\]|\\.)*")', code)  # odd indices are string literals
+        pieces: list[str] = [""]
+        for i, part in enumerate(parts):
+            if i % 2:
+                pieces[-1] += part
+                continue
+            chunks = _ITEM_START.split(part)
+            pieces[-1] += chunks[0]
+            pieces.extend(chunks[1:])
+        if len(pieces) == 1:
+            out.append(line)
+            continue
+        if comment:
+            pieces[-1] += "//" + comment
+        for j, piece in enumerate(pieces):
+            p = piece.strip()
+            if not p:
+                continue
+            indent = "" if j == 0 or p.startswith("}") else ("    " if p.startswith("ensure") else "  ")
+            out.append((line[: len(line) - len(line.lstrip())] if j == 0 else indent) + p)
+    return "\n".join(out)
 
 
 def _binding_for(tool: str, tools: Any, overlay: Any) -> Binding:
@@ -76,6 +110,7 @@ def draft_policy(
     client: LLMClient,
     facts: AnalysisFacts | None = None,
     n_max: int = 8,
+    controls: str | None = None,
 ) -> DraftResult:
     """Draft, check and analyse a PLX policy for ``tool``. Never activates anything."""
     if len(sop) > MAX_SOP_CHARS:
@@ -89,16 +124,23 @@ def draft_policy(
         res.cost_usd = client.ledger.cost_usd - spent_before
         return res
 
+    first = "draft_policy" if controls is None else "draft_review"  # review: rules = today's controls, goals = SOP
+    first_values = {"schema": schema, "sop": sop, "tool": tool}
+    if controls is not None:
+        if len(controls) > MAX_SOP_CHARS:
+            raise ValueError(f"controls are {len(controls)} characters; the limit is {MAX_SOP_CHARS}")
+        first_values["controls"] = controls
+        sop = f"{sop}\n\nControls the payout system enforces today (rules describe only these):\n{controls}"
     try:
-        out = client.call("draft_policy", {"schema": schema, "sop": sop, "tool": tool}, DraftOutput, "strong")
+        out = client.call(first, first_values, DraftOutput, "strong")
     except LLMError as e:
-        attempts.append(Attempt("draft_policy", "strong", f"{e.kind}: {e}"))
+        attempts.append(Attempt(first, "strong", f"{e.kind}: {e}"))
         return done(DraftResult(DraftStatus.FAILED, tool, None, None, None, attempts, error=e.kind))
 
     text = _strip_fence(out.policy)
     ambiguities, uncovered = list(out.ambiguities), list(out.uncovered)
     ladder: list[Tier] = list(REPAIR_LADDER)
-    prompt: str = "draft_policy"
+    prompt: str = first
     tier: Tier = "strong"
     while True:
         try:
@@ -111,10 +153,10 @@ def draft_policy(
                 return done(DraftResult(DraftStatus.INVALID, tool, text, None, None, attempts, ambiguities, uncovered,
                                         error=str(e)))  # fmt: skip
             tier = ladder.pop(0)
-            prompt = "repair_policy"
+            prompt = "repair_policy" if controls is None else "repair_review"
             values = {"schema": schema, "sop": sop, "tool": tool, "draft": text, "error": f"{type(e).__name__}: {e}"}
             try:
-                fixed = client.call("repair_policy", values, DraftOutput, tier)
+                fixed = client.call(prompt, values, DraftOutput, tier)
             except LLMError as le:
                 attempts.append(Attempt(prompt, tier, f"{le.kind}: {le}"))
                 return done(DraftResult(DraftStatus.INVALID, tool, text, None, None, attempts, ambiguities, uncovered,

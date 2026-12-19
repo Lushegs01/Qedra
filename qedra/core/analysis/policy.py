@@ -157,11 +157,12 @@ def _decode_beneficiaries(
             for k, v in enc.facts.beneficiaries.items()
         }
     out: dict[str, BeneficiaryRecord] = {}
+    key = enc.ben_key
     for i, args in enumerate(args_by_action):
-        if "to" not in args or not int(m[f"ben_reg_{i}"]):
+        if key not in args or not int(m[f"ben_reg_{i}"]):
             continue
-        out[str(args["to"])] = BeneficiaryRecord(
-            id=str(args["to"]),
+        out[str(args[key])] = BeneficiaryRecord(
+            id=str(args[key]),
             first_seen=T0 + timedelta(seconds=int(m[f"ben_first_{i}"])),
             verification_tier=int(m[f"ben_tier_{i}"]),
             country=_country(enc.decode_str(int(m[f"ben_country_{i}"]), "XX")),

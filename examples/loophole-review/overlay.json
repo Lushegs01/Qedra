@@ -1,0 +1,9 @@
+{
+  "initiate_transfer": {
+    "idempotency_field": "reference",
+    "fields": {
+      "amount": { "money": { "assets": ["NGN"], "format": "minor" } },
+      "account_number": { "pii": true }
+    }
+  }
+}

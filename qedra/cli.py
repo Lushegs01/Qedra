@@ -521,6 +521,113 @@ def policy_draft(  # noqa: PLR0917
         raise typer.Exit(1)
 
 
+@app.command("review")
+def review_cmd(  # noqa: PLR0917, PLR0915 - one option per review input
+    company: Annotated[str, typer.Option(help="Who the review is for (shown on the cover)")],
+    tools: Annotated[Path, typer.Option(exists=True, help="MCP tools or OpenAPI document for the payout tool")],
+    policy_file: Annotated[
+        Path | None, typer.Option("--policy", exists=True, dir_okay=False, help="An existing PLX policy to review")
+    ] = None,
+    sop: Annotated[
+        Path | None, typer.Option(exists=True, dir_okay=False, help="SOP (text or Markdown): draft the policy from it")
+    ] = None,
+    controls: Annotated[
+        Path | None,
+        typer.Option(exists=True, dir_okay=False, help="What the payout system enforces today (with --sop): rules"),
+    ] = None,
+    tool: Annotated[str | None, typer.Option(help="The payout tool (required with --sop)")] = None,
+    overlay: _Overlay = None,
+    facts: _Facts = None,
+    bound: _Bound = 8,
+    budget: Annotated[str, typer.Option(help="LLM budget in USD for drafting from --sop")] = "0.50",
+    out: Annotated[Path, typer.Option(help="Directory for review.pdf, review.html and review.json")] = Path(
+        "qedra-review"
+    ),
+    pdf: Annotated[bool, typer.Option(help="Also print the PDF with headless Chrome")] = True,
+) -> None:
+    """Loophole review for a prospect: draft the policy from their SOP (or take a PLX file), find every way to move
+    money past its stated limits, propose and verify fixes, and write a PDF report.
+
+    With --sop and --controls, the SOP's limits become goals and today's controls become the rules, so every
+    loophole is a gap between what the company requires and what its payout system enforces.
+
+    Exit code 0: report written; 2: no valid policy (the draft failed or the PLX does not check)."""
+    import os  # noqa: PLC0415
+    import re  # noqa: PLC0415
+    from decimal import Decimal  # noqa: PLC0415
+
+    from qedra.core.plx.parser import PlxSyntaxError  # noqa: PLC0415
+    from qedra.core.plx.types import PlxTypeError  # noqa: PLC0415
+    from qedra.report import policy as pr  # noqa: PLC0415
+    from qedra.review.analysis import review as run_review  # noqa: PLC0415
+    from qedra.review.render import PdfError, to_html, to_json, to_pdf  # noqa: PLC0415
+
+    if (policy_file is None) == (sop is None):
+        raise typer.BadParameter("give exactly one of --policy or --sop")
+    if controls is not None and sop is None:
+        raise typer.BadParameter("--controls goes with --sop")
+    tools_doc = json.loads(tools.read_text())
+    overlay_doc = json.loads(overlay.read_text()) if overlay else None
+    facts_file = pr.FactsFile.model_validate_json(facts.read_text()) if facts else pr.FactsFile()
+    an = facts_file.facts()
+    uncovered: list[str] = []
+    ambiguities: list[str] = []
+    drafted_by = None
+    sop_text = controls_text = None
+    if sop is not None:
+        from qedra.core.drafting.draft import draft_policy  # noqa: PLC0415
+        from qedra.core.drafting.model import DraftStatus  # noqa: PLC0415
+        from qedra.core.llm.client import client_from_env, tiers_from_env  # noqa: PLC0415
+
+        if not tool:
+            raise typer.BadParameter("--tool is required with --sop")
+        sop_text = sop.read_text()
+        client = client_from_env(Decimal(budget))
+        controls_text = controls.read_text() if controls else None
+        res = draft_policy(sop_text, tool=tool, tools=tools_doc, overlay=overlay_doc, client=client, facts=an,
+                           n_max=bound, controls=controls_text)  # fmt: skip
+        typer.echo(f"draft: {res.status.value}, cost ${res.cost_usd} (budget ${budget})")
+        if res.status is not DraftStatus.VALID or res.text is None or res.checked is None:
+            for a in res.attempts:
+                typer.echo(f"  {a.prompt} [{a.tier}]: {a.error or 'accepted'}", err=True)
+            raise typer.Exit(2)
+        source, cp = res.text, res.checked
+        uncovered, ambiguities = list(res.uncovered), list(res.ambiguities)
+        model = tiers_from_env(os.environ)[0]["strong"].model
+        drafted_by = f"an LLM ({model}; cost ${res.cost_usd:.4f})"
+    else:
+        assert policy_file is not None  # noqa: S101 - one of the two is set
+        source = policy_file.read_text()
+        try:
+            cp = pr.checked_policy(source, tools=tools_doc, overlay=overlay_doc)
+        except (PlxSyntaxError, PlxTypeError, pr.BindingNotFoundError) as e:
+            typer.echo(f"policy does not check: {e}", err=True)
+            raise typer.Exit(2) from e
+    used = sorted(set(re.findall(r'allowlist\("([^"]+)"\)', source)))
+    missing = [f"allowlist {n!r}" for n in used if n not in facts_file.allowlists]
+    rv = run_review(cp, source=source, company=company, facts=an, n_max=bound, uncovered=uncovered,
+                    ambiguities=ambiguities, missing_facts=missing,
+                    sop_excerpt=sop_text[:6000] if sop_text else None,
+                    controls_excerpt=controls_text[:4000] if controls_text else None,
+                    drafted_by=drafted_by)  # fmt: skip
+    out.mkdir(parents=True, exist_ok=True)
+    page = to_html(rv)
+    (out / "review.html").write_text(page, encoding="utf-8")
+    (out / "review.json").write_text(to_json(rv), encoding="utf-8")
+    (out / "policy.plx").write_text(source, encoding="utf-8")
+    typer.echo(f"{len(rv.loopholes)} loophole(s), {len(rv.findings)} finding(s) in {rv.seconds} s")
+    for f in rv.findings:
+        fix = "" if f.fix is None else f" [fix {'verified' if f.fix.verified else 'not verified'}]"
+        typer.echo(f"  {f.id:6} {f.severity:6} {f.title}{fix}")
+    if pdf:
+        try:
+            to_pdf(page, out / "review.pdf")
+            typer.echo(f"wrote {out / 'review.pdf'}")
+        except PdfError as e:
+            typer.echo(f"PDF not written: {e}", err=True)
+    typer.echo(f"wrote {out / 'review.html'} and {out / 'review.json'}")
+
+
 @sarif_app.command("annotate")
 def sarif_annotate(files: Annotated[list[Path], typer.Argument(exists=True, dir_okay=False)]) -> None:
     """Print GitHub workflow annotations (::error file=..,line=..::) for each finding."""
