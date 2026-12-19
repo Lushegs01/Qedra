@@ -312,6 +312,36 @@ and give every dashboard the same `QEDRA_DASHBOARD_SECRET` and `QEDRA_DASHBOARD_
 ends the session on every instance, and lockouts and two-factor replay refusal hold across them. Self-service
 sign-up counts (20 an hour) are still per dashboard instance.
 
+## Metrics (Prometheus)
+
+Guard's gateway and the REST API each serve `GET /metrics` in the Prometheus text format when
+`QEDRA_METRICS_TOKEN` (at least 16 characters) is set in their environment; without it `/metrics` answers 404.
+Scrape with that token as a bearer token, from the internal network: the Compose stack's Caddy refuses
+`/guard/metrics` and `/rest/metrics` from outside.
+
+```yaml
+scrape_configs:
+  - job_name: qedra-guard
+    authorization: {credentials: <QEDRA_METRICS_TOKEN>}
+    static_configs: [{targets: ["guard:8787"]}]
+  - job_name: qedra-api
+    authorization: {credentials: <QEDRA_METRICS_TOKEN>}
+    static_configs: [{targets: ["api:8790"]}]
+```
+
+| Metric | Meaning |
+|---|---|
+| `qedra_guard_decisions_total{verdict}` | tool calls decided: `allow`, `deny`, `hold`, `duplicate` |
+| `qedra_{guard,api}_http_requests_total{route,method,status}` | requests answered (route templates, never raw paths) |
+| `qedra_{guard,api}_http_request_seconds` | answer time histogram per route |
+| `qedra_{guard,api}_rate_limited_total`, `qedra_{guard,api}_errors_total` | 429s and internal errors |
+| `qedra_api_jobs_submitted_total{kind}`, `qedra_api_jobs_pending` | scan and analysis jobs |
+| `qedra_build_info{version}` | the running version |
+
+Labels never carry amounts, account numbers, names, ids or tokens. Useful alerts: any `errors_total` increase, a
+jump in `decisions_total{verdict="deny"}` (an agent misbehaving or a policy change), p99 of
+`qedra_guard_http_request_seconds{route="/v1/check"}` above your budget, and `up == 0`.
+
 ## Audit export, anchoring and retention
 
 Export the audit log with `qedra audit export --database <url> --format json|csv --out <file>`; anyone can check

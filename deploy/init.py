@@ -95,7 +95,8 @@ def main() -> int:
 
     pg_password = secrets.token_urlsafe(32)
     tokens = {name: secrets.token_urlsafe(32) for name in
-              ("QEDRA_AGENT_TOKEN", "QEDRA_LEAD_TOKEN", "QEDRA_GUARD_TOKEN_ADMIN", "QEDRA_API_TOKEN")}  # fmt: skip
+              ("QEDRA_AGENT_TOKEN", "QEDRA_LEAD_TOKEN", "QEDRA_GUARD_TOKEN_ADMIN", "QEDRA_API_TOKEN",
+               "QEDRA_METRICS_TOKEN")}  # fmt: skip
     env = {
         "QEDRA_DOMAIN": args.domain,
         "QEDRA_TLS": "internal" if args.internal_tls else args.acme_email,

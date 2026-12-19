@@ -25,6 +25,7 @@ from sqlalchemy import Engine
 
 from qedra import __version__
 from qedra.api.jobs import JobQueue, QueueFullError, Runner
+from qedra.core.metrics import Registry, instrument
 from qedra.core.plx.binding_file import binding_from_dict
 from qedra.core.plx.parser import PlxSyntaxError
 from qedra.core.plx.types import PlxTypeError
@@ -133,6 +134,9 @@ def create_app(  # noqa: PLR0915 - one closure per route, next to its auth depen
     jobs_limit = make_limiter(lim.submissions, lim.requests, "api:jobs")
     app = FastAPI(title="QEDRA API", version=__version__, docs_url=None, redoc_url=None)
     app.state.queue = queue
+    reg = Registry("qedra_api")
+    submitted = reg.counter("jobs_submitted_total", "Jobs accepted, by kind", ("kind",))
+    reg.gauge("jobs_pending", "Jobs queued or running", queue.pending)
     if cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=list(cors_origins), allow_methods=["GET", "POST"],
                            allow_headers=["Authorization", "Content-Type"])  # fmt: skip
@@ -168,9 +172,11 @@ def create_app(  # noqa: PLR0915 - one closure per route, next to its auth depen
 
     def submit(kind: str, params: dict[str, Any]) -> dict[str, str]:
         try:
-            return {"job": queue.submit(kind, params)}
+            out = {"job": queue.submit(kind, params)}
         except QueueFullError as e:
             raise HTTPException(429, f"queue_full: {e}", headers={"Retry-After": "60"}) from e
+        submitted.inc(kind=kind)
+        return out
 
     def auth(authorization: str | None = Header(default=None)) -> None:
         if not authorization or not authorization.startswith("Bearer "):
@@ -262,4 +268,5 @@ def create_app(  # noqa: PLR0915 - one closure per route, next to its auth depen
         return PlainTextResponse(src, media_type="text/plain",
                                  headers={"Content-Disposition": 'attachment; filename="QedraPoc.t.sol"'})  # fmt: skip
 
+    instrument(app, reg)  # last, so its timing wraps the rate limit too
     return app

@@ -41,6 +41,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from qedra.adapters.payments.guard import Caller, Check, GuardService, Verdict
 from qedra.core.drafting.store import DraftRefusedError, DraftStore
+from qedra.core.metrics import Registry, instrument
 from qedra.core.models.context import UserFacts
 from qedra.core.ratelimit import RateLimits, client_address, make_limiter, masked
 from qedra.core.runtime.engine import ApprovalRefusedError
@@ -149,6 +150,12 @@ def create_app(  # noqa: PLR0915 - one closure per route keeps each route next t
     by_token = make_limiter(lim.per_token, lim, "guard:token")
     by_address = make_limiter(lim.per_address, lim, "guard:address")
     app = FastAPI(title="QEDRA Guard gateway", docs_url=None, redoc_url=None, openapi_url=None)
+    reg = Registry("qedra_guard")
+    decisions = reg.counter("decisions_total", "Tool calls decided, by verdict", ("verdict",))
+
+    def counted(chk: Check) -> Check:
+        decisions.inc(verdict="duplicate" if chk.duplicate_of is not None else chk.verdict.value)
+        return chk
 
     def lookup(authorization: str | None) -> tuple[bytes, Principal] | None:
         if not authorization or not authorization.startswith("Bearer "):
@@ -210,7 +217,7 @@ def create_app(  # noqa: PLR0915 - one closure per route keeps each route next t
     @app.post("/v1/check")
     def check(body: CheckBody, authorization: str | None = Header(default=None)) -> JSONResponse:
         c = agent(authorization)
-        chk = service.check(body.tool, body.arguments, c, idempotency_key=body.idempotency_key)
+        chk = counted(service.check(body.tool, body.arguments, c, idempotency_key=body.idempotency_key))
         return JSONResponse(_view(chk), status_code=_status(chk))
 
     @app.post("/v1/tools/{tool}")
@@ -218,7 +225,7 @@ def create_app(  # noqa: PLR0915 - one closure per route keeps each route next t
         c = agent(authorization)
         if tool not in run:
             raise HTTPException(404, f"no executor registered for {tool}")
-        chk = service.check(tool, body.arguments, c, idempotency_key=body.idempotency_key)
+        chk = counted(service.check(tool, body.arguments, c, idempotency_key=body.idempotency_key))
         if chk.verdict is not Verdict.ALLOW or chk.duplicate_of is not None:
             return JSONResponse(_view(chk), status_code=_status(chk))
         return JSONResponse(_view(chk, _execute(c, chk.action_id, tool, dict(body.arguments))))
@@ -369,4 +376,5 @@ def create_app(  # noqa: PLR0915 - one closure per route keeps each route next t
         cp = drafted(lambda: draft_store().activate(draft_id, service.clock()))
         return {"draft_id": draft_id, "state": "activated", "policy": cp.policy.name, "version": cp.version}
 
+    instrument(app, reg)  # last, so its timing wraps the rate limit too
     return app

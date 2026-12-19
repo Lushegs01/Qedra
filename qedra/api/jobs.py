@@ -81,6 +81,11 @@ class JobQueue:
         self.pool.submit(self._run, jid, kind, params)
         return jid
 
+    def pending(self) -> int:
+        """Jobs queued or running now (the metrics gauge)."""
+        with self.engine.connect() as c:
+            return self._pending(c)
+
     @staticmethod
     def _pending(c: Any) -> int:
         q = select(func.count()).select_from(jobs).where(jobs.c.status.in_([Status.QUEUED, Status.RUNNING]))
