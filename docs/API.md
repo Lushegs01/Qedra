@@ -38,7 +38,9 @@ Rules for every integration:
   reference. A retry with the same key is answered as a duplicate (`409`, `duplicate_of` set) and never executed
   twice. The key can also be read from an argument the tool's overlay names (see the MCP proxy's
   `QEDRA_IDEMPOTENCY_FIELDS`).
-- **Every decision is audited**, including denials and errors, in a hash-chained log (section 5.4).
+- **Every decision is audited**, including denials and errors, in a hash-chained log (section 5.4). Requests
+  refused before a decision is made (no or unknown token, rate limited, or a body that fails validation, `422`)
+  are not decisions and are not in the audit log; they appear only in the access logs.
 
 A held call expires 24 hours after it was held unless approved (a deny with reason `approval_expired` afterwards).
 
@@ -290,8 +292,11 @@ All approver-only and scoped to the token's tenant.
 
 ### 5.5 Policy drafts
 
-Only when the operator enables drafting. Approver tokens whose user holds `policy_editor`; the person who
-requested a draft cannot approve or activate it.
+Only when the operator enables drafting. Any approver token can list, read and reject drafts. **Approving** needs
+the `policy_editor` role and is refused to the person who requested the draft (maker-checker). **Activating**
+needs `policy_editor` and an already approved draft whose text still matches the approved hash; it does not
+re-check who requested it, so the second person is the approver. Give drafting access only to approver tokens
+that should see draft policies.
 
 | Endpoint | Body | Effect |
 |---|---|---|

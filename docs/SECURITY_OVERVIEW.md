@@ -87,7 +87,8 @@ numbers are refused.
 **Exactly-once execution.** Idempotency keys block duplicate payouts; an approved call can be executed only once,
 with the arguments that were approved; Guard never automatically retries a money-moving call.
 
-**Audit and logging.** Every decision, approval, rejection, execution result and policy change is recorded in a
+**Audit and logging.** Every decision (requests refused before a decision, such as an unknown token or a
+malformed body, appear only in access logs), approval, rejection, execution result and policy change is recorded in a
 hash-chained log. Tampering (edits, deletions, reordering, truncation) is detectable; exports can be verified
 offline by an auditor without access to QEDRA. Logs are structured JSON on standard output for the customer's
 log platform.
@@ -177,7 +178,7 @@ operates QEDRA; most infrastructure controls are then the customer's own.
 | MFA? | Yes: TOTP (can be compulsory) or your identity provider's MFA via single sign-on, which QEDRA can require. |
 | SSO? | Yes, OpenID Connect (Okta, Microsoft Entra ID, Google and others). |
 | Role-based access and least privilege? | Yes, six roles checked server-side; agent and approver credentials separated. |
-| Separation of duties for sensitive actions? | Yes, maker-checker on every held call and on activating AI-drafted policies. |
+| Separation of duties for sensitive actions? | Yes, maker-checker on every held call, and on approving AI-drafted policies (the requester cannot approve; a `policy_editor` must). |
 | Password storage | scrypt (N=2^15) with per-user salt. |
 | Session management | 8-hour signed `HttpOnly`, `SameSite=Strict`, `Secure` cookies; server-side revocation on sign-out. |
 | Brute-force protection | Lockout after five attempts per user id in 15 minutes; API rate limits. |

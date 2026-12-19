@@ -55,7 +55,7 @@ before it reaches customers, and that security is designed in rather than added 
 | Emergency | Fixing an active incident | May proceed with the Security Lead's verbal approval; documented and reviewed within 2 working days. |
 
 - Customer policies (PLX) are changed only at the customer's request or by the customer; AI-drafted policies take
-  effect only through Guard's draft workflow, approved and activated by a `policy_editor` other than the requester.
+  effect only through Guard's draft workflow, approved by a `policy_editor` other than the requester, then activated by a `policy_editor`.
 - Before an upgrade: back up (`deploy/backup.sh`); after: check health endpoints and the audit chain.
 - Every change can be rolled back by redeploying the previous image tag and, if needed, restoring the backup.
 
