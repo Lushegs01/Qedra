@@ -1,6 +1,6 @@
 # Payment provider quirks (M10)
 
-Observed against each provider's **test mode** only, on 2026-12-13. Nothing here was
+Observed against each provider's **test mode** only, on 2026-12-13 (Paystack re-checked 2026-12-19). Nothing here was
 seen with a live key; the adapters refuse live keys unless constructed with `live=True`.
 
 ## Paystack (`qedra/adapters/payments/paystack.py`)
@@ -10,7 +10,8 @@ seen with a live key; the adapters refuse live keys unless constructed with `liv
 | P-1 | Test transfers always succeed (official docs). Failure paths cannot be produced in the sandbox. | Failure handling is covered by unit tests with a mock transport, not by the sandbox. |
 | P-2 | `GET /bank/resolve` with bank code `001` resolves any 10-digit account as a "TEST ACCOUNT". Other bank codes are resolved against the **real** bank, even in test mode, and return the real account holder's name. | Probes and tests use bank `001` only. A real name returned during development was not recorded anywhere. |
 | P-3 | Test mode allows only a few real-bank resolves per day (undocumented limit, observed). | Not relied on. |
-| P-4 | `POST /transferrecipient` fails in test mode for bank `001` ("Cannot resolve account", `invalid_bank_code`) and for the documented test account on bank `011`. **Blocks the M10 sandbox run.** | Open: needs a check of the account's test-mode settings. |
+| P-4 | `POST /transferrecipient` with `type: nuban` fails in test mode for bank `001` ("Cannot resolve account", `invalid_bank_code`; `001` is not in `GET /bank`) and for test accounts on real bank codes (`011`, `058`), re-checked 2026-12-19. A recipient with `type: authorization`, made from a successful test card charge's `authorization_code`, **is** created (`domain: test`). | Resolved for testing: `PaystackProvider.use_recipient(account, bank, "RCP_...")` sends a beneficiary's transfers to an existing recipient, after fetching it and checking it is active, NGN and from the same mode. The Paystack gate test (`tests/integration/test_provider_sandbox_paystack.py`) uses a card recipient. |
+| P-8 | `POST /transfer` in test mode answers "You cannot initiate third party payouts as a starter business" (`transfer_unavailable`, 2026-12-19). **Blocks the M10 success path.** | Classified as rejected (nothing moved; status lookup finds no transfer). Open: the owner must upgrade the Paystack business from Starter to Registered in the Paystack dashboard. Guard's side passed: the over-cap transfer was denied and never reached Paystack. |
 | P-5 | Transfer references must be lowercase `[a-z0-9_-]`, up to 100 characters. | The adapter refuses any other reference before calling Paystack. |
 | P-6 | A transfer can wait for an OTP (`status: otp`) unless "Confirm transfers before sending" is off. | Mapped to PENDING with `failure_code="otp_required"`; never treated as sent. |
 | P-7 | Responses carry `domain: test|live`. | Every recipient and receipt is checked; a `live` answer under a test key raises `LiveModeRefusedError` before any money call. |

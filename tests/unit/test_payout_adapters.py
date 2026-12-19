@@ -227,3 +227,42 @@ def test_flutterwave_error_answers() -> None:
     with pytest.raises(ProviderTimeoutError):
         flutterwave(lambda r: httpx.Response(200, json=fw_transfer(amount=10_000))).initiate_transfer(
             TransferRequest("ref-0001", Money.of("100", "NGN"), "0690000031", "044"))  # fmt: skip
+
+
+def test_paystack_existing_recipient_is_checked_then_used_without_creating_one() -> None:
+    seen: list[tuple[str, str]] = []
+    rcp = {"status": True, "data": {"recipient_code": "RCP_card123", "domain": "test", "active": True,
+                                    "currency": "NGN", "type": "authorization"}}  # fmt: skip
+
+    def h(r: httpx.Request) -> httpx.Response:
+        seen.append((r.method, r.url.path))
+        return httpx.Response(200, json=rcp if r.method == "GET" else ps_transfer())
+
+    p = paystack(h)
+    p.use_recipient("0123456789", "001", "RCP_card123")
+    p.initiate_transfer(req())
+    assert seen == [("GET", "/transferrecipient/RCP_card123"), ("POST", "/transfer")]
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"recipient_code": "RCP_card123", "domain": "live", "active": True},  # a live recipient under a test adapter
+        {"recipient_code": "RCP_card123", "domain": "test", "active": False},
+        {"recipient_code": "RCP_other99", "domain": "test", "active": True},
+        {"recipient_code": "RCP_card123", "domain": "test", "active": True, "currency": "GHS"},
+    ],
+)
+def test_paystack_unusable_recipient_is_not_registered(data: dict[str, Any]) -> None:
+    calls: list[str] = []
+
+    def h(r: httpx.Request) -> httpx.Response:
+        calls.append(r.method)
+        return httpx.Response(200, json={"status": True, "data": data} if r.method == "GET" else RECIPIENT)
+
+    p = paystack(h)
+    with pytest.raises((ProviderRejectedError, LiveModeRefusedError)):
+        p.use_recipient("0123456789", "001", "RCP_card123")
+    with pytest.raises(ProviderRejectedError):
+        p.use_recipient("0123456789", "001", "not-a-code")
+    assert calls == ["GET"], "a bad code is refused before any request"

@@ -105,6 +105,27 @@ class PaystackProvider:
         assert isinstance(data, dict)  # noqa: S101 - _call returned it
         return BeneficiaryCheck(account_number, bank_code, True, str(data.get("account_name") or "") or None)
 
+    def use_recipient(self, account_number: str, bank_code: str, recipient_code: str) -> None:
+        """Send transfers for this beneficiary to an existing Paystack recipient instead of creating one.
+
+        For recipients made in the Paystack dashboard or by another system, and for test mode, where
+        ``POST /transferrecipient`` cannot resolve NUBAN test accounts (P-4) but a recipient made from a test card's
+        authorization works. The recipient is fetched first: it must exist, be active and come from the same mode
+        (test or live) as this adapter, or nothing is registered."""
+        _check_account(account_number, bank_code)
+        if not re.fullmatch(r"RCP_[A-Za-z0-9]{6,40}", recipient_code):
+            raise ProviderRejectedError("invalid_recipient", "a Paystack recipient code looks like RCP_...")
+        out = self._call("GET", f"/transferrecipient/{recipient_code}")
+        data = out["data"]
+        assert isinstance(data, dict)  # noqa: S101 - _call returned it
+        self._check_domain(data)
+        if data.get("recipient_code") != recipient_code or data.get("active") is False:
+            raise ProviderRejectedError("invalid_recipient", "the recipient is unknown or inactive")
+        if str(data.get("currency", "NGN")) != "NGN":
+            raise ProviderRejectedError("unsupported_currency", "this adapter sends NGN transfers only")
+        with self._lock:
+            self._recipients[(account_number, bank_code)] = recipient_code
+
     def _recipient(self, account_number: str, bank_code: str) -> str:
         with self._lock:
             hit = self._recipients.get((account_number, bank_code))
