@@ -382,9 +382,11 @@ For Python services that run Guard in the same process (`GuardService`, no HTTP)
 ```python
 from qedra.adapters.payments.decorator import GuardDeniedError, GuardHeldError, guarded
 
+
 @guarded("transfer_funds", service=guard_service, caller=current_caller)
 def transfer_funds(amount: str, currency: str, account_number: str, bank_code: str) -> dict:
     return paystack.initiate_transfer(...)
+
 
 try:
     transfer_funds("250000.00", "NGN", "0123456789", "057")
