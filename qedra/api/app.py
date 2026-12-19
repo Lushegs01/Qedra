@@ -91,6 +91,10 @@ def policy_runner(params: dict[str, Any]) -> dict[str, Any]:
     return {"report": rep.model_dump(mode="json", by_alias=True)}
 
 
+def default_runners(root: Path) -> dict[str, Runner]:
+    return {"scan": scan_runner(root), "policy_analysis": policy_runner}
+
+
 def resolve_project(root: Path, rel: str) -> Path:
     """A project directory strictly inside ``root`` (no absolute paths, no ``..``, no symlink escapes)."""
     if Path(rel).is_absolute():
@@ -122,13 +126,16 @@ class ApiLimits:
 def create_app(  # noqa: PLR0915 - one closure per route, next to its auth dependency
     engine: Engine, token: str, root: Path, *, cors_origins: tuple[str, ...] = (),
                runners: dict[str, Runner] | None = None, workers: int = 1,
-               limits: ApiLimits | None = None) -> FastAPI:  # fmt: skip
+               limits: ApiLimits | None = None, external_worker: bool = False) -> FastAPI:  # fmt: skip
+    """The REST API. With ``external_worker`` it only records jobs; ``qedra api worker`` processes run them (and
+    only they need the Docker socket)."""
     if len(token) < 16:
         raise ValueError("QEDRA_API_TOKEN must be at least 16 characters")
     digest = hashlib.sha256(token.encode()).hexdigest()
     lim = limits or ApiLimits()
-    queue = JobQueue(engine, runners or {"scan": scan_runner(root), "policy_analysis": policy_runner}, workers,
-                     max_pending=lim.max_pending if lim.requests.enabled else None)  # fmt: skip
+    queue = JobQueue(engine, runners or default_runners(root), workers,
+                     max_pending=lim.max_pending if lim.requests.enabled else None,
+                     inline=not external_worker)  # fmt: skip
     by_token = make_limiter(lim.requests.per_token, lim.requests, "api:token")
     by_address = make_limiter(lim.requests.per_address, lim.requests, "api:address")
     jobs_limit = make_limiter(lim.submissions, lim.requests, "api:jobs")

@@ -18,6 +18,12 @@ Untrusted code (analysed Solidity repositories, their build scripts and generate
 Known limits: Docker is not a hard security boundary against kernel exploits. For hostile multi-tenant use, run
 the analyser under gVisor (`--runtime runsc`) or in a dedicated VM. This is a planned hardening item (M13).
 
+**Who holds the Docker socket.** Starting sandboxes needs the Docker daemon, which is root-equivalent on its host.
+With `qedra api serve --external-worker` (the Compose stack's setting) the REST API only records scan jobs in its
+database and has no Docker access; `qedra api worker`, which listens on no port and is reachable by nothing, claims
+the jobs and starts the sandboxes. A compromise of the internet-facing API therefore does not reach the Docker
+daemon. Without the flag, the API runs jobs itself and needs the socket.
+
 ## Data handling (rules; enforced as each component lands)
 
 - Secrets only via environment variables; `.env*` is gitignored. Secrets, account numbers and full card data are

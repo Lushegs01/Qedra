@@ -108,7 +108,7 @@ Delete everything when you are done, in this order (deleting the instance also d
 
 ## Security notes
 
-The notes at the end of DEPLOY_AZURE.md apply as written: keep the instance dedicated to QEDRA (the REST API holds
+The notes at the end of DEPLOY_AZURE.md apply as written: keep the instance dedicated to QEDRA (the scan worker holds
 the Docker socket), only 80 and 443 are open to the internet, and copy the audit anchor file and database backups
 off the machine. If your own IP changes, edit the SSH rule in `qedra-sg`. For managed Postgres, Amazon RDS for
 PostgreSQL replaces the Postgres container (change the two database URLs in `deploy/.env` and

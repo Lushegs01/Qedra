@@ -1,7 +1,14 @@
-"""A durable job queue for long runs (Verify scans, policy analysis): SQLite/Postgres table + a worker pool.
+"""A durable job queue for long runs (Verify scans, policy analysis): SQLite/Postgres table + workers.
 
-Jobs survive a restart as records; a job that was running when the process stopped is marked ``failed`` with
-``interrupted`` (never silently re-run, never reported as done).
+Two ways to run jobs:
+
+* **inline** (default): the API process runs them in its own thread pool. A job that was queued or running when the
+  process stopped is marked ``failed`` with ``interrupted`` at the next start (never silently re-run, never done).
+* **external** (``JobQueue(..., inline=False)`` plus ``Worker``): the API only records jobs; one or more
+  ``qedra api worker`` processes claim queued jobs from the same database and run them. Only the workers need the
+  Docker socket for scan sandboxes, so the process that faces the internet holds no root-equivalent access. A claim
+  is one conditional UPDATE, so two workers never run the same job. A job left ``running`` longer than the workers'
+  ``stale_after`` (its worker died) is marked failed, again never re-run.
 """
 
 from __future__ import annotations
@@ -9,10 +16,11 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
@@ -56,18 +64,26 @@ class QueueFullError(Exception):
 
 class JobQueue:
     def __init__(
-        self, engine: Engine, runners: dict[str, Runner], workers: int = 1, max_pending: int | None = None
+        self,
+        engine: Engine,
+        runners: dict[str, Runner],
+        workers: int = 1,
+        max_pending: int | None = None,
+        *,
+        inline: bool = True,
     ) -> None:
         self.engine = engine
         self.runners = runners
         self.max_pending = max_pending
+        self.inline = inline
         self._submit_lock = threading.Lock()
         metadata.create_all(engine)
-        with engine.begin() as c:
-            stale = jobs.c.status.in_([Status.RUNNING, Status.QUEUED])
-            msg = "interrupted: the API process stopped"
-            c.execute(update(jobs).where(stale).values(status=Status.FAILED, error=msg, finished_at=_now()))
-        self.pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="qedra-job")
+        if inline:  # with external workers, queued jobs belong to them and running ones may still be running
+            with engine.begin() as c:
+                stale = jobs.c.status.in_([Status.RUNNING, Status.QUEUED])
+                msg = "interrupted: the API process stopped"
+                c.execute(update(jobs).where(stale).values(status=Status.FAILED, error=msg, finished_at=_now()))
+        self.pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="qedra-job") if inline else None
 
     def submit(self, kind: str, params: dict[str, Any]) -> str:
         if kind not in self.runners:
@@ -78,7 +94,8 @@ class JobQueue:
                 raise QueueFullError(f"{self.max_pending} jobs are already queued or running")
             c.execute(insert(jobs).values(id=jid, kind=kind, status=Status.QUEUED, params=json.dumps(params),
                                           created_at=_now()))  # fmt: skip
-        self.pool.submit(self._run, jid, kind, params)
+        if self.pool is not None:
+            self.pool.submit(self._run, jid, kind, params)
         return jid
 
     def pending(self) -> int:
@@ -94,14 +111,7 @@ class JobQueue:
     def _run(self, jid: str, kind: str, params: dict[str, Any]) -> None:
         with self.engine.begin() as c:
             c.execute(update(jobs).where(jobs.c.id == jid).values(status=Status.RUNNING, started_at=_now()))
-        try:
-            result = self.runners[kind](params)
-            vals: dict[str, Any] = {"status": Status.DONE, "result": json.dumps(result)}
-        except Exception as e:  # recorded as failed, never as done
-            log.warning("job %s (%s) failed: %s", jid, kind, type(e).__name__)
-            vals = {"status": Status.FAILED, "error": f"{type(e).__name__}: {e}"[:4000]}
-        with self.engine.begin() as c:
-            c.execute(update(jobs).where(jobs.c.id == jid).values(finished_at=_now(), **vals))
+        run_job(self.engine, self.runners, jid, kind, params)
 
     def get(self, jid: str) -> dict[str, Any] | None:
         with self.engine.connect() as c:
@@ -116,7 +126,103 @@ class JobQueue:
             return [_row(dict(r), with_result=False) for r in c.execute(q).mappings()]
 
     def shutdown(self) -> None:
-        self.pool.shutdown(wait=False, cancel_futures=True)
+        if self.pool is not None:
+            self.pool.shutdown(wait=False, cancel_futures=True)
+
+
+def run_job(engine: Engine, runners: dict[str, Runner], jid: str, kind: str, params: dict[str, Any]) -> None:
+    """Run one claimed job and record its outcome: done with a result, or failed with the error (never both)."""
+    try:
+        result = runners[kind](params)
+        vals: dict[str, Any] = {"status": Status.DONE, "result": json.dumps(result)}
+    except Exception as e:  # recorded as failed, never as done
+        log.warning("job %s (%s) failed: %s", jid, kind, type(e).__name__)
+        vals = {"status": Status.FAILED, "error": f"{type(e).__name__}: {e}"[:4000]}
+    with engine.begin() as c:
+        c.execute(
+            update(jobs).where(jobs.c.id == jid, jobs.c.status == Status.RUNNING).values(finished_at=_now(), **vals)
+        )
+
+
+class Worker:
+    """Claims queued jobs from the database and runs them (``qedra api worker``). Safe to run several."""
+
+    def __init__(
+        self,
+        engine: Engine,
+        runners: dict[str, Runner],
+        *,
+        stale_after: timedelta = timedelta(hours=3),
+        poll_s: float = 2.0,
+    ) -> None:
+        self.engine = engine
+        self.runners = runners
+        self.stale_after = stale_after
+        self.poll_s = poll_s
+        self._stop = threading.Event()
+        metadata.create_all(engine)
+
+    def claim(self) -> tuple[str, str, dict[str, Any]] | None:
+        """The oldest queued job of a kind this worker runs, now marked running by us; None if there is none."""
+        kinds = list(self.runners)
+        for _ in range(5):  # another worker may win the race for the oldest job; try the next one
+            with self.engine.begin() as c:
+                q = (select(jobs.c.id, jobs.c.kind, jobs.c.params)
+                     .where(jobs.c.status == Status.QUEUED, jobs.c.kind.in_(kinds))
+                     .order_by(jobs.c.created_at, jobs.c.id).limit(1))  # fmt: skip
+                row = c.execute(q).first()
+                if row is None:
+                    return None
+                won = c.execute(update(jobs).where(jobs.c.id == row.id, jobs.c.status == Status.QUEUED)
+                                .values(status=Status.RUNNING, started_at=_now()))  # fmt: skip
+                if won.rowcount == 1:
+                    return row.id, row.kind, json.loads(row.params)
+        return None
+
+    def fail_stale(self) -> int:
+        """Mark jobs running for longer than ``stale_after`` as failed (their worker stopped mid-job)."""
+        before = (datetime.now(UTC) - self.stale_after).isoformat(timespec="seconds")
+        msg = "interrupted: the worker running it stopped"
+        with self.engine.begin() as c:
+            r = c.execute(update(jobs).where(jobs.c.status == Status.RUNNING, jobs.c.started_at < before)
+                          .values(status=Status.FAILED, error=msg, finished_at=_now()))  # fmt: skip
+        return int(r.rowcount or 0)
+
+    def run_once(self) -> bool:
+        """Claim and run one job. False when nothing was waiting."""
+        got = self.claim()
+        if got is None:
+            return False
+        run_job(self.engine, self.runners, *got)
+        return True
+
+    def run(self, threads: int = 1) -> None:
+        """Run until ``stop``: ``threads`` loops, each claiming one job at a time."""
+        self.fail_stale()
+
+        def loop() -> None:
+            while not self._stop.is_set():
+                try:
+                    busy = self.run_once()
+                except Exception:  # a database hiccup must not end the worker; wait and try again
+                    log.exception("worker loop error")
+                    busy = False
+                if not busy:
+                    self._stop.wait(self.poll_s)
+                    if not self._stop.is_set():
+                        self.fail_stale()
+
+        ts = [threading.Thread(target=loop, name=f"qedra-worker-{i}", daemon=True) for i in range(threads)]
+        for t in ts:
+            t.start()
+        try:
+            while any(t.is_alive() for t in ts):
+                time.sleep(0.5)
+        finally:
+            self._stop.set()
+
+    def stop(self) -> None:
+        self._stop.set()
 
 
 def _row(r: dict[str, Any], *, with_result: bool = True) -> dict[str, Any]:

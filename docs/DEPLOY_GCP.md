@@ -96,7 +96,7 @@ Delete everything when you are done (deleting the VM also deletes its disk and t
 
 ## Security notes
 
-The notes at the end of DEPLOY_AZURE.md apply as written: keep the VM dedicated to QEDRA (the REST API holds the
+The notes at the end of DEPLOY_AZURE.md apply as written: keep the VM dedicated to QEDRA (the scan worker holds the
 Docker socket), and copy the audit anchor file and database backups off the machine. The default network also
 allows SSH (port 22) from anywhere; to narrow it, edit the `default-allow-ssh` firewall rule (VPC network,
 Firewall) to your own IP plus `35.235.240.0/20`, the range the console's SSH button connects from. For managed

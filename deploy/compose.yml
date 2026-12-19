@@ -61,17 +61,31 @@ services:
   api:
     <<: *hardening
     image: ${QEDRA_REGISTRY:-}qedra:${QEDRA_IMAGE_TAG:-local}
+    # Faces the internet (through Caddy) and holds no Docker access: it only records scan jobs, and the worker
+    # service below runs them.
     command: ["api", "serve", "--root", "${QEDRA_DATA:?set in deploy/.env}/projects", "--host", "0.0.0.0",
-              "--port", "8790", "--behind-tls-proxy",
+              "--port", "8790", "--behind-tls-proxy", "--external-worker",
               # Caddy reaches the API over the Compose network; believe its X-Forwarded-For for rate limiting.
               "--trusted-proxy", "10.0.0.0/8", "--trusted-proxy", "172.16.0.0/12", "--trusted-proxy", "192.168.0.0/16"]
+    env_file: [.env]
+    volumes:
+      - ${QEDRA_DATA}/projects:${QEDRA_DATA}/projects:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  # Runs the API's scan and policy-analysis jobs. Reachable from nowhere (no port, no proxy route).
+  worker:
+    <<: *hardening
+    image: ${QEDRA_REGISTRY:-}qedra:${QEDRA_IMAGE_TAG:-local}
+    command: ["api", "worker", "--root", "${QEDRA_DATA}/projects", "--workers", "1"]
     env_file: [.env]
     environment:
       # Scans start sandbox containers through the host's Docker daemon, which bind-mounts paths of the *host*.
       # The work directory is therefore mounted at the same path inside this container, and TMPDIR points there.
       TMPDIR: ${QEDRA_DATA}/work
       QEDRA_ANALYSER_IMAGE: ${QEDRA_REGISTRY:-}qedra-analyser:${QEDRA_IMAGE_TAG:-local}
-    # Access to the Docker socket is root-equivalent on the VM: keep the VM dedicated to QEDRA (SECURITY.md).
+    # Access to the Docker socket is root-equivalent on the VM: keep the VM dedicated to QEDRA (SECURITY.md). Only
+    # this service has it; nothing on the internet reaches this service.
     group_add: ["${QEDRA_DOCKER_GID:?set in deploy/.env}"]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

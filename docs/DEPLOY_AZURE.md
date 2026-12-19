@@ -6,7 +6,7 @@ This puts the whole of QEDRA on one Ubuntu virtual machine in your Azure subscri
 internet ──443──▶ Caddy (TLS, Let's Encrypt) ──▶ /guard/*  Guard gateway   ─┐
                                               ├─▶ /rest/*   REST API (Verify) ├─▶ Postgres
                                               └─▶ /*        dashboard        ─┘
-                         REST API ──Docker socket──▶ sandbox containers (no network) for scans
+                         REST API ──job table──▶ scan worker ──Docker socket──▶ sandbox containers (no network)
 ```
 
 Everything runs in Docker Compose (`deploy/compose.yml`). Only Caddy is reachable from outside; SSH is open only to
@@ -194,9 +194,10 @@ az group delete --name qedra-rg
 
 ## Security notes
 
-- **Keep the VM dedicated to QEDRA.** The REST API starts scan sandboxes through the Docker socket, which is
-  root-equivalent on the VM. The analysed code itself runs with no network, read-only source and resource limits
-  (SECURITY.md); the socket is the API's, not the sandbox's.
+- **Keep the VM dedicated to QEDRA.** The scan worker starts scan sandboxes through the Docker socket, which is
+  root-equivalent on the VM. The REST API, which Caddy exposes, has no Docker access: it only records jobs in
+  Postgres, and the worker (no port, no route from Caddy) picks them up. The analysed code itself runs with no
+  network, read-only source and resource limits (SECURITY.md); the socket is the worker's, not the sandbox's.
 - Only ports 80 and 443 are open to the internet; SSH only from `sshSourceCidr`. If your IP changes, update the
   `ssh-admin-only` rule in the network security group.
 - Guard, the API, the dashboard and Postgres publish no ports; they talk to each other on a private Docker network.
