@@ -91,7 +91,8 @@ sudo python3 deploy/init.py --domain <your-name> --acme-email you@example.com
 
 6. `sudo docker compose -f deploy/compose.yml up -d`, then open `https://<your-name>/` and sign in as `admin` with the
    password `init.py` printed.
-7. Daily housekeeping (retention, audit anchors, backups). Amazon S3 is the natural place for backups off the
+7. Daily housekeeping (retention, audit anchors) and nightly backups with `deploy/backup.sh`
+   ([BACKUPS.md](BACKUPS.md)). Amazon S3 is the natural place for backups off the
    instance.
 
 ## Stopping and deleting

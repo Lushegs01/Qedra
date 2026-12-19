@@ -165,11 +165,8 @@ echo "37 3 * * * root cd $HOME/qedra && docker compose -f deploy/compose.yml run
 
 Copy `/var/lib/qedra/audit-anchors/audit-anchors.jsonl` off the VM with your backups: on the VM, root could edit it.
 
-Back up the database and the audit exports somewhere off the VM (for example an Azure Storage account):
-
-```bash
-sudo docker compose -f deploy/compose.yml exec -T postgres pg_dumpall -U qedra | gzip > qedra-$(date +%F).sql.gz
-```
+Back up the databases, configuration and audit files every night and copy them off the VM with
+`deploy/backup.sh`; restore with `deploy/restore.sh`. See [BACKUPS.md](BACKUPS.md).
 
 Ubuntu installs security updates automatically. To update QEDRA itself: `git pull`, rebuild the three images, then
 `sudo docker compose -f deploy/compose.yml up -d`.
