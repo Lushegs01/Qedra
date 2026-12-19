@@ -30,6 +30,21 @@ seen with a live key; the adapters refuse live keys unless constructed with `liv
 | W-6 | A reused reference is refused with HTTP 400 "Payout with this ref already exists", whether or not the amount changed (measured 2026-12-13). | A second safety net behind Guard's own idempotency; classified as rejected. |
 | W-8 | Test-mode transfers are accepted, given an id and start `NEW`, then fail with "DISBURSE FAILED: Insufficient funds in customer wallet" when the test NGN wallet is empty (balance 0 on 2026-12-13). **Blocks the M10 success path.** | Reported as `failed` with Flutterwave's reason; Guard records the execution. Open: the test wallet must be funded. |
 
+## Stripe Connect (`qedra/adapters/payments/stripe.py`)
+
+Written from Stripe's public API documentation and tested only against simulated answers: **no Stripe account has
+been connected yet, so nothing here has been measured.** Run it against a Stripe test-mode key before relying on it.
+
+| # | Behaviour | What the adapter does |
+|---|---|---|
+| S-1 | Payouts go to a Connect **connected account** (`acct_...`), not to a bank account number; Stripe pays the bank. | `account_number` must be an `acct_` id; `bank_code` is ignored. A beneficiary "exists" only when its `transfers` capability is `active`. |
+| S-2 | A created transfer has already moved the money to the connected account's balance; there is no pending state. | Reported as succeeded. `reversed` → reversed; a partial reversal → reversed (`partial_reversal`), never success. |
+| S-3 | `Idempotency-Key` returns the original answer for a repeat (header `Idempotent-Replayed: true`) and refuses the same key with different parameters; keys expire after about 24 hours. | Key `qedra-<reference>`; a replay is reported as `duplicate`. Guard's own idempotency still applies beyond Stripe's window. |
+| S-4 | 409 means a request with the same key is still being processed. | Outcome unknown on the money-moving call. |
+| S-5 | Amounts are in the smallest unit; zero-decimal currencies (JPY, UGX, XOF...) in whole units; three-decimal ones (KWD, BHD...) in multiples of 10. | Sends QEDRA's exact minor units; refuses a three-decimal amount Stripe would round, and any token (USDC etc.). |
+| S-6 | Every object carries `livemode`. | A live key needs `live=True`; a `livemode: true` answer under a test adapter is refused before use. |
+| S-7 | Lookup by reference uses `GET /v1/transfers?transfer_group=`. | 0 matches → rejected (`not_found`); more than 1 → unavailable, never a guess. |
+
 ## Shared failure rules (`qedra/adapters/payments/http_provider.py`)
 
 - Could not connect → **unavailable** (nothing sent).
