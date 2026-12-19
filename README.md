@@ -165,3 +165,11 @@ docker build -f docker/analyser.Dockerfile -t qedra-analyser:dev .
 
 See `PLAN.md` for the milestone plan, `PROGRESS.md` for gate evidence, `DECISIONS.md` for design choices and
 `SECURITY.md` for the sandbox and data-handling model. The public landing page is a static site in `site/`.
+
+For integrators and buyers:
+
+- [docs/API.md](docs/API.md): the Guard gateway and REST API reference, with SDK, MCP proxy and decorator examples.
+- [docs/SECURITY_OVERVIEW.md](docs/SECURITY_OVERVIEW.md): the security overview and answers to standard vendor
+  security questionnaires.
+- [docs/policies/](docs/policies/README.md): information security policy templates mapped to SOC 2 and
+  ISO 27001 (drafts, to be adopted by the company).
